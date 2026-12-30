@@ -1,3 +1,4 @@
+import type {DOMElement} from "ink";
 import React,{useMemo} from "react";
 import {Box,Text,Spacer} from "./ink-adapter.js";
 import {useTerminalSize} from "./ink-adapter.js";
@@ -13,14 +14,14 @@ import {changeView} from "./change-view.js";
 import type {Change} from "./review-model.js";
 import type {ContextSnapshot} from "@vell/engine/core/token-context";
 export const T={fg:"#bfc1c7",sub:"#a5a5a7",line:"#3c3d40",dim:"#858588",strong:"#f1f1f3",accent:"#e2e2e4",good:"#bfc8c2",warn:"#d5c3a4",bad:"#e4aaa8",panel:"#252629",plus:"#a5d1a9",minus:"#e2a9ac"};
-export type Line={kind:"user"|"assistant"|"tool"|"notice"|"job"|"context";text:string;title?:string;name?:string;args?:string;phase?:string;durationMs?:number;details?:string;id?:string;change?:Change;proposal?:string};
+export type Line={kind:"user"|"assistant"|"tool"|"notice"|"job"|"context";text:string;title?:string;name?:string;args?:string;phase?:string;durationMs?:number;details?:string;externalTarget?:string;externalMetadata?:boolean;id?:string;change?:Change;proposal?:string};
 const clean=(s:unknown)=>safeTerminal(String(s??""));
 export function Header({root,branch}:{root:string;branch?:string|null}){
  const {columns}=useTerminalSize();
  const project=clean(root.split(/[\\/]/u).filter(Boolean).at(-1)??root);
  const location=project+(branch&&columns>=64?" · "+clean(branch):"");
  return <Box marginBottom={1} paddingX={1} flexShrink={0} alignItems="center">
-  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.5</Text></Box>
+  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.6</Text></Box>
   <Spacer/><Box width={Math.max(8,Math.min(44,columns-27))} flexShrink={1} justifyContent="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,Math.min(44,columns-27)))}</Text></Box>
  </Box>;
 }
@@ -32,16 +33,16 @@ export function EmptyConversation({managed,mode}:{managed?:"codex"|"claude"|"ope
   <Text color={T.dim}>{managed?"Each prompt is separately approved.":"Ctrl+P files · Ctrl+R prompts · Ctrl+O tools · Ctrl+K context"}</Text>
  </Box>;
 }
-export function FeedLine({line,inspectable}:{line:Line;inspectable?:boolean}){
+export function FeedLine({line,inspectable,rowRef}:{line:Line;inspectable?:boolean;rowRef?:(node:DOMElement|null)=>void}){
  const {columns}=useTerminalSize();const change=useMemo(()=>line.change?changeView(line.change):null,[line.change]);
  if(line.kind==="user")return <Box marginTop={1} paddingX={1} paddingY={0} backgroundColor={T.panel} flexDirection="row" flexShrink={0}><Text bold color={T.strong}>❯ </Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.strong} wrap="wrap">{line.text}</Text></Box></Box>;
  if(line.kind==="notice")return <Box marginTop={1} paddingX={2}><Text color={T.dim}>{line.text}</Text></Box>;
- if(line.kind==="context")return <Box paddingX={2} gap={1} marginTop={1} flexShrink={0}><Text color={T.good}>✓</Text><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color={T.sub} wrap="wrap">{line.text}</Text></Box><Text dimColor>›</Text></Box>;
- if(line.kind==="job"){const failed=["failed","blocked","cancelled"].includes(line.phase??"");return <Box paddingLeft={4} paddingRight={1} gap={1} flexShrink={0}><Text color={failed?T.bad:T.dim}>{line.phase==="completed"?"✓":failed?"×":line.phase==="running"?"○":"·"}</Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.sub} wrap="truncate-end">{line.title}</Text></Box><Text color={failed?T.bad:T.dim}>{line.phase}{line.durationMs!==undefined?" · "+elapsedLabel(line.durationMs):""}</Text>{inspectable&&<Text dimColor>›</Text>}</Box>;}
+ if(line.kind==="context")return <Box ref={rowRef} paddingX={2} gap={1} marginTop={1} flexShrink={0}><Text color={T.good}>✓</Text><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color={T.sub} wrap="wrap">{line.text}</Text></Box><Text dimColor>›</Text></Box>;
+ if(line.kind==="job"){const failed=["failed","blocked","cancelled"].includes(line.phase??"");return <Box ref={rowRef} paddingLeft={4} paddingRight={1} gap={1} flexShrink={0}><Text color={failed?T.bad:T.dim}>{line.phase==="completed"?"✓":failed?"×":line.phase==="running"?"○":"·"}</Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.sub} wrap="truncate-end">{line.title}</Text></Box><Text color={failed?T.bad:T.dim}>{line.phase}{line.durationMs!==undefined?" · "+elapsedLabel(line.durationMs):""}</Text>{inspectable&&<Text dimColor>›</Text>}</Box>;}
  if(line.kind==="tool"){
-  const phase=line.phase,name=line.name??line.title??"",finished=phase==="done",failure=["error","denied","cancelled"].includes(phase??""),target=displayPath(toolTarget(name,line.args),Math.max(12,Math.floor(columns*0.42))),summary=toolSummary(name,phase,line.details)||((line.details&&!/^[{[]/u.test(line.details.trim())&&phase==="done"&&name!=="read_file")?compactPreview(line.details,Math.max(10,Math.floor(columns*.22))):""),elapsed=elapsedLabel(line.durationMs),counts=change?.exact&&finished?change:undefined;
-  return <Box flexDirection="column" paddingX={2} flexShrink={0}>
-   <Box flexDirection="row" gap={1}><Text color={failure?T.bad:finished?T.dim:T.sub}>{failure?"×":finished?"✓":"○"}</Text><Text color={T.sub}>{toolLabel(name)}</Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.fg} wrap="truncate-end">{target||(!summary?clean(line.title):"")}</Text></Box>{counts&&columns>=64?<><Text color={T.plus}>+{counts.additions}</Text><Text color={T.minus}>−{counts.removals}</Text></>:summary?<Box flexShrink={1} maxWidth="37%"><Text color={failure?T.bad:T.dim} wrap="truncate-end">{summary}</Text></Box>:null}{elapsed&&columns>=50&&<Text color={T.dim}>{elapsed}</Text>}{inspectable&&<Text dimColor>›</Text>}</Box>
+  const phase=line.phase,name=line.name??line.title??"",finished=phase==="done",failure=["error","denied","cancelled"].includes(phase??""),target=displayPath(line.externalTarget||toolTarget(name,line.args),Math.max(12,Math.floor(columns*0.58))),summary=line.externalMetadata?(finished?"completed":failure?"failed":phase==="proposed"?"pending":"running"):toolSummary(name,phase,line.details)||((line.details&&!/^[{[]/u.test(line.details.trim())&&phase==="done"&&name!=="read_file")?compactPreview(line.details,Math.max(10,Math.floor(columns*.22))):""),elapsed=elapsedLabel(line.durationMs),counts=change?.exact&&finished?change:undefined;
+  return <Box ref={rowRef} flexDirection="column" paddingX={2} flexShrink={0}>
+   <Box flexDirection="row" gap={1}><Text color={failure?T.bad:finished?T.dim:T.sub}>{failure?"×":finished?"✓":"○"}</Text><Box flexShrink={1} maxWidth={line.externalMetadata?"30%":undefined}><Text color={T.sub} wrap="truncate-end">{toolLabel(name)}</Text></Box><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.fg} wrap="truncate-end">{target||(line.externalMetadata?"No target reported":!summary?clean(line.title):"")}</Text></Box>{counts&&columns>=64?<><Text color={T.plus}>+{counts.additions}</Text><Text color={T.minus}>−{counts.removals}</Text></>:summary?<Box flexShrink={1} maxWidth="37%"><Text color={failure?T.bad:T.dim} wrap="truncate-end">{summary}</Text></Box>:null}{elapsed&&columns>=50&&<Text color={T.dim}>{elapsed}</Text>}{inspectable&&<Text color={T.sub}>›</Text>}</Box>
    {failure&&line.details&&!summary&&<Box paddingLeft={2}><Text color={T.bad} wrap="truncate-end">{clean(line.details).slice(0,180)}</Text></Box>}
   </Box>;
  }

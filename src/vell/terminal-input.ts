@@ -1,7 +1,8 @@
 /** First-party terminal input decoder. Ink's public input event conflates
  * raw DEL (the common Backspace encoding) and CSI 3~ (forward Delete). Decode
  * raw TTY data instead, with bounded handling of fragmented sequences/paste. */
-export type TerminalKey={upArrow?:boolean;downArrow?:boolean;leftArrow?:boolean;rightArrow?:boolean;pageDown?:boolean;pageUp?:boolean;home?:boolean;end?:boolean;return?:boolean;escape?:boolean;ctrl?:boolean;shift?:boolean;tab?:boolean;backspace?:boolean;delete?:boolean;meta?:boolean;paste?:boolean};
+export type TerminalMouse={x:number;y:number;action:"down"|"up"|"wheel-up"|"wheel-down"};
+export type TerminalKey={mouse?:TerminalMouse;upArrow?:boolean;downArrow?:boolean;leftArrow?:boolean;rightArrow?:boolean;pageDown?:boolean;pageUp?:boolean;home?:boolean;end?:boolean;return?:boolean;escape?:boolean;ctrl?:boolean;shift?:boolean;tab?:boolean;backspace?:boolean;delete?:boolean;meta?:boolean;paste?:boolean};
 export type InputEvent={input:string;key:TerminalKey};
 const ESC="\x1b",PASTE_START="\x1b[200~",PASTE_END="\x1b[201~",CAP=64*1024;
 const evt=(key:TerminalKey,input=""):InputEvent=>({input,key});
@@ -12,6 +13,12 @@ const tilde:Record<string,TerminalKey>={"1":{home:true},"3":{delete:true},"4":{e
 function modified(base:TerminalKey,n:number):TerminalKey{const flags=Math.max(0,n-1);return {...base,...(flags&1?{shift:true}:{}),...(flags&2?{meta:true}:{}),...(flags&4?{ctrl:true}:{})};}
 function sequence(body:string):InputEvent|undefined{
  const last=body.at(-1)??"",params=body.slice(0,-1),p=params.split(";"),mod=Number(p[1]??1);
+ const mouse=/^<(\d{1,3});(\d{1,4});(\d{1,4})([Mm])$/u.exec(body);
+ if(mouse){const button=Number(mouse[1]),x=Number(mouse[2])-1,y=Number(mouse[3])-1;if(x<0||y<0)return;
+  const action=button===0?(last==="M"?"down":"up"):last==="M"&&button===64?"wheel-up":last==="M"&&button===65?"wheel-down":undefined;
+  if(action)return evt({mouse:{x,y,action}});
+  return;
+ }
  if(last==="~"&&tilde[p[0]!])return evt(modified(tilde[p[0]!]!,mod));
  if(arrow[last]&&(!params||/^\d+(;\d+)?$/u.test(params)))return evt(modified(arrow[last]!,mod));
  if(last==="u"&&/^\d+(;\d+)?$/u.test(params)){

@@ -1,7 +1,7 @@
 import os from "node:os";
 import {sanitizeT3Diagnostic} from "./t3-interop.js";
 import {safeTerminal,byteLength,boundedText} from "../core/limits.js";
-import {ExternalStore} from "./store.js";
+import {ExternalStore,matchesLaunchBinding,type LaunchBinding} from "./store.js";
 import {runCodex,codexStatus} from "./codex.js";
 import {runClaude,claudeStatus} from "./claude.js";
 import {runOpenCode,opencodeStatus} from "./opencode.js";
@@ -31,7 +31,7 @@ export async function managedStatus(store:ExternalStore,provider:ExternalProvide
  const result=provider==="codex"?await codexStatus(config.executable,cwd,signal):provider==="claude"?await claudeStatus(config.executable,cwd,signal):await opencodeStatus(config.executable,cwd,signal);
  return {...result,detail:boundedText(redactExternal(sanitizeT3Diagnostic(result.detail,os.homedir(),process.env)),1024)};
 }
-export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;onEvent?:(event:ExternalEvent)=>void};
+export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;expectedBinding?:LaunchBinding;onEvent?:(event:ExternalEvent)=>void};
 export async function runManaged(options:ManagedOptions):Promise<ExternalResult&{runId?:string}>{
  const {store,cwd,provider,signal}=options,prompt=options.prompt;
  if(!prompt.trim()||byteLength(prompt)>16*1024)throw Error("Managed prompt is empty or exceeds 16 KiB");
@@ -45,9 +45,10 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
  let result:ExternalResult;
  try{
   if(record)await store.appendRun(record.id,{kind:"user",text:redactExternal(prompt)});
+  if(options.expectedBinding&&!matchesLaunchBinding(options.expectedBinding,await store.managedBinding(provider,config.executable)))throw Error("Executable or workspace changed after launch review; reconnect");
   const request={executable:config.executable,cwd,prompt,...(options.model?{model:options.model}:{}),...(options.effort?{effort:options.effort}:{}),...(options.sessionId?{sessionId:options.sessionId}:{}),...(options.approve?{approve:options.approve}:{}),...(signal?{signal}:{}),...(options.timeoutMs?{timeoutMs:options.timeoutMs}:{}),onEvent:(event:ExternalEvent)=>{
     if(event.type==="text"||event.type==="status")options.onEvent?.({...event,text:redactExternal(event.text)});
-    else if(event.type==="tool")options.onEvent?.({...event,name:redactExternal(event.name),...(event.detail?{detail:redactExternal(event.detail)}:{})});
+    else if(event.type==="tool")options.onEvent?.({...event,name:redactExternal(event.name),...(event.target?{target:redactExternal(event.target)}:{}),...(event.detail?{detail:redactExternal(event.detail)}:{})});
     else if(event.type==="session")options.onEvent?.({...event,id:redactExternal(event.id)});
     else if(event.type==="models"){const clean=(rows:{id:string;label?:string}[])=>rows.filter(m=>redactExternal(m.id)===m.id).map(m=>({...m,...(m.label?{label:redactExternal(m.label)}:{})}));options.onEvent?.({type:"models",models:clean(event.models),...(event.currentModel&&redactExternal(event.currentModel)===event.currentModel?{currentModel:event.currentModel}:{}),...(event.efforts?{efforts:clean(event.efforts)}:{}),...(event.currentEffort&&redactExternal(event.currentEffort)===event.currentEffort?{currentEffort:event.currentEffort}:{})});}
     else options.onEvent?.(event);

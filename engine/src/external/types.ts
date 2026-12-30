@@ -5,7 +5,7 @@ export type ExternalUsage = { input:number; output:number; cachedInput?:number }
 export type ExternalEvent =
  | {type:"text";text:string}
  | {type:"status";text:string}
- | {type:"tool";name:string;id?:string;detail?:string;status:"started"|"completed"|"failed"}
+ | {type:"tool";name:string;id?:string;target?:string;detail?:string;state?:"pending"|"in_progress"|"completed"|"failed";status:"started"|"completed"|"failed"}
  | {type:"session";id:string}
  | {type:"usage";usage:ExternalUsage}
  | {type:"models";models:{id:string;label?:string}[];currentModel?:string;efforts?:{id:string;label?:string}[];currentEffort?:string};

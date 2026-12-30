@@ -46,3 +46,7 @@ Vell-owned raw terminal decoder adds Backspace/forward Delete distinction (DEL, 
 ### 0.0.4 integrated OpenCode
 
 A local ACP fixture in a real Linux terminal exercises detected executable prefill, explicit launch denial before process start, tool permission approval and denial, session continuation, advertised model and effort selection, activity display and cancellation. Managed-mode command hints and help reflect supported actions. These tests do not establish live authentication or native Windows terminal behavior.
+
+### 0.0.6 tool inspector and launch review
+
+The launch-only review offers a separately labeled third choice (never available for ordinary file/tool approvals). The first project grant requires a reviewed selection and Enter. Subsequent prompts run the trusted adapter, while its individual ACP permission callbacks remain unchanged. Actual Linux PTY fixtures cover trust, restart and revocation. On supported terminals, tool rows are read-only mouse hit targets derived from the rendered layout, with Ctrl+O fallback; agent-reported metadata does not imply independent evidence.

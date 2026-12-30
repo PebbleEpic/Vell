@@ -53,6 +53,7 @@
     "engine/dist/core/verification.js",
     "engine/dist/external/discovery.js",
     "engine/dist/external/runtime.js",
+    "engine/dist/external/standalone.js",
     "engine/dist/external/store.js",
     "engine/dist/protocol/lsp.js",
     "engine/dist/protocol/mcp.js",
@@ -291,6 +292,11 @@
     },
     {
       "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/external/standalone.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
       "specifier": "../engine/dist/external/runtime.js",
       "kind": "import-statement"
     },
@@ -437,6 +443,16 @@
     {
       "output": "dist/vell.mjs",
       "specifier": "node:child_process",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/external/store.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/external/standalone.js",
       "kind": "import-statement"
     },
     {
@@ -8316,7 +8332,7 @@
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 3,
           "type": "external-lock-or-manifest",
           "target": "ink",
@@ -8326,22 +8342,13 @@
           "kind": "import",
           "typeOnly": false,
           "line": 4,
-          "type": "external-lock-or-manifest",
-          "target": "string-width",
-          "specifier": "string-width"
+          "type": "local",
+          "target": "src/vell/ui-model.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 5,
-          "type": "external-lock-or-manifest",
-          "target": "marked",
-          "specifier": "marked"
-        },
-        {
-          "kind": "re-export",
-          "typeOnly": false,
-          "line": 6,
           "type": "external-lock-or-manifest",
           "target": "ink",
           "specifier": "ink"
@@ -8349,7 +8356,31 @@
         {
           "kind": "import",
           "typeOnly": false,
+          "line": 6,
+          "type": "external-lock-or-manifest",
+          "target": "string-width",
+          "specifier": "string-width"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
           "line": 7,
+          "type": "external-lock-or-manifest",
+          "target": "marked",
+          "specifier": "marked"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 8,
+          "type": "external-lock-or-manifest",
+          "target": "ink",
+          "specifier": "ink"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
           "type": "local",
           "target": "src/vell/terminal-input.ts"
         }
@@ -8427,6 +8458,20 @@
           "kind": "import",
           "typeOnly": false,
           "line": 10,
+          "type": "local",
+          "target": "engine/dist/external/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/external/standalone.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
           "type": "builtin",
           "target": "node:url"
         }
@@ -8459,18 +8504,19 @@
       "edges": [
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 1,
           "type": "external-lock-or-manifest",
-          "target": "react",
-          "specifier": "react"
+          "target": "ink",
+          "specifier": "ink"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 2,
-          "type": "local",
-          "target": "src/vell/ink-adapter.tsx"
+          "type": "external-lock-or-manifest",
+          "target": "react",
+          "specifier": "react"
         },
         {
           "kind": "import",
@@ -8491,68 +8537,75 @@
           "typeOnly": false,
           "line": 5,
           "type": "local",
-          "target": "src/vell/motion.tsx"
+          "target": "src/vell/ink-adapter.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 6,
           "type": "local",
-          "target": "engine/dist/core/limits.js"
+          "target": "src/vell/motion.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 7,
           "type": "local",
-          "target": "engine/dist/core/config.js"
+          "target": "engine/dist/core/limits.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 8,
           "type": "local",
-          "target": "engine/dist/core/mode-policy.js"
+          "target": "engine/dist/core/config.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 9,
           "type": "local",
-          "target": "src/vell/source-bridge.ts"
+          "target": "engine/dist/core/mode-policy.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 10,
           "type": "local",
-          "target": "engine/dist/ui/tool-presentation.js"
+          "target": "src/vell/source-bridge.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 11,
           "type": "local",
-          "target": "src/vell/ui-model.ts"
+          "target": "engine/dist/ui/tool-presentation.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 12,
           "type": "local",
+          "target": "src/vell/ui-model.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
           "target": "src/vell/change-view.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 13,
+          "line": 14,
           "type": "local",
           "target": "src/vell/review-model.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 14,
+          "line": 15,
           "type": "local",
           "target": "engine/dist/core/token-context.js"
         }
@@ -8755,10 +8808,11 @@
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 2,
-          "type": "local",
-          "target": "src/vell/ink-adapter.tsx"
+          "type": "external-lock-or-manifest",
+          "target": "ink",
+          "specifier": "ink"
         },
         {
           "kind": "import",
@@ -8821,278 +8875,292 @@
           "typeOnly": false,
           "line": 11,
           "type": "local",
-          "target": "engine/dist/core/config.js"
+          "target": "src/vell/ink-adapter.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 12,
           "type": "local",
-          "target": "engine/dist/core/reasoning.js"
+          "target": "engine/dist/core/config.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 13,
           "type": "local",
-          "target": "engine/dist/providers/index.js"
+          "target": "engine/dist/core/reasoning.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 14,
           "type": "local",
-          "target": "engine/dist/core/model-preferences.js"
+          "target": "engine/dist/providers/index.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 15,
           "type": "local",
-          "target": "engine/dist/core/model-catalog.js"
+          "target": "engine/dist/core/model-preferences.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 16,
           "type": "local",
-          "target": "engine/dist/external/discovery.js"
+          "target": "engine/dist/core/model-catalog.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 17,
           "type": "local",
-          "target": "engine/dist/core/session.js"
+          "target": "engine/dist/external/discovery.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 18,
           "type": "local",
-          "target": "engine/dist/core/context.js"
+          "target": "engine/dist/core/session.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 19,
           "type": "local",
-          "target": "engine/dist/core/agent.js"
+          "target": "engine/dist/core/context.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 20,
           "type": "local",
-          "target": "engine/dist/core/mode-policy.js"
+          "target": "engine/dist/core/agent.js"
         },
         {
           "kind": "import",
-          "typeOnly": true,
+          "typeOnly": false,
           "line": 21,
           "type": "local",
-          "target": "engine/dist/core/types.js"
+          "target": "engine/dist/core/mode-policy.js"
         },
         {
           "kind": "import",
           "typeOnly": true,
           "line": 22,
           "type": "local",
-          "target": "engine/dist/core/token-context.js"
+          "target": "engine/dist/core/types.js"
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 23,
           "type": "local",
-          "target": "engine/dist/tools/dependency-graph.js"
+          "target": "engine/dist/core/token-context.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 24,
           "type": "local",
-          "target": "engine/dist/tools/path-inventory.js"
+          "target": "engine/dist/tools/dependency-graph.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 25,
           "type": "local",
-          "target": "engine/dist/cli/compare-command.js"
+          "target": "engine/dist/tools/path-inventory.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 26,
           "type": "local",
-          "target": "engine/dist/cli/goal-command.js"
+          "target": "engine/dist/cli/compare-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 27,
           "type": "local",
-          "target": "engine/dist/cli/team-command.js"
+          "target": "engine/dist/cli/goal-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 28,
           "type": "local",
-          "target": "engine/dist/core/verification.js"
+          "target": "engine/dist/cli/team-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 29,
           "type": "local",
-          "target": "engine/dist/tools/checkpoint.js"
+          "target": "engine/dist/core/verification.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 30,
           "type": "local",
-          "target": "engine/dist/tools/git.js"
+          "target": "engine/dist/tools/checkpoint.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 31,
           "type": "local",
-          "target": "engine/dist/cli/git-command.js"
+          "target": "engine/dist/tools/git.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 32,
           "type": "local",
+          "target": "engine/dist/cli/git-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 33,
+          "type": "local",
           "target": "engine/dist/core/budgets.js"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 33,
+          "line": 34,
           "type": "local",
           "target": "engine/dist/external/types.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 34,
+          "line": 35,
           "type": "local",
           "target": "engine/dist/external/store.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 35,
-          "type": "local",
-          "target": "engine/dist/external/runtime.js"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
           "line": 36,
           "type": "local",
-          "target": "engine/dist/tools/registry.js"
+          "target": "engine/dist/external/standalone.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 37,
           "type": "local",
-          "target": "engine/dist/protocol/lsp.js"
+          "target": "engine/dist/external/runtime.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 38,
           "type": "local",
-          "target": "engine/dist/protocol/mcp.js"
+          "target": "engine/dist/tools/registry.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 39,
           "type": "local",
-          "target": "engine/dist/core/limits.js"
+          "target": "engine/dist/protocol/lsp.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 40,
           "type": "local",
-          "target": "engine/dist/core/skills.js"
+          "target": "engine/dist/protocol/mcp.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 41,
           "type": "local",
-          "target": "engine/dist/core/plan.js"
+          "target": "engine/dist/core/limits.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 42,
           "type": "local",
-          "target": "src/vell/motion.tsx"
+          "target": "engine/dist/core/skills.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 43,
           "type": "local",
-          "target": "src/vell/source-bridge.ts"
+          "target": "engine/dist/core/plan.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 44,
           "type": "local",
-          "target": "src/vell/presentation.tsx"
+          "target": "src/vell/motion.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 45,
           "type": "local",
-          "target": "src/vell/review.tsx"
+          "target": "src/vell/source-bridge.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 46,
           "type": "local",
-          "target": "src/vell/review-model.ts"
+          "target": "src/vell/presentation.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 47,
           "type": "local",
-          "target": "src/vell/context-panel.tsx"
+          "target": "src/vell/review.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 48,
           "type": "local",
-          "target": "src/vell/tool-inspector.tsx"
+          "target": "src/vell/review-model.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 49,
           "type": "local",
-          "target": "src/vell/ui-model.ts"
+          "target": "src/vell/context-panel.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 50,
+          "type": "local",
+          "target": "src/vell/tool-inspector.tsx"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 51,
+          "type": "local",
+          "target": "src/vell/ui-model.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 52,
           "type": "local",
           "target": "engine/dist/ui/tool-presentation.js"
         }

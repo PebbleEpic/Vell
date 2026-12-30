@@ -30,8 +30,8 @@ export function fuzzyRank<T extends PickerItem>(items:readonly T[],query:string,
   return {item,index,rating};
  }).filter(x=>x.rating>=0).sort((a,b)=>b.rating-a.rating||a.index-b.index).map(x=>x.item);
 }
-/** The stable public renderer has no mouse hit-testing interface. */
-export function mouseEnabled():boolean{return false;}
+/** Enable SGR terminal mouse reporting on interactive non-dumb terminals. */
+export function mouseEnabled(env:Record<string,string|undefined>=process.env,inputTTY=!!process.stdin.isTTY,outputTTY=!!process.stdout.isTTY):boolean{return inputTTY&&outputTTY&&env.TERM!=="dumb"&&env.VELL_MOUSE!=="0";}
 export function safeNotice(message:string):string{
  // Raw internal UUIDs do not belong in routine transcript/status text.
  return message.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,"[saved session]");

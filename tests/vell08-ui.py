@@ -118,12 +118,12 @@ def main():
             print("PASS actual Code/Auto/Plan policy, rejected Bypass, file review, keyboard inspector, split diff, context panel, fuzzy model switch with history, Git-aware status, checkpoint undo/redo, narrow layout")
         finally:
             p.close()
-        env["NO_COLOR"]="1";env.pop("VELL_MOUSE",None);env.pop("VELL_CONTEXT_WINDOW",None);env.pop("VELL_CONTEXT_OUTPUT_RESERVE",None)
+        env["NO_COLOR"]="1";env["VELL_MOUSE"]="0";env.pop("VELL_CONTEXT_WINDOW",None);env.pop("VELL_CONTEXT_OUTPUT_RESERVE",None)
         p=PTY(project,env,args=("--no-save",),cols=60,rows=24)
         try:
             p.wait("Ask Vell");p.send(b"Hello!\r","Ask Vell");frames["no-color"]=p.snapshot()
-            assert b"\x1b[?1003h" not in p.b
-            print("PASS monochrome fallback and mouse disabled by default")
+            assert b"\x1b[?1000h" not in p.b and b"\x1b[?1006h" not in p.b
+            print("PASS monochrome fallback and explicit mouse-disabled fallback")
         finally:p.close()
       (ROOT/"screenshots/ui08-frames.json").write_text(json.dumps(frames))
     finally:server.shutdown();server.server_close()

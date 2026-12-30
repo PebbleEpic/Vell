@@ -16,9 +16,10 @@ test("fuzzy model search is stable, subsequence-capable and favors exact identif
  assert.deepEqual(fuzzyRank(items,"fixture reason").map(x=>x.id),["fixture-reasoning"]);
  assert.deepEqual(fuzzyRank(items,"unmatched"),[]);assert.equal(fuzzyRank(items,"",x=>x.id==="fixture-fast"?100:0)[0].id,"fixture-fast");
 });
-test("mouse hit-testing is explicitly unavailable in public Ink renderer",()=>{
- assert.equal(mouseEnabled({TERM:"xterm-256color",VELL_MOUSE:"1"},true,true),false);
- assert.equal(mouseEnabled({TERM:"xterm-256color"},true,true),false);
+test("SGR mouse reporting is limited to interactive terminals and can be disabled",()=>{
+ assert.equal(mouseEnabled({TERM:"xterm-256color",VELL_MOUSE:"1"},true,true),true);
+ assert.equal(mouseEnabled({TERM:"xterm-256color"},true,true),true);
+ assert.equal(mouseEnabled({TERM:"xterm-256color",VELL_MOUSE:"0"},true,true),false);
  assert.equal(mouseEnabled({TERM:"dumb",VELL_MOUSE:"1"},true,true),false);
  assert.equal(mouseEnabled({TERM:"xterm",VELL_MOUSE:"1"},false,true),false);
 });

@@ -21,6 +21,29 @@ const errorText=(raw:unknown):string=>{
 };
 const failed=(reason:string,exitCode:number|null=null,cancelled=false):ExternalResult=>({ok:false,summary:"",exitCode,reason,...(cancelled?{cancelled:true}:{})});
 function knownSecret(text:string):boolean{return Object.entries(process.env).some(([k,v])=>/(?:_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_TOKEN)$/u.test(k)&&!!v&&v.length>=8&&text.includes(v));}
+/** Metadata only: never promote raw tool input/output, raw command strings,
+ * diffs, file contents or opaque extras into the transcript. The path is
+ * agent-reported, not independently verified. */
+const toolKinds:Readonly<Record<string,string>>={read:"Read",edit:"Edit",delete:"Delete",move:"Move",search:"Search",execute:"Run",think:"Tool",fetch:"Fetch",switch_mode:"Mode",other:"Tool"};
+function metadataString(raw:unknown,max=512):string|undefined{
+ if(!str(raw)||!raw.trim()||/[\p{Cc}\p{Cf}]/u.test(raw)||safeTerminal(raw)!==raw||knownSecret(raw)||/(?:authorization[:=]|bearer\s|(?:api[_-]?key|password|secret|access[_-]?token)\s*[:=]|(?:sk-|ghp_|gho_|github_pat_|xox[baprs]-)[A-Za-z0-9_-]{12,})/iu.test(raw))return;
+ return boundedText(raw.trim(),max);
+}
+function toolMetadata(call:Obj,status:string):{name:string;target?:string;detail:string}{
+ const kind=str(call.kind)&&Object.hasOwn(toolKinds,call.kind)?call.kind:"other";
+ const name=toolKinds[kind]??"Tool",input=obj(call.rawInput);
+ const locations=Array.isArray(call.locations)?call.locations.slice(0,8).map(obj):[];
+ const paths:string[]=[];
+ const add=(value:unknown,line?:unknown)=>{const file=metadataString(value);if(!file||/^\w+:\/\//u.test(file)||file.includes("?")||file.includes("#"))return;const entry=file+(count(line)?":"+line:"");if(!paths.includes(entry)&&paths.length<8)paths.push(entry);};
+ for(const location of locations)add(location?.path,location?.line);
+ if(["read","edit","delete","move","search"].includes(kind))for(const key of ["filePath","file_path","path","directory","filename","file","source","destination"])add(input?.[key]);
+ if(kind==="execute")add(input?.cwd??input?.workdir);
+ const title=kind!=="execute"&&kind!=="think"?metadataString(call.title,144):undefined;
+ const usefulTitle=title&&title.toLowerCase()!==kind&&title.toLowerCase()!==name.toLowerCase()&&title!=="OpenCode tool"&&!paths.includes(title)?title:undefined;
+ const target=paths[0]??usefulTitle;
+ const detail=["OpenCode · agent-reported "+kind+" tool","Status: "+status,...(usefulTitle?["Title: "+usefulTitle]:[]),...(paths.length?paths.map(p=>"Location: "+p):["Location: not provided by OpenCode"]),...(count(input?.offset)?["Offset: "+input.offset]:[]),...(count(input?.limit)?["Limit: "+input.limit]:[]),"Raw input and output are not displayed. This is bounded metadata, not independently verified evidence."].join("\n");
+ return {name,...(target?{target}:{}),detail:boundedText(detail,4096)};
+}
 async function validate(executable:string,cwd:string):Promise<[string,string]>{
  if(!path.isAbsolute(executable)||!path.isAbsolute(cwd)||safeTerminal(executable)!==executable||/[\p{Cc}\p{Cf}]/u.test(executable))throw Error("Select a trusted absolute installed OpenCode executable");
  const exe=await realpath(executable),root=await realpath(cwd);
@@ -58,7 +81,7 @@ function configOption(raw:unknown,key:string):ConfigOption|undefined{
 }
 class ACP {
  private buf=Buffer.alloc(0);private seen=0;private frames=0;private stderr=0;private next=0;
- private pending=new Map<number,Pending>();private serverIds=new Set<string>();private toolCalls=new Map<string,Obj>();
+ private pending=new Map<number,Pending>();private serverIds=new Set<string>();private toolCalls=new Map<string,Obj>();private safeToolMetadata=new Map<string,ReturnType<typeof toolMetadata>>();
  private permissionIds=new Map<string,string|number>();private permissionQueue=Promise.resolve();private permissionCount=0;private activePermissions=0;
  private stopped:Error|undefined;private closed=false;private prompting=false;private replaying=false;
  private sessionId:string|undefined;private sessionConfig:unknown;private answer="";private answerBytes=0;
@@ -166,15 +189,18 @@ class ACP {
   }
   if(u.sessionUpdate==="tool_call"||u.sessionUpdate==="tool_call_update"){
    if(!id(u.toolCallId))throw Error("Invalid ACP tool call identifier");
-   if(!this.toolCalls.has(u.toolCallId)&&this.toolCalls.size>=limits.tools)throw Error("OpenCode tool limit exceeded");
+   if(!this.safeToolMetadata.has(u.toolCallId)&&this.safeToolMetadata.size>=limits.tools)throw Error("OpenCode tool limit exceeded");
    const old=this.toolCalls.get(u.toolCallId),merged={...old,...u};
    // Retain only the bounded operation preview, not arbitrary tool output.
    delete merged.rawOutput;
    if(byteLength(JSON.stringify(merged))<=limits.permission)this.toolCalls.set(u.toolCallId,merged);
    else this.toolCalls.delete(u.toolCallId);
-   const name=str(merged.title)?boundedText(safeTerminal(merged.title),256):"OpenCode tool";
-   const status=u.status==="completed"?"completed":u.status==="failed"?"failed":"started";
-   this.request.onEvent?.({type:"tool",id:u.toolCallId,name,status});
+   const state=merged.status==="completed"||merged.status==="failed"||merged.status==="pending"||merged.status==="in_progress"?merged.status:undefined;
+   const status=state==="completed"?"completed":state==="failed"?"failed":"started";
+   const prior=this.safeToolMetadata.get(u.toolCallId),statusLabel=state??"unspecified";
+   const metadata=prior&&!merged.kind&&!merged.title&&!merged.rawInput&&!merged.locations?{...prior,detail:prior.detail.replace(/^Status: .*$/mu,"Status: "+statusLabel)}:toolMetadata(merged,statusLabel);
+   this.safeToolMetadata.set(u.toolCallId,metadata);
+   this.request.onEvent?.({type:"tool",id:u.toolCallId,...metadata,...(state?{state}:{}),status});
   }
   // No agent_thought_chunk, raw tool output, debug metadata or private reasoning.
  }

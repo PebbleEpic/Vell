@@ -31,3 +31,17 @@ Official documentation reviewed 2026-12-30:
 - [Gemini CLI policy engine](https://geminicli.com/docs/core/policy-engine/) documents policy tiers and mode-specific approvals. [GitHub Copilot CLI installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) documents official installations; the first-party app controls its own account and organizational permissions.
 
 Pi is detected by executable metadata only; no assertion about its installed protocol or subscription access is made. None of these discovery results demonstrates authenticated access. Tests use local fixture executables rather than real accounts, so live inference, installed Windows/macOS execution and official sign-in remain unverified.
+
+
+## Remember a launch for this project
+
+In Vell's chat, the first launch review offers **Allow once** or **Trust project** (after reviewing the pages, press 3, then Enter). Persistent trust matches the exact configured canonical executable, its filesystem identity and the current workspace identity. The same verified connection is restored when opening Vell normally in this project; no process is started and no prompt is sent until the user submits a turn. Under `--no-save`, a new remembered choice lasts only for that chat. If the executable is replaced/updated or the project identity changes, the grant does not match and the next launch must be reviewed again. This is a local convenience grant, not a sandbox or publisher signature verification; preauthorized third-party tools and plugins still have their normal authority.
+
+- `/trust status` checks the active app's launch trust; `/trust revoke` resets the active app; `/trust revoke all` resets this project's grants.
+- `/disconnect` revokes the active managed app and returns to provider setup.
+- `/launch antigravity` (or `/apps`, select Antigravity) launches the discovered foreground CLI after the same scoped review/remember choice; the renderer exits before handoff so the external CLI owns the terminal. Other supported standalone apps work the same way.
+- Launch trust **never** grants a separate ACP tool permission. A fresh permission request is still reviewed one by one. No change to external account authentication, model subscriptions, or external OS permissions.
+
+### Tool details
+
+OpenCode tool rows show safe bounded agent-reported metadata, such as a tool's kind, location and status, when advertised. Click a completed tool row in an interactive terminal supporting SGR mouse reporting, or press Ctrl+O and choose a tool. The inspector does not execute the displayed operation, and clicks never approve a tool or send a prompt. If the terminal does not support mouse input, set `VELL_MOUSE=0` and use the keyboard. Raw ACP tool input/output and private reasoning are intentionally not displayed.

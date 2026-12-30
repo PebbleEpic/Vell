@@ -31,3 +31,13 @@ test('oversized bracketed paste fails closed rather than executing',()=>{
 test('unknown terminal control sequences and OSC are discarded',()=>{
  assert.deepEqual(decode('\x1b[31m\x1b]2;title\x07日本語'),[{input:'日本語',key:{}}]);
 });
+
+test('SGR mouse click release and wheel decode without leaking escape bytes',()=>{
+ const d=new TerminalInputDecoder();
+ assert.deepEqual(d.feed('\x1b[<0;13;'),[]);
+ assert.deepEqual(d.feed('7M\x1b[<0;13;7m\x1b[<64;1;2M'),[
+ {input:'',key:{mouse:{x:12,y:6,action:'down'}}},
+ {input:'',key:{mouse:{x:12,y:6,action:'up'}}},
+ {input:'',key:{mouse:{x:0,y:1,action:'wheel-up'}}}]);
+ assert.deepEqual(d.feed('\x1b[<2;13;7M\x1b[<0;0;7M\x1b[<32;13;7M'),[]);
+});

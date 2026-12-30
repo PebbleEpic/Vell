@@ -24,7 +24,7 @@ test("ACP permission requests are reviewed once with exact operation metadata an
  assert.equal(denied.ok,true);assert.equal(denied.summary,"Permission denied");await assert.rejects(access(path.join(f.cwd,"fixture.txt")));
  let allowed=await runOpenCode({...f,prompt:"approve",onEvent:e=>events.push(e),approve:async req=>{reviews.push(req);return true;}});
  assert.equal(allowed.ok,true,JSON.stringify(allowed));assert.equal(allowed.summary,"Permission allowed");assert.equal(await readFile(path.join(f.cwd,"fixture.txt"),"utf8"),"approved");
- assert.equal(reviews.length,2);assert.equal(reviews[0].risk,"write");assert.match(reviews[0].detail,/"path": "fixture.txt"/);assert.ok(events.some(e=>e.type==="tool"&&e.id==="one"&&e.status==="completed"));
+ assert.equal(reviews.length,2);assert.equal(reviews[0].risk,"write");assert.match(reviews[0].detail,/"path": "fixture.txt"/);assert.ok(events.some(e=>e.type==="tool"&&e.id==="one"&&e.status==="completed")); const meta=events.find(e=>e.type==="tool"&&e.id==="one"&&e.status==="completed");assert.equal(meta.target,"fixture.txt");assert.match(meta.detail,/Location: fixture.txt/);assert.match(meta.detail,/Raw input and output are not displayed/);assert.doesNotMatch(meta.detail,/"content"|rawInput|rawOutput/);
  await rm(path.join(f.cwd,"fixture.txt"));const noReview=await runOpenCode({...f,prompt:"deny"});assert.equal(noReview.summary,"Permission denied");await assert.rejects(access(path.join(f.cwd,"fixture.txt")));
 });
 test("ACP rejects unadvertised file callbacks, unrelated sessions, malformed and oversized frames; auth error actionable",posix,async t=>{

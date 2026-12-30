@@ -30,7 +30,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.0.5.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.0.6.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -39,7 +39,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.0.5-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.5_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.0.6-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.6_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 
@@ -75,7 +75,9 @@ Select real model IDs and check that your provider supports standard tool calls.
 - **Codex / Claude Code:** separately configured, restricted installed-agent bridges. They use the documented external application's authentication and protocol.
 - **Antigravity CLI (agy), Gemini CLI, Pi, Copilot:** standalone terminal handoff only. Vell does not pretend these are native model adapters.
 
-**Connect OpenCode inside Vell:** install OpenCode via its official installer and sign in there if needed. Start `vell`, type `/connect opencode`, review the detected executable, and press Enter to trust it. Send a prompt and approve the launch; the reply, model options, tool updates and requested permissions appear in the Vell terminal. No separate OpenCode terminal is needed for normal supported turns. OpenCode may still carry its own execution permissions and save its own state.
+**Connect OpenCode inside Vell:** install OpenCode via its official installer and sign in there if needed. Start `vell`, type `/connect opencode`, review the detected executable, and press Enter to trust it. Send a prompt. On the first launch review, select **Trust project** (3 then Enter after reading the disclosure), or Allow once; the reply, model options, tool updates and requested permissions appear in the Vell terminal. No separate OpenCode terminal is needed for normal supported turns. OpenCode may still carry its own execution permissions and save its own state.
+
+Trust is bound to the selected app executable and workspace. In that project Vell restores the trusted managed connection on next startup and starts the app automatically when you send a prompt. A changed executable/workspace requires a new review; OpenCode's individually requested permissions are still presented. Use `/trust status`, `/trust revoke` or `/disconnect` to control it. For standalone apps, select them in `/apps` or use `/launch antigravity` to hand the terminal to the installed CLI, without copying a command.
 
 See [installed-agent setup and boundaries](docs/installed-agents.md). Never trust an executable merely because its name matches an application.
 

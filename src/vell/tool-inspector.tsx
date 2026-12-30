@@ -15,7 +15,7 @@ export function ToolInspector({line,scrollRef,sideBySide=false}:{line?:Line;scro
  const {columns}=useTerminalSize();
  const title=line?.kind==="context"?"Context compaction":line?.kind==="job"?line.title??"Agent activity":toolLabel(line?.name??line?.title??"Tool");
  const phase=line?.phase??"historical",failed=["denied","cancelled","error","failed","blocked"].includes(phase);
- const target=line?.change?.path??toolTarget(line?.name??"",line?.args);
+ const target=line?.externalTarget??line?.change?.path??toolTarget(line?.name??"",line?.args);
  const view=useMemo(()=>line?.change?changeView(line.change):null,[line?.change]);const rows=view?.lines??[];const sides=useMemo(()=>view?sidePairs(view.lines):[],[view]);
  const label=phase==="done"?"Completed":phase==="historical"?"Saved result":phase;
  return <Box flexGrow={1} flexShrink={1} minHeight={0} paddingX={1} flexDirection="column">
@@ -33,7 +33,7 @@ export function ToolInspector({line,scrollRef,sideBySide=false}:{line?:Line;scro
    </>}
    {!!line?.proposal&&!line.change&&<Box flexDirection="column" marginTop={1}><Text bold color={T.sub}>Reviewed proposal</Text><Text color={T.fg} wrap="wrap">{safeTerminal(line.proposal)}</Text></Box>}
    {!!line?.args&&!line.change&&<Box flexDirection="column" marginTop={1}><Text bold color={T.sub}>Arguments</Text><Text color={T.fg} wrap="wrap">{safeTerminal(showJson(line.args))}</Text></Box>}
-   {!!line?.details&&<Box flexDirection="column" marginTop={1}><Text bold color={T.sub}>{line.kind==="context"?"Retention details":"Result"}</Text><Text color={T.fg} wrap="wrap">{safeTerminal(line.kind==="context"?line.details:showJson(line.details))}</Text></Box>}
+   {!!line?.details&&<Box flexDirection="column" marginTop={1}><Text bold color={T.sub}>{line.kind==="context"?"Retention details":line.externalMetadata?"Agent-reported metadata":"Result"}</Text><Text color={T.fg} wrap="wrap">{safeTerminal(line.kind==="context"||line.externalMetadata?line.details:showJson(line.details))}</Text></Box>}
    {!line?.args&&!line?.details&&!line?.change&&<Text color={T.dim}>No additional details received.</Text>}
   </ScrollBox>
   <Box paddingY={1} flexDirection={columns>=65?"row":"column"} gap={1}><Box><Text color={T.sub}>Esc back</Text></Box><Text color={T.dim}>↑↓ scroll · PgUp/PgDn page</Text>{line?.change&&columns>=90&&<Box><Text color={T.sub}>V {sideBySide?"unified":"split"}</Text></Box>}</Box>

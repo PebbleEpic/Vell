@@ -128,6 +128,24 @@ async function locked<T>(key:string,work:()=>Promise<T>):Promise<T>{
 }
 const activeRuns=new Set<string>();
 const CONFIG_FILE="executables.json";
+const TRUST_FILE="launch-trust.json";
+export type LaunchBinding={app:string;executable:string;identity:string;workspaceIdentity:string;kind:"managed"|"standalone"};
+type LaunchTrustFile={version:1;preferred?:ExternalProvider;grants:LaunchBinding[]};
+const appIds=new Set(["codex","claude","opencode","antigravity","gemini","pi","copilot"]);
+function safeBinding(v:unknown):LaunchBinding{
+ const o=asObject(v);
+ if(Object.keys(o).length!==5||typeof o.app!=="string"||!appIds.has(o.app)||!["managed","standalone"].includes(String(o.kind))||typeof o.identity!=="string"||o.identity.length>512||!o.identity||unsafePath.test(o.identity)||typeof o.workspaceIdentity!=="string"||!o.workspaceIdentity||o.workspaceIdentity.length>256||unsafePath.test(o.workspaceIdentity))throw Error("Invalid external launch trust");
+ if(o.kind==="managed")providerName(o.app);
+ return {app:o.app,kind:o.kind as LaunchBinding["kind"],executable:absoluteName(o.executable),identity:o.identity,workspaceIdentity:o.workspaceIdentity};
+}
+function trustFile(raw:unknown):LaunchTrustFile{
+ const o=asObject(raw);
+ if(o.version!==1||Object.keys(o).some(k=>!["version","preferred","grants"].includes(k))||!Array.isArray(o.grants)||o.grants.length>14)throw Error("Invalid external launch trust file");
+ const grants=o.grants.map(safeBinding);if(new Set(grants.map(g=>g.kind+":"+g.app)).size!==grants.length)throw Error("Duplicate external launch trust");
+ return {version:1,grants,...(o.preferred!==undefined?{preferred:providerName(o.preferred)}:{})};
+}
+export function matchesLaunchBinding(a:LaunchBinding,b:LaunchBinding):boolean{return a.app===b.app&&a.kind===b.kind&&a.executable===b.executable&&a.identity===b.identity&&a.workspaceIdentity===b.workspaceIdentity;}
+
 type ConfigFile={version:1;executables:ExecutableConfig[]};
 function configFile(raw:unknown):ConfigFile{
   const o=asObject(raw);
@@ -236,6 +254,58 @@ export class ExternalStore{
       const {config,expected}=await this.configSnapshot(),entries=config.executables.filter(e=>e.provider!==name);
       if(entries.length===config.executables.length)return false;
       await this.configs.write(CONFIG_FILE,{version:1,executables:entries},EXTERNAL_STORE_LIMITS.configBytes,expected);return true;
+    });
+  }
+  async managedBinding(provider:ExternalProvider,expected:string):Promise<LaunchBinding>{
+    const config=await this.getExecutable(provider);
+    if(!config||config.executable!==expected)throw Error("Configured executable changed; reconnect and review");
+    const [st,dir]=await Promise.all([lstat(config.executable,{bigint:true}),lstat(this.workspace,{bigint:true})]);
+    if(!st.isFile()||st.isSymbolicLink()||!dir.isDirectory()||dir.isSymbolicLink())throw Error("Executable or workspace changed; reconnect");
+    return safeBinding({app:provider,kind:"managed",executable:config.executable,identity:[st.dev,st.ino,st.size,st.mtimeNs,st.ctimeNs,st.mode,config.configuredAt].join(":"),workspaceIdentity:[dir.dev,dir.ino].join(":")});
+  }
+  private async trustSnapshot():Promise<{data:LaunchTrustFile;expected:Identity|null}>{
+    const snap=await this.runs.read(TRUST_FILE,EXTERNAL_STORE_LIMITS.configBytes);
+    return {data:snap?trustFile(snap.data):{version:1,grants:[]},expected:snap?.identity??null};
+  }
+  async launchTrusted(binding:LaunchBinding):Promise<boolean>{
+    const wanted=safeBinding(binding);
+    return locked(this.runs.file(TRUST_FILE),async()=>(await this.trustSnapshot()).data.grants.some(g=>matchesLaunchBinding(g,wanted)));
+  }
+  async grantLaunch(binding:LaunchBinding):Promise<void>{
+    const wanted=safeBinding(binding);
+    await locked(this.runs.file(TRUST_FILE),async()=>{
+      const {data,expected}=await this.trustSnapshot();
+      data.grants=data.grants.filter(g=>g.app!==wanted.app||g.kind!==wanted.kind);data.grants.push(wanted);
+      if(wanted.kind==="managed")data.preferred=providerName(wanted.app);
+      await this.runs.write(TRUST_FILE,data,EXTERNAL_STORE_LIMITS.configBytes,expected);
+    });
+  }
+  async preferLaunch(binding:LaunchBinding):Promise<void>{
+    const wanted=safeBinding(binding);if(wanted.kind!=="managed")return;
+    await locked(this.runs.file(TRUST_FILE),async()=>{
+      const {data,expected}=await this.trustSnapshot();
+      if(data.preferred===wanted.app||!data.grants.some(g=>matchesLaunchBinding(g,wanted)))return;
+      data.preferred=providerName(wanted.app);await this.runs.write(TRUST_FILE,data,EXTERNAL_STORE_LIMITS.configBytes,expected);
+    });
+  }
+  async preferredManaged():Promise<LaunchBinding|undefined>{
+    const entry=await locked(this.runs.file(TRUST_FILE),async()=>{
+      const {data}=await this.trustSnapshot();return data.grants.find(g=>g.kind==="managed"&&g.app===data.preferred);
+    });
+    if(!entry)return undefined;
+    try{return matchesLaunchBinding(entry,await this.managedBinding(providerName(entry.app),entry.executable))?entry:undefined;}catch{return undefined;}
+  }
+  async clearPreferredManaged():Promise<void>{
+    await locked(this.runs.file(TRUST_FILE),async()=>{
+      const {data,expected}=await this.trustSnapshot();if(!data.preferred)return;delete data.preferred;await this.runs.write(TRUST_FILE,data,EXTERNAL_STORE_LIMITS.configBytes,expected);
+    });
+  }
+  async revokeLaunch(app?:string):Promise<void>{
+    if(app!==undefined&&!appIds.has(app))throw Error("Unknown installed app");
+    await locked(this.runs.file(TRUST_FILE),async()=>{
+      const {data,expected}=await this.trustSnapshot();data.grants=app?data.grants.filter(g=>g.app!==app):[];
+      if(!app||data.preferred===app)delete data.preferred;
+      if(expected||data.grants.length)await this.runs.write(TRUST_FILE,data,EXTERNAL_STORE_LIMITS.configBytes,expected);
     });
   }
   async startRun(provider:ExternalProvider):Promise<RunRecord>{

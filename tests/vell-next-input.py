@@ -9,7 +9,7 @@ try:
  with tempfile.TemporaryDirectory(prefix="vell-input-") as td:
   root=pathlib.Path(td);project=root/"project";project.mkdir();exe=root/"agy";exe.write_text("#!/bin/sh\nexit 55\n");exe.chmod(0o700)
   env={k:v for k,v in os.environ.items() if "API_KEY" not in k and not k.startswith("VELL_")}
-  env.update(VELL_PROVIDER="custom",VELL_MODEL="fixture-coder",VELL_BASE_URL=f"http://127.0.0.1:{server.server_port}/v1",VELL_API_KEY="fixture-only",VELL_STATE_DIR=str(root/"state"),VELL_STREAM="0",TERM="xterm-256color",COLORTERM="truecolor",PATH=str(root)+os.pathsep+env["PATH"])
+  env.update(VELL_PROVIDER="custom",VELL_MODEL="fixture-coder",VELL_BASE_URL=f"http://127.0.0.1:{server.server_port}/v1",VELL_API_KEY="fixture-only",VELL_STATE_DIR=str(root/"state"),VELL_EXTERNAL_STATE_DIR=str(root/"external-state"),VELL_STREAM="0",TERM="xterm-256color",COLORTERM="truecolor",PATH=str(root)+os.pathsep+env["PATH"])
   p=PTY(project,env,args=("--no-save",))
   try:
    p.wait("Ask Vell")
@@ -20,8 +20,8 @@ try:
    n=len(server.requests);p.send(b"\x1b[200~hello\r\nworld\x1b[201~");assert len(server.requests)==n
    frames["multiline-paste"]=p.snapshot();p.send(b"\r","Ask Vell");assert server.requests[-1]["messages"][-1]["content"]=="hello\nworld"
    p.send(b"/effort\r","Auto only");frames["effort-auto-only"]=p.snapshot()
-   p.send(b"/apps\r","Connect a provider");p.send(b"antigravity","Antigravity");frames["installed-apps"]=p.snapshot();p.send(b"\r","Standalone integration");p.wait(str(exe));frames["antigravity-handoff"]=p.snapshot()
-   p.send(b"\x1b","Connect a provider");p.send(b"\x1b","Ask Vell")
+   p.send(b"/apps\r","Connect a provider");p.send(b"antigravity","Antigravity");frames["installed-apps"]=p.snapshot();p.send(b"\r","Open installed antigravity");p.wait(str(exe));frames["antigravity-handoff"]=p.snapshot()
+   p.send(b"n","Connect a provider");p.send(b"\x1b","Ask Vell")
    assert not any(x["messages"][-1].get("content","").startswith("/effort") for x in server.requests)
    print("PASS actual PTY: raw DEL/backspace/forward Delete, cursor, multiline paste, unsupported effort, Antigravity metadata and standalone path")
   finally:p.close()

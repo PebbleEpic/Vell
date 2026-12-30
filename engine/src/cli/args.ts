@@ -80,7 +80,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.0.5
+export const HELP=`VELL / 0.0.6
 A native-assisted local coding agent.
 
 Usage:

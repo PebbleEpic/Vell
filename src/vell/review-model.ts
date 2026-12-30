@@ -1,6 +1,6 @@
 /** Structured permission preview. Presentation rows never infer boundaries from file contents. */
 export type Change = {path:string;kind:"fragment"|"replace"|"create";before:string|null;after:string};
-export type ReviewRequest = {title:string;detail:string;risk:"read"|"write"|"execute";change?:Change};
+export type ReviewRequest = {title:string;detail:string;risk:"read"|"write"|"execute";change?:Change;rememberLabel?:string};
 export type ReviewRow = {kind:"remove"|"add"|"body"|"empty";text:string;continued:boolean;line?:number};
 const graphemes=new Intl.Segmenter(undefined,{granularity:"grapheme"});
 export function sourceLines(source:string): {text:string;eol:"LF"|"CRLF"|""}[] {

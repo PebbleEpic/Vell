@@ -183,7 +183,7 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.5");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.6");return 0;}
     if(a.command==="effort"){
       const w=await Workspace.create(a.cwd??process.cwd()),c=await selectedConfig(a,w);
       if(!c.model)throw Error("Choose an exact model with --model or VELL_MODEL first");

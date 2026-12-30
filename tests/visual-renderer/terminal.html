@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="./node_modules/@xterm/xterm/css/xterm.css"><style>
 html,body{margin:0;background:#111214}body{padding:22px;display:flex;align-items:start}.frame{background:#141516;border:1px solid #333438;border-radius:9px;padding:12px 16px 16px;box-shadow:0 10px 50px #0004}.label{font:12px system-ui,sans-serif;color:#8e9093;display:flex;justify-content:space-between;margin:0 0 14px;letter-spacing:.02em}.term{display:inline-block}.xterm-viewport{overflow:hidden!important}
-</style><div class="frame"><div class="label"><span>Vell 0.0.5</span><span>Actual terminal capture · local fixture</span></div><div class="term"></div></div><script src="./node_modules/@xterm/xterm/lib/xterm.js"></script><script>
+</style><div class="frame"><div class="label"><span>Vell 0.0.6</span><span>Actual terminal capture · local fixture</span></div><div class="term"></div></div><script src="./node_modules/@xterm/xterm/lib/xterm.js"></script><script>
 window.renderCapture=async function(data,cols=100,rows=34){
  document.querySelector(".term").replaceChildren();
  window.term?.dispose();window.term=new Terminal({cols,rows,scrollback:0,fontFamily:"DejaVu Sans Mono, monospace",fontSize:14,lineHeight:1.12,theme:{background:"#141516",foreground:"#e4e4e6",cursor:"#e2e2e2",selectionBackground:"#525458"}});term.open(document.querySelector(".term"));

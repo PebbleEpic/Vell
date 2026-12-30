@@ -62,3 +62,7 @@ Recorded results:
 ## 0.0.4 OpenCode and install
 
 `/connect opencode` selects the discovered native executable in Vell; the user reviews the path and approves the prompt before launch. The managed chat shows external status, negotiated model/effort options and specific tool-permission requests. `vell external run opencode PROMPT` and `vell auth login opencode` are interactive only. `/help` and `/commands` filter to applicable commands. `install.cmd` registers a user launcher; uninstall is `install.cmd --uninstall`. Deterministic local ACP and installer tests do not verify an authenticated OpenCode account or native Windows registry.
+
+## 0.0.6 commands
+
+`/trust status`, `/trust revoke [APP|all]`, `/disconnect`, `/launch APP`, `/pwd`, `/version` and `/clear` are implemented in the actual terminal dispatcher. `/commands connect|chat|project` shows applicable grouped commands; unsupported app-specific commands are not advertised. The launch trust PTY checks real external child launches, first review, subsequent no-review launch, fresh individual tool review, restart restoration, revocation, and standalone foreground handoff.

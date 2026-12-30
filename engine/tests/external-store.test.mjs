@@ -155,3 +155,38 @@ test("configuration does not admit unknown/auth data, and corrupted state reject
  raw.executables[0].token="test-only-unknown-metadata";await writeFile(file,JSON.stringify(raw));
  await assert.rejects(store.getExecutable("codex"),/Invalid executable entry/);await assert.rejects(store.setExecutable("claude",executable),/Invalid executable entry/);
 });
+test("launch trust is explicit, durable, workspace-specific, and invalidated by binary replacement",async t=>{
+ const {workspace,root,state,store,executable}=await fixture(t);
+ await store.setExecutable("opencode",executable);
+ const binding=await store.managedBinding("opencode",executable);
+ assert.equal(await store.launchTrusted(binding),false);
+ assert.equal(await store.preferredManaged(),undefined);
+ await store.grantLaunch(binding);
+ const reopened=await ExternalStore.open(workspace,state);
+ assert.equal(await reopened.launchTrusted(binding),true);
+ assert.deepEqual(await reopened.preferredManaged(),binding);
+ const other=path.join(root,"other");await mkdir(other);
+ const isolated=await ExternalStore.open(other,state);
+ assert.equal(await isolated.launchTrusted(await isolated.managedBinding("opencode",executable)),false);
+ assert.equal(await isolated.preferredManaged(),undefined);
+ await writeFile(executable,"#!/bin/sh\nprintf 'changed fixture executable'\n",{mode:0o700});
+ const changed=await reopened.managedBinding("opencode",executable);
+ assert.equal(await reopened.launchTrusted(changed),false);
+ assert.equal(await reopened.preferredManaged(),undefined);
+ await reopened.grantLaunch(changed);
+ await reopened.revokeLaunch("opencode");
+ assert.equal(await reopened.launchTrusted(changed),false);
+ assert.equal(await reopened.preferredManaged(),undefined);
+});
+test("managed provider preference can be cleared independently of trust and scoped revoke preserves unrelated grants",async t=>{
+ const {store,executable}=await fixture(t);
+ await store.setExecutable("codex",executable);await store.setExecutable("claude",executable);
+ const c=await store.managedBinding("codex",executable),a=await store.managedBinding("claude",executable);
+ await store.grantLaunch(c);await store.grantLaunch(a);
+ assert.equal((await store.preferredManaged()).app,"claude");
+ await store.preferLaunch(c);assert.equal((await store.preferredManaged()).app,"codex");
+ await store.clearPreferredManaged();assert.equal(await store.preferredManaged(),undefined);
+ assert.equal(await store.launchTrusted(c),true);assert.equal(await store.launchTrusted(a),true);
+ await store.revokeLaunch("codex");assert.equal(await store.launchTrusted(c),false);assert.equal(await store.launchTrusted(a),true);
+ await store.revokeLaunch();assert.equal(await store.launchTrusted(a),false);
+});

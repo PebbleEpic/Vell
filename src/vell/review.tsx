@@ -41,10 +41,11 @@ export function Approval({request,decision,page,pages}:{request:ReviewRequest;de
    <Box flexDirection="column" marginTop={1} flexShrink={0}>
     {pages[page]?.map((row,i)=><CodeRow key={i} row={row}/>)}
    </Box>
-   <Box marginTop={1} flexDirection={columns>=64?"row":"column"} gap={columns>=64?2:0} alignItems={columns>=64?"center":"flex-start"}>
+   <Box marginTop={1} flexDirection={columns>=(request.rememberLabel?90:64)?"row":"column"} gap={columns>=64?2:0} alignItems={columns>=64?"center":"flex-start"}>
      <Action key={"deny-"+(decision===0)} k="1" label={isWrite?"Keep unchanged":"Deny request"} selected={decision===0}/>
      <Action key={"allow-"+(decision===1&&canAllow)} k="2" label={isChange?"Apply change once":"Allow once"} disabled={!canAllow} selected={decision===1&&canAllow}/>
-     {columns>=70&&<><Spacer/><Text color={C.quiet}>{canAllow?"Awaiting your choice":"Read page "+(page+1)+" of "+pages.length}</Text></>}
+     {request.rememberLabel&&<Action key={"remember-"+(decision===2&&canAllow)} k="3" label={request.rememberLabel} disabled={!canAllow} selected={decision===2&&canAllow}/>}
+     {columns>=95&&<><Spacer/><Text color={C.quiet}>{canAllow?"Awaiting your choice":"Read page "+(page+1)+" of "+pages.length}</Text></>}
    </Box>
    <Text color={C.quiet}>{canAllow?"↑↓ select · Enter confirm · Y allow · N deny · Esc cancel":"PgDn / → next · PgUp / ← back · review all pages to allow"}</Text>
  </Box>;

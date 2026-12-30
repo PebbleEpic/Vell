@@ -28,7 +28,12 @@ try {
   $reported= & vell version
   if ($LASTEXITCODE -ne 0 -or ($reported -join " ").Trim() -ne "vell $Version") { throw 'Installed Vell version mismatch.' }
   $where=cmd.exe /d /c "where vell"
-  if ($LASTEXITCODE -ne 0 -or @($where)[0] -ne $launcher) { throw "CMD resolved wrong launcher: $where" }
+  # WHERE enumerates matching files, not the shell's method of selecting
+  # an executable. Both owned compatibility entrypoints must be discoverable;
+  # test actual invocation separately (PowerShell resolves the native EXE above).
+  if ($LASTEXITCODE -ne 0 -or @($where) -notcontains $launcher -or @($where) -notcontains $cmdLauncher -or @($where)[0] -notin @($launcher,$cmdLauncher)) { throw "CMD cannot find the managed launchers: $where" }
+  $nativeReported=cmd.exe /d /c "vell.exe version"
+  if ($LASTEXITCODE -ne 0 -or ($nativeReported -join " ").Trim() -ne "vell $Version") { throw 'Native EXE launch from CMD failed.' }
   $cmdReported=cmd.exe /d /c "vell version"
   if ($LASTEXITCODE -ne 0 -or ($cmdReported -join " ").Trim() -ne "vell $Version") { throw 'CMD launch failed.' }
   $shimReported= & $cmdLauncher version

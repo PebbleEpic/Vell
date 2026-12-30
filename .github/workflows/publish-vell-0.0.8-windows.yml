@@ -1,0 +1,81 @@
+name: Verify and publish Vell 0.0.8 Windows EXE
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-vell-0.0.8-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vell-release-v0.0.8-windows
+  cancel-in-progress: false
+env:
+  SOURCE_COMMIT: 0376556a1c628105e05ff90d0d81546b7d168d46
+  RUNTIME_SHA256: c809f98a3b489096bea37042ec52d00ef326ce74533887402343ef58c08bc305
+jobs:
+  windows:
+    if: github.repository == 'PebbleEpic/Vell' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Download the already published reviewed release payload
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: PebbleEpic/Vell
+        run: |
+          $tagSha=(gh api repos/PebbleEpic/Vell/commits/v0.0.8 --jq .sha)
+          if ($LASTEXITCODE -ne 0 -or $tagSha -ne $env:SOURCE_COMMIT) { throw 'Unexpected release target' }
+          $common=Join-Path $env:RUNNER_TEMP 'vell-common'
+          New-Item -ItemType Directory -Path $common | Out-Null
+          gh release download v0.0.8 --dir $common --pattern 'Vell-0.0.8-Runtime.zip' --pattern 'Vell-0.0.8-User-Setup.zip' --pattern 'SHA256SUMS.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download published release payload' }
+      - name: Compile and test the Windows EXE
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $common=Join-Path $env:RUNNER_TEMP 'vell-common'
+          $runtime=Join-Path $common 'Vell-0.0.8-Runtime.zip'
+          if ((Get-FileHash -LiteralPath $runtime -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:RUNTIME_SHA256) { throw 'Runtime digest mismatch' }
+          $zip=Join-Path $common 'Vell-0.0.8-User-Setup.zip'
+          $sha=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $declared=(Get-Content -LiteralPath (Join-Path $common 'SHA256SUMS.txt') | Where-Object {$_ -match '  Vell-0[.]0[.]8-User-Setup[.]zip$'})
+          if ($declared -ne "$sha  Vell-0.0.8-User-Setup.zip") { throw 'Setup ZIP digest mismatch' }
+          $output=Join-Path $env:RUNNER_TEMP 'vell-windows'
+          New-Item -ItemType Directory -Path $output | Out-Null
+          $exe=Join-Path $output 'Vell-0.0.8-Windows-Setup.exe'
+          & ./release/windows/build.ps1 -SetupZip $zip -Sha256 $sha -Output $exe
+          & ./release/windows/smoke.ps1 -Installer $exe -Version '0.0.8'
+          $digest=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS-Windows.txt'), "$digest  Vell-0.0.8-Windows-Setup.exe`n", [Text.Encoding]::ASCII)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: vell-008-windows
+          path: ${{ runner.temp }}/vell-windows/
+          if-no-files-found: error
+          compression-level: 0
+  publish-windows:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: vell-008-windows
+          path: artifacts
+      - name: Add verified native Windows installer without clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: PebbleEpic/Vell
+        run: |
+          (cd artifacts && sha256sum -c SHA256SUMS-Windows.txt)
+          test "$(gh api repos/PebbleEpic/Vell/commits/v0.0.8 --jq .sha)" = "$SOURCE_COMMIT"
+          gh release upload v0.0.8 artifacts/Vell-0.0.8-Windows-Setup.exe artifacts/SHA256SUMS-Windows.txt

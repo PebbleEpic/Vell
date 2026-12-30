@@ -20,13 +20,19 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ('Vell-Build-' + [Guid]::NewGuid().
 try {
   $hashFile = Join-Path $temp 'payload.sha256'
   [IO.File]::WriteAllText($hashFile, $actual, [Text.Encoding]::ASCII)
+  # Compile Vell's console launcher separately, with its own identity/manifest.
+  $launcher = Join-Path $temp 'vell.exe'
+  $launcherSource = Join-Path $PSScriptRoot 'Launcher.cs'
+  $launcherManifest = Join-Path $PSScriptRoot 'launcher.manifest'
+  & $csc '/nologo' '/target:exe' '/platform:anycpu' '/optimize+' '/langversion:5' "/win32manifest:$launcherManifest" "/win32icon:$icon" "/out:$launcher" $launcherSource
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Native Vell launcher compilation failed.' }
   # Native compiler embeds the complete verified User-Setup ZIP as a resource.
   $exe = Join-Path $temp 'Vell-Setup.exe'
   $arguments = @(
     '/nologo', '/target:exe', '/platform:anycpu', '/optimize+', '/langversion:5',
     '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', '/reference:System.IO.Compression.dll',
     "/win32manifest:$manifest", "/win32icon:$icon", "/out:$exe",
-    "/resource:$zip,payload.zip", "/resource:$hashFile,payload.sha256", $source
+    "/resource:$zip,payload.zip", "/resource:$hashFile,payload.sha256", "/resource:$launcher,vell.exe", $source
   )
   & $csc @arguments
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Native installer compilation failed.' }

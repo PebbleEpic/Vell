@@ -14,7 +14,7 @@ export type ExternalRequest = {
  timeoutMs?:number; onEvent?:(event:ExternalEvent)=>void;
 };
 export type ExternalResult = {
- ok:boolean; summary:string; exitCode:number|null; reason?:string;
+ ok:boolean; summary:string; exitCode:number|null; completion?:"protocol"; reason?:string;
  sessionId?:string; usage?:ExternalUsage; cancelled?:boolean;
 };
 export type ExternalStatus = {available:boolean;version?:string;authenticated?:boolean;detail:string};

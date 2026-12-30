@@ -27,7 +27,9 @@ export async function testConnection(config:Config,signal?:AbortSignal):Promise<
     if(config.key&&(
       config.name==="openai"&&config.endpoint.href==="https://api.openai.com/v1"||
       config.name==="anthropic"&&config.endpoint.href==="https://api.anthropic.com/v1"||
-      config.name==="novita"&&config.endpoint.href==="https://api.novita.ai/openai/v1"))authentication="verified";
+      config.name==="novita"&&config.endpoint.href==="https://api.novita.ai/openai/v1"||
+      config.name==="perplexity"&&config.endpoint.href==="https://api.perplexity.ai/orchestrator/v1"||
+      config.name==="siliconflow"&&config.endpoint.href==="https://api.siliconflow.com/v1"))authentication="verified";
     const modelFound=config.model?models.some(m=>m.id===config.model):undefined;
     return {ok:true,authentication,modelCount:models.length,...(modelFound===undefined?{}:{modelFound}),
       detail:"Catalogue reachable · "+models.length+" model(s) listed. "+

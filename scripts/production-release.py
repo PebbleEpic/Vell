@@ -23,7 +23,7 @@ PERMITTED = {
     "build.sh", "build.ps1", "launch.mjs", "vell", "vell.cmd", "install.cmd", "scripts/install.mjs",
     "engine/package.json", "engine/package-lock.json", "engine/tsconfig.json",
     "reports/platform-compatibility.md", "reports/production-readiness.md",
-    "docs/installation.md", "docs/production-release.md",
+    "docs/installation.md", "docs/production-release.md", "docs/updater.md", "release/v0.0.7-notes.md",
     "reports/source-provenance.md", "reports/integration-status.md", "reports/unused-code.md",
     "reports/file-inventory.json", "reports/dependency-graph.json", "reports/tool-coverage.json",
     "benchmarks/scripts/bench.py", "benchmarks/scripts/compare-0.10.py", "benchmarks/scripts/coding_fixture.py", "reports/command-status.md",
@@ -35,9 +35,9 @@ PERMITTED = {
 }
 PERMITTED.update(REPLAY_FILES)
 PREFIXES = ("src/vell/", "engine/src/", "engine/tests/", "engine/scripts/", "engine/vendor/tokenizer/",
-            "tests/", "scripts/", ".github/workflows/", "examples/", "assets/", "engine/native/search/")
+            "tests/", "scripts/", ".github/workflows/", "examples/", "assets/", "engine/native/search/", "release/windows/")
 ALLOWED_EXT = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".py", ".sh", ".ps1",
-               ".cmd", ".yml", ".yaml", ".txt", ".svg", ".png", ".ico", ".html", ".blood"}
+               ".cmd", ".yml", ".yaml", ".txt", ".svg", ".png", ".ico", ".html", ".blood", ".cs", ".manifest"}
 NO_SUFFIX = {"LICENSE", "LICENSE-base64-js", "LICENSE-tiktoken"}
 BLOCKED_PARTS = {"node_modules", "__pycache__", "screenshots", "evidence", "reference",
                  "dist", ".git", ".env", ".aws", ".ssh", ".codex", "motion-output",
@@ -389,6 +389,7 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
         if sys.platform.startswith("linux"):
             run([sys.executable,"tests/production-acceptance.py","--out",str(Path(temp)/"acceptance.json")],stage,env)
             run([sys.executable,"tests/opencode-recovery-tui.py"],stage,env)
+            run([sys.executable,"tests/connections-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

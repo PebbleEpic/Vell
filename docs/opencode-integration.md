@@ -40,3 +40,14 @@ Commands:
 - `/new` explicitly starts a fresh conversation. Under `--no-save`, no new continuation pointer is written or restored.
 
 Codex and Claude managed run journals are inspectable using `/runs`; Vell does not claim cross-restart continuation support for those adapters. Standalone apps manage their own sessions.
+
+
+## Reuse across interactive turns
+
+The interactive Vell renderer owns one OpenCode ACP child connection for the same reviewed executable identity, workspace, and external session. The first prompt negotiates and creates or resumes the session. Subsequent explicitly submitted prompts reuse that live child and verified session instead of starting OpenCode on every message. A new model or effort uses the advertised ACP configuration for that session. Selection, cancellation, connection failures, provider switches, disconnect, new conversation and exit use the existing reviewed state and close the connection where applicable. A 5-minute idle timeout, bounded 128 turns and 32 MiB cumulative protocol traffic keep this finite; after idle expiration another explicit prompt may negotiate a new child and resume the same verified session. A failed/ambiguous turn is not replayed automatically; follow the recovery checkpoint. Native/headless one-shot CLI commands still use a fresh child.
+
+The runtime marks an observed successful `end_turn` on a live process as protocol completion and stores a null exit code, rather than inventing process success; existing one-shot records still require actual exit code zero. Per-turn approval queues, output and time bounds are reset for each prompt; this does not authorize external actions or grant future ACP tool approvals. Vell's own journal and one-turn recovery lease still advance per completed turn.
+
+Vell reports the actual connecting/ready/submitted states and OpenCode's documented retry metadata without raw provider responses or private reasoning. Observed HTTP 401, 402, 403, 429 and 5xx are distinguished; a 402 is payment-required evidence, not proof of a particular account's credit balance. OpenCode may schedule retries itself. Vell does not proactively retry failed or uncertain prompts.
+
+The controlled local ACP fixture verifies four explicitly submitted turns with one spawn, one initialize, one new session, and zero resume requests, compared with four spawns, four initialize and three resume requests using the one-shot control. It also verifies per-turn approval, idle reconnect, cancellation, binary replacement protection, and exact protocol-completion journal fields. These are observed startup/negotiation counts, not real-model inference or provider latency benchmarks; network/model latency still applies.

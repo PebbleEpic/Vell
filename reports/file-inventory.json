@@ -1,35 +1,35 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-30T22:45:34.502Z",
+  "generatedAt": "2026-12-30T23:34:23.492Z",
   "coverage": {
-    "regularFiles": 398,
-    "classifiedFiles": 398,
+    "regularFiles": 419,
+    "classifiedFiles": 419,
     "classCounts": {
-      "ci-configuration": 2,
+      "ci-configuration": 4,
       "repo-configuration": 1,
       "project-asset": 3,
       "benchmark-or-methodology": 3,
       "other-reviewed-needed": 5,
-      "build-or-launch-tooling": 21,
-      "generated-output": 69,
-      "documentation": 33,
+      "build-or-launch-tooling": 27,
+      "generated-output": 72,
+      "documentation": 35,
       "optional-native-source": 3,
       "third-party-notice": 89,
       "manifest-or-lock": 5,
-      "runtime-reachable-source": 75,
+      "runtime-reachable-source": 79,
       "type-only-source-contract": 2,
-      "test-or-fixture": 76,
+      "test-or-fixture": 80,
       "third-party-vendored": 7,
       "example-data": 2,
       "project-license-notice": 1,
       "build-smoke-entry": 1
     },
     "packaging": {
-      "candidatePaths": 255,
-      "classifiedCandidatePaths": 241,
+      "candidatePaths": 273,
+      "classifiedCandidatePaths": 259,
       "derivedReportCandidatePaths": 14,
       "unclassifiedCandidatePaths": [],
-      "nonCandidateScannedPaths": 157
+      "nonCandidateScannedPaths": 160
     },
     "excludedDirectories": [
       {
@@ -38,14 +38,6 @@
         "regularFiles": 253,
         "bytes": 26255451,
         "links": 2,
-        "unreadable": 0
-      },
-      {
-        "path": "evidence",
-        "reason": "designated evidence/output or cache",
-        "regularFiles": 33,
-        "bytes": 745274,
-        "links": 0,
         "unreadable": 0
       },
       {
@@ -60,23 +52,23 @@
         "path": "reports",
         "reason": "generated audit reports, excluded to avoid self-hash recursion",
         "regularFiles": 14,
-        "bytes": 698828,
+        "bytes": 700770,
         "links": 0,
         "unreadable": 0
       },
       {
         "path": "screenshots",
         "reason": "designated evidence/output or cache",
-        "regularFiles": 19,
-        "bytes": 5390799,
+        "regularFiles": 5,
+        "bytes": 1386432,
         "links": 0,
         "unreadable": 0
       },
       {
         "path": "scripts/__pycache__",
         "reason": "designated evidence/output or cache",
-        "regularFiles": 6,
-        "bytes": 99184,
+        "regularFiles": 1,
+        "bytes": 5088,
         "links": 0,
         "unreadable": 0
       },
@@ -90,10 +82,10 @@
       }
     ],
     "symlinks": [],
-    "archivedOriginals": 1902,
-    "archiveReferenceAvailable": true,
-    "presentArchivedCount": 0,
-    "archiveBuildInputCount": 0,
+    "archivedOriginals": null,
+    "archiveReferenceAvailable": false,
+    "presentArchivedCount": null,
+    "archiveBuildInputCount": null,
     "metadataOnlyExcludedRoots": [
       "evidence",
       "screenshots",
@@ -120,6 +112,34 @@
       "path": ".github/workflows/production.yml",
       "bytes": 2567,
       "sha256": "fc1aa7d2d06fde69aea72cbecd534fe1ba074686b06fca507b470db00d67e674",
+      "lines": null,
+      "classification": "ci-configuration",
+      "provenance": "project CI workflow",
+      "action": "review pinned versions, permissions and CI execution evidence",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": ".github/workflows/publish-vell-0.0.7-windows.yml",
+      "bytes": 3928,
+      "sha256": "c162d444c5ab39e51e857061a76f5808f3b877b97e21abaf9d11bec592de3731",
+      "lines": null,
+      "classification": "ci-configuration",
+      "provenance": "project CI workflow",
+      "action": "review pinned versions, permissions and CI execution evidence",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": ".github/workflows/publish-vell-0.0.7.yml",
+      "bytes": 9563,
+      "sha256": "42950d7c21115d8458843484d1127b8535221985c4b9ea592986a7a7c60fc2d3",
       "lines": null,
       "classification": "ci-configuration",
       "provenance": "project CI workflow",
@@ -230,9 +250,9 @@
     },
     {
       "path": "BUILD-PROVENANCE.json",
-      "bytes": 23280,
-      "sha256": "049cef53b4cfba58a7c76c097598a454ee9b77b56a58bdddf98d0ef185fe9dc8",
-      "lines": 231,
+      "bytes": 26626,
+      "sha256": "a34efd1f0173c9808190534cbdef85bf70d4b6ee888384fad646739f8180fc51",
+      "lines": 263,
       "classification": "other-reviewed-needed",
       "provenance": "regular file classified but no specialized parser",
       "action": "inspect role and redistribution rights",
@@ -287,7 +307,7 @@
     {
       "path": "DEPENDENCY-LOCK.json",
       "bytes": 66608,
-      "sha256": "bbe51bb4bbfd14293559ce6f7972aacce0dec499eeb9ae57bc5f1dd77843e6fd",
+      "sha256": "ab837eb4ce0e86654cb6b877c0bb530f585d7428403b20b3ae0c8b8e4b1bbcc0",
       "lines": 1848,
       "classification": "other-reviewed-needed",
       "provenance": "regular file classified but no specialized parser",
@@ -300,9 +320,9 @@
     },
     {
       "path": "dist/main-build.json",
-      "bytes": 26581,
-      "sha256": "37cd95f20904511bd1d570ca728d375b71420ee8eb8c189042439442ccf438c9",
-      "lines": 1009,
+      "bytes": 28679,
+      "sha256": "c2627f227834f32a6f284d39fd1e4b898fbd037a78d5692a40402950f8476124",
+      "lines": 1093,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -314,9 +334,9 @@
     },
     {
       "path": "dist/smoke-build.json",
-      "bytes": 3253,
-      "sha256": "43918ac3440c550494926d5509d048e3fa40a3134b37049a34895a6241f9c2e2",
-      "lines": 141,
+      "bytes": 5030,
+      "sha256": "5d34946b4f08700eacccd2fba0b77a1884b4b630cf28846d4f0fc5fb89da256b",
+      "lines": 215,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -328,9 +348,9 @@
     },
     {
       "path": "dist/smoke.mjs",
-      "bytes": 10418,
-      "sha256": "d19cd41e48679a7b7ff13e0fc9dd89b37c8354853a2b21e70f8f6348dea58806",
-      "lines": 252,
+      "bytes": 12030,
+      "sha256": "0d6d56565e42bd746e0fef2e65ceaef867de3f1d637e2d1aab3db6cb5de54e3b",
+      "lines": 291,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -342,9 +362,9 @@
     },
     {
       "path": "dist/vell.mjs",
-      "bytes": 186642,
-      "sha256": "38fa474f2b399453a528ceb1bc82694edd2b4ffab2bd036ef55f454b9cebf19c",
-      "lines": 3515,
+      "bytes": 208572,
+      "sha256": "3dc0f9573e4c7dd06e395b9a81d73574f052935fd80ded30dc5008adbff0a4ac",
+      "lines": 3935,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -525,7 +545,7 @@
     {
       "path": "docs/installation.md",
       "bytes": 8767,
-      "sha256": "914f3bde3bc531ce6ae415ae9f2b11e7626d92a8ce7b893ca079195cb8c3ed9f",
+      "sha256": "02098db3b71f43205d45cf687faad6f6c88a2eab9d298169e989f02e06f5b1a6",
       "lines": 144,
       "classification": "documentation",
       "provenance": "project documentation; quote/citation provenance reviewed separately",
@@ -538,9 +558,9 @@
     },
     {
       "path": "docs/installed-agents.md",
-      "bytes": 6938,
-      "sha256": "b608130c8599ac1e6541fb0cc9ad41d2025b0e997e20f9e01aced9471e4d32d7",
-      "lines": 47,
+      "bytes": 9199,
+      "sha256": "d2efa7ccf37c2dab6cd13afcbab90150eeeaa4fcd117bc3d41be4687ea776cb7",
+      "lines": 62,
       "classification": "documentation",
       "provenance": "project documentation; quote/citation provenance reviewed separately",
       "action": "retain/revise stale claims",
@@ -622,9 +642,9 @@
     },
     {
       "path": "docs/opencode-integration.md",
-      "bytes": 7810,
-      "sha256": "469d51dbb79f693ba59d7d769255b7f927694576f95defb0e7bbc26ac67e66e6",
-      "lines": 42,
+      "bytes": 10192,
+      "sha256": "459d73d4c4fcfa5de0b00a9a93b5890e26670a026d4a8d818fb5e04bf62a909f",
+      "lines": 53,
       "classification": "documentation",
       "provenance": "project documentation; quote/citation provenance reviewed separately",
       "action": "retain/revise stale claims",
@@ -664,9 +684,9 @@
     },
     {
       "path": "docs/providers.md",
-      "bytes": 14700,
-      "sha256": "a13ba11fdb7f8c9559f7532457a51370da4a041726e2382bef6e631c3aa889f6",
-      "lines": 90,
+      "bytes": 16828,
+      "sha256": "d96c52d7f2ca81e5e06bf4840ef8fc4803722b6d8bbb99019695d33324630aa4",
+      "lines": 96,
       "classification": "documentation",
       "provenance": "project documentation; quote/citation provenance reviewed separately",
       "action": "retain/revise stale claims",
@@ -761,6 +781,20 @@
       "parseCoverage": "not-js-ts"
     },
     {
+      "path": "docs/updater.md",
+      "bytes": 4010,
+      "sha256": "b48b9e114611094d9f44f3f1e52216fc7e67160270f1c422a4b2cb61288ef75f",
+      "lines": 35,
+      "classification": "documentation",
+      "provenance": "project documentation; quote/citation provenance reviewed separately",
+      "action": "retain/revise stale claims",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
       "path": "docs/verification-review.md",
       "bytes": 6595,
       "sha256": "ac56918fb55affe57ec2218ba5f1cefa8379e8837e0d35a81b482e25fe827515",
@@ -804,9 +838,9 @@
     },
     {
       "path": "engine/dist/cli/args.js",
-      "bytes": 22663,
-      "sha256": "ddfc71ca4040e1a4711ac2bd10d448aedcadd2935542843f630f8503aff9262e",
-      "lines": 326,
+      "bytes": 23718,
+      "sha256": "1ec29858b75fec5c377023987ec378faebcb392990c9c74b59a83d1a5a289b16",
+      "lines": 340,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -816,7 +850,8 @@
       "testImporters": [
         "engine/tests/cli-audit.test.mjs",
         "engine/tests/core.test.mjs",
-        "engine/tests/standalone-agents.test.mjs"
+        "engine/tests/standalone-agents.test.mjs",
+        "engine/tests/update.test.mjs"
       ],
       "parseCoverage": "generated-not-reparsed"
     },
@@ -836,9 +871,9 @@
     },
     {
       "path": "engine/dist/cli/external-command.js",
-      "bytes": 10633,
-      "sha256": "5591a78f1d4db07762a1615aad02191f4c9dc659374be55d19636283cc8e7436",
-      "lines": 173,
+      "bytes": 10762,
+      "sha256": "993836785d69f8016ee128c4b59fc1bb8120961775ab40003010ab3f7be3a555",
+      "lines": 174,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -896,9 +931,9 @@
     },
     {
       "path": "engine/dist/cli/main.js",
-      "bytes": 33536,
-      "sha256": "3763a0bb12e5f956ac5c5db2fd9383094adee693ec190f7302887152da74154f",
-      "lines": 631,
+      "bytes": 35696,
+      "sha256": "b483cdcebc246dde12de044b5395cca382d4bd36d1161487d34107a8437fc15b",
+      "lines": 667,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1027,9 +1062,9 @@
     },
     {
       "path": "engine/dist/core/config.js",
-      "bytes": 4317,
-      "sha256": "6c3f54c0ef9d19c3e68f487bae97ee7dc29359d4e0b9803a6c22da7dab657290",
-      "lines": 63,
+      "bytes": 9482,
+      "sha256": "c2d4667f207cf8265e808932631828b880aedf73269d9b7e885a577377590198",
+      "lines": 163,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1042,6 +1077,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
       "parseCoverage": "generated-not-reparsed"
@@ -1374,9 +1410,9 @@
     },
     {
       "path": "engine/dist/external/discovery.js",
-      "bytes": 5544,
-      "sha256": "4e7eceb6d398852f9b826bafa7ec32ec7e59c2ee1251d7afc46524bcd33c270c",
-      "lines": 99,
+      "bytes": 6376,
+      "sha256": "ee022f9bfb7411d7143b5c0fc5a9d4d96f9a1d07f150dc7c498e10b515ec943c",
+      "lines": 108,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1391,9 +1427,9 @@
     },
     {
       "path": "engine/dist/external/opencode.js",
-      "bytes": 26587,
-      "sha256": "630b49df278c7ce1fccd0e6d0882af90d6758d2a718ca14a119f8a80ba62dea5",
-      "lines": 484,
+      "bytes": 34594,
+      "sha256": "8db8af72a07635f72810d6d91d2965ae0480a036068fb6c0d280fbabd588aef8",
+      "lines": 643,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1407,9 +1443,9 @@
     },
     {
       "path": "engine/dist/external/runtime.js",
-      "bytes": 7368,
-      "sha256": "a96dd1b1e8e355e94b87b35edf7485a61d12345c8b4b8610bfe7056e8d192e64",
-      "lines": 94,
+      "bytes": 9283,
+      "sha256": "4d23e3bdbc435262cbd4f6f67eafd1cd33aefff430774b6f04b7d2968cf275d8",
+      "lines": 129,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1439,9 +1475,9 @@
     },
     {
       "path": "engine/dist/external/store.js",
-      "bytes": 37184,
-      "sha256": "1fce09d9e5f897313dc2c7c00be0c997960579d63730416ae85ee468990d5852",
-      "lines": 688,
+      "bytes": 38070,
+      "sha256": "8a5ed62e9351d916d054a464a68201f5d31a74e85a5360d48fff25f19e33e816",
+      "lines": 698,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1450,7 +1486,8 @@
       "literalRuntimeReachable": true,
       "testImporters": [
         "engine/tests/external-opencode.test.mjs",
-        "engine/tests/external-store.test.mjs"
+        "engine/tests/external-store.test.mjs",
+        "engine/tests/standalone-agents.test.mjs"
       ],
       "parseCoverage": "generated-not-reparsed"
     },
@@ -1568,9 +1605,9 @@
     },
     {
       "path": "engine/dist/providers/index.js",
-      "bytes": 2758,
-      "sha256": "e15eb38287d6b022495fb891b539f067651c4f8508a6a43c9b4fc6186e819134",
-      "lines": 36,
+      "bytes": 2980,
+      "sha256": "a23c058e5370cd1dca53abe15e60231230d8110d0c27efb5973d042f09e59a9f",
+      "lines": 38,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -1582,14 +1619,15 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
       "parseCoverage": "generated-not-reparsed"
     },
     {
       "path": "engine/dist/providers/openai.js",
-      "bytes": 11065,
-      "sha256": "147823fecce39bc06bf36e8c0d7628dc7ed51ac29a521a7cd5c2880014c7e448",
+      "bytes": 11175,
+      "sha256": "3006353ec7b8e6428d4fedc575ecf76bf8b7b8e35374097a5de4691c75ea890b",
       "lines": 176,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
@@ -1874,6 +1912,54 @@
       "parseCoverage": "generated-not-reparsed"
     },
     {
+      "path": "engine/dist/update/client.js",
+      "bytes": 9798,
+      "sha256": "14c0e08946d242f1c9c1aa9becfc615ec86c12bfcb207a3309dfc34d3965ac5b",
+      "lines": 171,
+      "classification": "generated-output",
+      "provenance": "derived build/checksum; input provenance determines eligibility",
+      "action": "rebuild clean and verify artifact",
+      "packagingCandidate": false,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": true,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "generated-not-reparsed"
+    },
+    {
+      "path": "engine/dist/update/install.js",
+      "bytes": 4172,
+      "sha256": "d10e50a14451a22d8b6c627b3417023b1ac78f03861aefdb53a1a5f329f0ff15",
+      "lines": 77,
+      "classification": "generated-output",
+      "provenance": "derived build/checksum; input provenance determines eligibility",
+      "action": "rebuild clean and verify artifact",
+      "packagingCandidate": false,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": true,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "generated-not-reparsed"
+    },
+    {
+      "path": "engine/dist/update/zip.js",
+      "bytes": 7051,
+      "sha256": "e05ea0fd11d619cede25629b7dde6771f2a48d2c5c14682a65379c1019ed384f",
+      "lines": 123,
+      "classification": "generated-output",
+      "provenance": "derived build/checksum; input provenance determines eligibility",
+      "action": "rebuild clean and verify artifact",
+      "packagingCandidate": false,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "generated-not-reparsed"
+    },
+    {
       "path": "engine/native/build.sh",
       "bytes": 374,
       "sha256": "5c62f17d991a28f789ac8e31d39a3e71daf31360d5aa4801a44acb15ed809324",
@@ -1974,7 +2060,7 @@
     {
       "path": "engine/package-lock.json",
       "bytes": 1571,
-      "sha256": "e26738b466c981278fe118ecdfb9a7189ca7d1e6a719f668e4e4186585693e43",
+      "sha256": "70eb8693b101c698e74c205f223e9e1241ee3701359365d2c30bee021cad2964",
       "lines": 54,
       "classification": "manifest-or-lock",
       "provenance": "dependency/build configuration",
@@ -1988,7 +2074,7 @@
     {
       "path": "engine/package.json",
       "bytes": 558,
-      "sha256": "60c5725a1f69c7f40305f7da72c81d90766c56cfb411bb3572560c958b506f6d",
+      "sha256": "b02b83c7abf75b8a3a095148d2f517696b20dfae35295e7018caabf5af5375a8",
       "lines": 24,
       "classification": "manifest-or-lock",
       "provenance": "dependency/build configuration",
@@ -2015,9 +2101,9 @@
     },
     {
       "path": "engine/src/cli/args.ts",
-      "bytes": 20105,
-      "sha256": "c8b31e224609f1bdaa56d06db42174b26541fe3be113c30e5bd49b8f18896f90",
-      "lines": 219,
+      "bytes": 21052,
+      "sha256": "a1b67679f4a0a8e55d88d9a2ed8fc9fa623c0c978c3bc313459a0794bc72a804",
+      "lines": 227,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2027,7 +2113,8 @@
       "testImporters": [
         "engine/tests/cli-audit.test.mjs",
         "engine/tests/core.test.mjs",
-        "engine/tests/standalone-agents.test.mjs"
+        "engine/tests/standalone-agents.test.mjs",
+        "engine/tests/update.test.mjs"
       ],
       "parseCoverage": "typescript-ast"
     },
@@ -2047,9 +2134,9 @@
     },
     {
       "path": "engine/src/cli/external-command.ts",
-      "bytes": 9085,
-      "sha256": "f938c4f46a7c9c85ecd6d5850f2fbf1d7112aff517984efc26c9c49c3f473eb9",
-      "lines": 111,
+      "bytes": 9208,
+      "sha256": "deed607a0178bfc2bed73089c9bd6bfb4ebdba37056088c2226e24963cb7d7d0",
+      "lines": 112,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2107,9 +2194,9 @@
     },
     {
       "path": "engine/src/cli/main.ts",
-      "bytes": 25772,
-      "sha256": "fbc843a8926d6b54cf9fb94625f95b0e8f6b1607769c11026e33e10f06a56847",
-      "lines": 329,
+      "bytes": 27402,
+      "sha256": "ca0da47e671846e6586cf668af84758e160f7cf1e13c53e6cfffb6bbfce8b03a",
+      "lines": 348,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2247,9 +2334,9 @@
     },
     {
       "path": "engine/src/core/config.ts",
-      "bytes": 4655,
-      "sha256": "9d1d902442686cb401afc22fc22af11e06dfc94cbdfbeca3a969a149f8a68af5",
-      "lines": 60,
+      "bytes": 9930,
+      "sha256": "175b094c4f1cfee7e7f3b3e908634680f314e67b0f79c6c8feb62131e24cb3ce",
+      "lines": 150,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2264,6 +2351,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/token-context.test.mjs",
         "engine/tests/verification.test.mjs",
         "engine/tests/wire.test.mjs"
@@ -2421,6 +2509,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/repository-index.test.mjs",
         "engine/tests/research-web.test.mjs",
         "engine/tests/runtime05.test.mjs",
@@ -2466,6 +2555,7 @@
         "engine/tests/session-management.test.mjs",
         "engine/tests/standalone-agents.test.mjs",
         "engine/tests/tool-coverage.test.mjs",
+        "engine/tests/update.test.mjs",
         "engine/tests/verification.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
@@ -2488,6 +2578,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
       "parseCoverage": "typescript-ast"
@@ -2553,6 +2644,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/token-context.test.mjs",
         "engine/tests/verification.test.mjs",
         "engine/tests/wire.test.mjs"
@@ -2652,6 +2744,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/runtime05.test.mjs",
         "engine/tests/scheduler.test.mjs",
         "engine/tests/team.test.mjs",
@@ -2746,9 +2839,9 @@
     },
     {
       "path": "engine/src/external/discovery.ts",
-      "bytes": 5104,
-      "sha256": "abd79c68f5ec99a49ef77056496a1d17336e51862d3f472218672f053b91cb4f",
-      "lines": 78,
+      "bytes": 5850,
+      "sha256": "97998787a264c256fe0495465150501243fcac9e62e2acac5c479e8e1241157a",
+      "lines": 87,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2756,17 +2849,21 @@
       "activeBundleInput": false,
       "literalRuntimeReachable": true,
       "testImporters": [
+        "engine/tests/cli-audit.test.mjs",
+        "engine/tests/core.test.mjs",
         "engine/tests/discovery-catalog.test.mjs",
         "engine/tests/external-opencode.test.mjs",
-        "engine/tests/standalone-agents.test.mjs"
+        "engine/tests/external-store.test.mjs",
+        "engine/tests/standalone-agents.test.mjs",
+        "engine/tests/update.test.mjs"
       ],
       "parseCoverage": "typescript-ast"
     },
     {
       "path": "engine/src/external/opencode.ts",
-      "bytes": 22335,
-      "sha256": "5b418164c05143208e3a0c86912accfcc0109e3d30ef60e9f00e599a745478a0",
-      "lines": 273,
+      "bytes": 28596,
+      "sha256": "a3e71cd34817c7630290184665512893fa24239e9d00c9941ee859aafc5e0a50",
+      "lines": 355,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2780,9 +2877,9 @@
     },
     {
       "path": "engine/src/external/runtime.ts",
-      "bytes": 7088,
-      "sha256": "bfa647d7ebe7a47f4fe66ac19059fd4d6e36ed1656156f258e8fc87b07b3c847",
-      "lines": 66,
+      "bytes": 8854,
+      "sha256": "7d302558981f5b723c1edca3bb67568bb304570321d245a57569cd719a7b026f",
+      "lines": 81,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2813,9 +2910,9 @@
     },
     {
       "path": "engine/src/external/store.ts",
-      "bytes": 34645,
-      "sha256": "842e68d3676d54e95c3a968ac7f25e311864fa76910f6a18f1c8157da0c0917a",
-      "lines": 471,
+      "bytes": 35411,
+      "sha256": "0f08df62e7810a7ca1f353f97b1b9b078d28249df06eda10b2141d6d141fe921",
+      "lines": 474,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2824,7 +2921,8 @@
       "literalRuntimeReachable": true,
       "testImporters": [
         "engine/tests/external-opencode.test.mjs",
-        "engine/tests/external-store.test.mjs"
+        "engine/tests/external-store.test.mjs",
+        "engine/tests/standalone-agents.test.mjs"
       ],
       "parseCoverage": "typescript-ast"
     },
@@ -2863,8 +2961,8 @@
     },
     {
       "path": "engine/src/external/types.ts",
-      "bytes": 1213,
-      "sha256": "da4a2d826f914270f6309ebe27e7d286eff73b84469e2394fb47167b2cc01c54",
+      "bytes": 1237,
+      "sha256": "473d96cc92a32208e42e93ae9ba49999b36d68e236d83ff809b809a98b61e5d6",
       "lines": 20,
       "classification": "type-only-source-contract",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
@@ -2953,6 +3051,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/token-context.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
@@ -2974,6 +3073,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/token-context.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
@@ -2981,9 +3081,9 @@
     },
     {
       "path": "engine/src/providers/index.ts",
-      "bytes": 2798,
-      "sha256": "50d3bd4eebd2558967e4ea632cf82043b50062a8cb06423d99261a4199bfec74",
-      "lines": 41,
+      "bytes": 2994,
+      "sha256": "91827961ed4b5c8d22f4604beace0bc3685c786b894be31d41d083ad803d6c26",
+      "lines": 43,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -2995,14 +3095,15 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
       "parseCoverage": "typescript-ast"
     },
     {
       "path": "engine/src/providers/openai.ts",
-      "bytes": 9621,
-      "sha256": "dc4969c3dde5eabc6388e2ca1f37419f55150f1836040308c1b2e8aa86e19cd5",
+      "bytes": 9721,
+      "sha256": "470297b9c15abe492a2e8c62d6df30d8820dc66146c0de8f8d5244d5e41252f7",
       "lines": 123,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
@@ -3015,6 +3116,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/token-context.test.mjs",
         "engine/tests/wire.test.mjs"
       ],
@@ -3451,6 +3553,54 @@
       "parseCoverage": "typescript-ast"
     },
     {
+      "path": "engine/src/update/client.ts",
+      "bytes": 9063,
+      "sha256": "1c7c3f2f1ec996fd9905a6324042e26d6e35561c188387399abe96300c634512",
+      "lines": 118,
+      "classification": "runtime-reachable-source",
+      "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
+      "action": "retain, verify targeted tests and runtime smoke",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": true,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "typescript-ast"
+    },
+    {
+      "path": "engine/src/update/install.ts",
+      "bytes": 3819,
+      "sha256": "2c0d0ef94f9d282cbb1446292a4b33bc624ce6fa68748461f515f5198bcbbd6f",
+      "lines": 54,
+      "classification": "runtime-reachable-source",
+      "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
+      "action": "retain, verify targeted tests and runtime smoke",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": true,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "typescript-ast"
+    },
+    {
+      "path": "engine/src/update/zip.ts",
+      "bytes": 6185,
+      "sha256": "729ae6f3538b1443c6ec7bf0fac5e30beefc6c9e0d7f1cad0d0ab8c9560657d0",
+      "lines": 90,
+      "classification": "runtime-reachable-source",
+      "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
+      "action": "retain, verify targeted tests and runtime smoke",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": true,
+      "testImporters": [
+        "engine/tests/update.test.mjs"
+      ],
+      "parseCoverage": "typescript-ast"
+    },
+    {
       "path": "engine/tests/cli-audit.test.mjs",
       "bytes": 22224,
       "sha256": "c07e34339883f09bbf3284d06b7a6f12f419f8e40b995ad9a901d35bc7e9b04c",
@@ -3620,9 +3770,9 @@
     },
     {
       "path": "engine/tests/external-opencode.test.mjs",
-      "bytes": 5524,
-      "sha256": "588b50975e42572ec543c4dc291feeb3a2b1cba72074f69f49a728437e5cfe7b",
-      "lines": 47,
+      "bytes": 12774,
+      "sha256": "e8c83c00d91e188e47829c56d06b4f9cb2fe8025475322fcfcc00a8a29eaa064",
+      "lines": 118,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",
@@ -3648,9 +3798,9 @@
     },
     {
       "path": "engine/tests/fixtures/opencode-acp.cjs",
-      "bytes": 4852,
-      "sha256": "6e06b481e3742832c2ece07a0485795f2aafa11a90cd9c0138fe9e2108fef041",
-      "lines": 62,
+      "bytes": 5691,
+      "sha256": "8abbbae8403607c5fa6897082b4da24c3e2a31e9f876937067898dc0ddf68ac6",
+      "lines": 71,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",
@@ -3857,6 +4007,20 @@
       "parseCoverage": "typescript-ast"
     },
     {
+      "path": "engine/tests/provider-session-credentials.test.mjs",
+      "bytes": 7691,
+      "sha256": "ac5e96cdfddc40abbb6e656f313d4c325ecec7f9be1b720044c525dc87e08ca2",
+      "lines": 112,
+      "classification": "test-or-fixture",
+      "provenance": "project tests/fixtures; static inspection not execution",
+      "action": "retain applicable tests; review fixture provenance",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "typescript-ast"
+    },
+    {
       "path": "engine/tests/repository-index.test.mjs",
       "bytes": 8785,
       "sha256": "2ae00411b6d22ad8d5857af3e63d36e3dea335a534b1ec2b7b359a641e9d980f",
@@ -3942,9 +4106,9 @@
     },
     {
       "path": "engine/tests/standalone-agents.test.mjs",
-      "bytes": 3241,
-      "sha256": "3835ff49d73d66bd4fb21960c0e3f9f0ea2bbcc784c699883f5644ce600e6f85",
-      "lines": 37,
+      "bytes": 5954,
+      "sha256": "36eb9f6d5ccb88ac74b7b75ebf0f278c8f97e44d119745218fc11bda00586c42",
+      "lines": 71,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",
@@ -4053,6 +4217,20 @@
       "parseCoverage": "typescript-ast"
     },
     {
+      "path": "engine/tests/update.test.mjs",
+      "bytes": 8880,
+      "sha256": "d6c1d409011d3f4cc2a4296fd13a34db9c7e210e61b0f78a284a13cab8b650cf",
+      "lines": 109,
+      "classification": "test-or-fixture",
+      "provenance": "project tests/fixtures; static inspection not execution",
+      "action": "retain applicable tests; review fixture provenance",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "typescript-ast"
+    },
+    {
       "path": "engine/tests/verification.test.mjs",
       "bytes": 14580,
       "sha256": "c1f2243cf2c02d6c62a8e9b818eb650177df99b48414ad5b986b78b2bd3b0a3d",
@@ -4120,6 +4298,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/runtime05.test.mjs",
         "engine/tests/scheduler.test.mjs",
         "engine/tests/team.test.mjs",
@@ -4185,6 +4364,7 @@
         "engine/tests/provider-effort.test.mjs",
         "engine/tests/provider-expansion.test.mjs",
         "engine/tests/provider-framing.test.mjs",
+        "engine/tests/provider-session-credentials.test.mjs",
         "engine/tests/runtime05.test.mjs",
         "engine/tests/scheduler.test.mjs",
         "engine/tests/team.test.mjs",
@@ -4283,7 +4463,7 @@
     {
       "path": "launch.mjs",
       "bytes": 1246,
-      "sha256": "1640f21a2536166b6609fdf015ee4c9cee6ec95f3a9bc80eeadc805e30375551",
+      "sha256": "7dd7c9e268c08c9c2cefa32b1d1103c731599575c505b94e5783e88b153627c3",
       "lines": 16,
       "classification": "build-or-launch-tooling",
       "provenance": "project packaging, install and launch tooling",
@@ -5501,7 +5681,7 @@
     {
       "path": "package-lock.json",
       "bytes": 37592,
-      "sha256": "25c3c908f4178513a640c5a8fa2fa047abccc479ba17af23e16334139e3ef7b4",
+      "sha256": "847fa93240a421da5771a249acd841f9a40e90c3a1679f266e9b00e3a0862099",
       "lines": 1134,
       "classification": "manifest-or-lock",
       "provenance": "dependency/build configuration",
@@ -5515,7 +5695,7 @@
     {
       "path": "package.json",
       "bytes": 491,
-      "sha256": "1c9f0f7d1995d6373889b847bcf671259523a5cc87f4e75f21f4763f6584d01c",
+      "sha256": "1479ed79f825f42730ad28ed5d068a6295121182129e02dd3d43b03067801fc5",
       "lines": 23,
       "classification": "manifest-or-lock",
       "provenance": "dependency/build configuration",
@@ -5528,9 +5708,9 @@
     },
     {
       "path": "README.md",
-      "bytes": 11556,
-      "sha256": "05ec1ceea3ad293c71991f7402ad2b7a7a909461e1b64ec08f0cd01b921138a9",
-      "lines": 165,
+      "bytes": 13197,
+      "sha256": "00cb8143e5aa5b7d8e32d6baee9ef1a9883f1edb80e08e1fc45b305d7c27d090",
+      "lines": 183,
       "classification": "documentation",
       "provenance": "project documentation; quote/citation provenance reviewed separately",
       "action": "retain/revise stale claims",
@@ -5541,10 +5721,108 @@
       "parseCoverage": "not-js-ts"
     },
     {
+      "path": "release/v0.0.7-notes.md",
+      "bytes": 2420,
+      "sha256": "c2639b9a97b54211fdca37ac5a44b0124af7d118fba5d754df2b76979927bf8d",
+      "lines": 29,
+      "classification": "documentation",
+      "provenance": "project documentation; quote/citation provenance reviewed separately",
+      "action": "retain/revise stale claims",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/app.manifest",
+      "bytes": 654,
+      "sha256": "6fe848d65838349dff59e6fc6c2a67cd481eb06f00107ee73d9be6d79493e967",
+      "lines": null,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/build.ps1",
+      "bytes": 2993,
+      "sha256": "fa03a03d4fe0ed77cbd4aef7c015257450c201327e23ff3d76622981481a532d",
+      "lines": 46,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/Installer.cs",
+      "bytes": 17430,
+      "sha256": "7acd2c8a50bddcb50a6ab95426e04fd27870753eb184310356ae9a695cc04d10",
+      "lines": null,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/Launcher.cs",
+      "bytes": 3862,
+      "sha256": "006d56b5a291926a713378f1f3d21547822b993f403e158a9c4fee88f98794f8",
+      "lines": null,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/launcher.manifest",
+      "bytes": 646,
+      "sha256": "1b9c33088f3fbbd430cb7d359e8c58fef85ddaffd58a24942d30f1ff6d863c83",
+      "lines": null,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
+      "path": "release/windows/smoke.ps1",
+      "bytes": 5250,
+      "sha256": "020af958d65fa46b8a8968b14bb418ef5c04a89134a9d01c4987f702ba4d9953",
+      "lines": 72,
+      "classification": "build-or-launch-tooling",
+      "provenance": "native Windows launcher and installer",
+      "action": "review and verify Windows CI",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
       "path": "release-review.json",
-      "bytes": 42661,
-      "sha256": "e7a4a75979122127d554c5c55f3e4eec0cfae5a27ea5aa44f81ec198c533892e",
-      "lines": 1024,
+      "bytes": 42842,
+      "sha256": "4b05cfeaa29bcc40a84bc7f0270f2e3b28b66e163edea7ba120b6a1a33205460",
+      "lines": 1028,
       "classification": "other-reviewed-needed",
       "provenance": "regular file classified but no specialized parser",
       "action": "inspect role and redistribution rights",
@@ -5557,7 +5835,7 @@
     {
       "path": "SBOM.cdx.json",
       "bytes": 63213,
-      "sha256": "1dba69e784f6fac609f3e2967a6833f583005be889e852e9b59b2b76055a9a58",
+      "sha256": "612374fedbe335bb11d2233b441cacc187706d5b858de273b7ce4010c65d08e3",
       "lines": 2476,
       "classification": "other-reviewed-needed",
       "provenance": "regular file classified but no specialized parser",
@@ -5570,9 +5848,9 @@
     },
     {
       "path": "scripts/audit-production.cjs",
-      "bytes": 29250,
-      "sha256": "9527d77fc9e016892dab3a227ae1d18a74b5c0a45efba9a7d09018502064d6bc",
-      "lines": 246,
+      "bytes": 29391,
+      "sha256": "e7bb2994012ae5ced0ccfba91e9a57d0b3385013e6fc321e0ea10fc041c80a4c",
+      "lines": 247,
       "classification": "build-or-launch-tooling",
       "provenance": "project packaging, install and launch tooling",
       "action": "retain and review scripts/platform execution",
@@ -5584,9 +5862,9 @@
     },
     {
       "path": "scripts/install.mjs",
-      "bytes": 9544,
-      "sha256": "22fafd11d5b45e1f428ff07bbda2268d51001fd1760758d3151f514873d8b088",
-      "lines": 163,
+      "bytes": 10816,
+      "sha256": "b311361157c4292cdebbfc27495d37b5bc1fd377e36196ddc37d20e5256c3be9",
+      "lines": 184,
       "classification": "build-or-launch-tooling",
       "provenance": "project packaging, install and launch tooling",
       "action": "retain and review scripts/platform execution",
@@ -5658,8 +5936,8 @@
     },
     {
       "path": "scripts/production-release.py",
-      "bytes": 26449,
-      "sha256": "4062306c744f041b1e9965d34952a1b9d93ceb84a1ba5ce2eaf420bc125f3e53",
+      "bytes": 26535,
+      "sha256": "2de64680667859e6a59bb8727f5227d54f7a3c8f3c4191e9cb748480f231e1a0",
       "lines": 442,
       "classification": "build-or-launch-tooling",
       "provenance": "project packaging, install and launch tooling",
@@ -5672,8 +5950,8 @@
     },
     {
       "path": "scripts/release-version.py",
-      "bytes": 2658,
-      "sha256": "414cd5f42db2c5b9698b712dd8c96be07e98b594a5f9c58261b1872ee18f36bd",
+      "bytes": 2664,
+      "sha256": "b9fda5394d89f0d1fb981a1fb28cb4cbf03398915a0217541eb25c14a4f90c91",
       "lines": 48,
       "classification": "build-or-launch-tooling",
       "provenance": "project packaging, install and launch tooling",
@@ -5770,9 +6048,9 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "bytes": 30571,
-      "sha256": "a5fdb498812735b442d533918d76638dad26901fd479f143fdbf9e36c485ceaf",
-      "lines": 311,
+      "bytes": 33629,
+      "sha256": "875c900976e0c1f61c11ce4db2c8b61f8663b9da3c9a7d29ea18397ef66f5b16",
+      "lines": 343,
       "classification": "generated-output",
       "provenance": "derived build/checksum; input provenance determines eligibility",
       "action": "rebuild clean and verify artifact",
@@ -5812,9 +6090,9 @@
     },
     {
       "path": "src/vell/ink-adapter.tsx",
-      "bytes": 8081,
-      "sha256": "716f343088b1477a178e046e8d52cc0110bbd71653f82c431441a323f2320ee8",
-      "lines": 90,
+      "bytes": 6294,
+      "sha256": "6b3acf90f5dd642f0e8c7564db54e5beab1248b9b1a53b64fb4ef6765de2374c",
+      "lines": 69,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -5827,7 +6105,7 @@
     {
       "path": "src/vell/main.tsx",
       "bytes": 4797,
-      "sha256": "0f8ec6b951ee5c70101b669e78554a234e7272fb133620af30a0f7a51730b4ab",
+      "sha256": "a00ab2bbea928b6de742bc8e40182b54e8c7c74d587f4f450acd8bc3b26768bf",
       "lines": 48,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
@@ -5839,9 +6117,23 @@
       "parseCoverage": "typescript-ast"
     },
     {
+      "path": "src/vell/markdown.tsx",
+      "bytes": 7386,
+      "sha256": "4c6cd724cbd57b9db1728c68f92c5d5a41df2854e86675d745ad87460296ec08",
+      "lines": 104,
+      "classification": "runtime-reachable-source",
+      "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
+      "action": "retain, verify targeted tests and runtime smoke",
+      "packagingCandidate": true,
+      "activeBundleInput": true,
+      "literalRuntimeReachable": true,
+      "testImporters": [],
+      "parseCoverage": "typescript-ast"
+    },
+    {
       "path": "src/vell/motion.tsx",
-      "bytes": 3064,
-      "sha256": "384703c7b0ff52f70ae6e201e6cfb28a8b6cf833837394ed7c7610dbfb9d4044",
+      "bytes": 3159,
+      "sha256": "7c5eb483f5df00172c2401890943f08e0b42445c28c7b35316005d6128c829a6",
       "lines": 53,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
@@ -5854,8 +6146,8 @@
     },
     {
       "path": "src/vell/presentation.tsx",
-      "bytes": 7409,
-      "sha256": "65abb478e7183dce65cefc91a753cf9edd7694df53a632811397b0b6176bda2a",
+      "bytes": 7908,
+      "sha256": "d0f78b01c638ef2f2ec208cf163447a73cf0401f72d53c16a0b3b1ae2c190101",
       "lines": 59,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
@@ -5968,9 +6260,9 @@
     },
     {
       "path": "src/vell/ui.tsx",
-      "bytes": 99045,
-      "sha256": "f936dff339538dd82cd107b07440c745b686eaf057aef9aace5bb0ca78cd77ea",
-      "lines": 838,
+      "bytes": 110778,
+      "sha256": "bc3d9c1b16dffe36a94f9e76fdd429b5243ec6fff9e028e907b70e12d200d9d4",
+      "lines": 901,
       "classification": "runtime-reachable-source",
       "provenance": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)",
       "action": "retain, verify targeted tests and runtime smoke",
@@ -5995,6 +6287,20 @@
       "parseCoverage": "not-js-ts"
     },
     {
+      "path": "tests/chat-markdown-tui.py",
+      "bytes": 3537,
+      "sha256": "1629cf61bb536cdd7fe12d34892de71d462cbfd088cd574fba8e034473c5f8e0",
+      "lines": 61,
+      "classification": "test-or-fixture",
+      "provenance": "project tests/fixtures; static inspection not execution",
+      "action": "retain applicable tests; review fixture provenance",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
       "path": "tests/cli-approval-audit.py",
       "bytes": 9362,
       "sha256": "881d615421ef6c8ebf3a52cfe73c1b524cf2ba3d144dc6ffbf9c818703159edf",
@@ -6009,9 +6315,23 @@
       "parseCoverage": "not-js-ts"
     },
     {
+      "path": "tests/connections-tui.py",
+      "bytes": 2541,
+      "sha256": "028e1bba158fdae8d8c6d4a7b59fc678a44f51d14978bb993c5369676ebfe0c4",
+      "lines": 40,
+      "classification": "test-or-fixture",
+      "provenance": "project tests/fixtures; static inspection not execution",
+      "action": "retain applicable tests; review fixture provenance",
+      "packagingCandidate": true,
+      "activeBundleInput": false,
+      "literalRuntimeReachable": false,
+      "testImporters": [],
+      "parseCoverage": "not-js-ts"
+    },
+    {
       "path": "tests/context-tui.py",
-      "bytes": 6165,
-      "sha256": "1d9bbc4597cea62d45219bbccb5339d79d81e0c5216afcd2cb6732d6c852a932",
+      "bytes": 6163,
+      "sha256": "30bcc326bf81c9812a08b0be7f575425719eeda68ade63296a5213f3af12b918",
       "lines": 79,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
@@ -6094,9 +6414,9 @@
     },
     {
       "path": "tests/opencode-managed-tui.py",
-      "bytes": 4644,
-      "sha256": "a5cdd7e6743c8d4072818957469fd21101a522fdc86a3e8681ebe12490a001f8",
-      "lines": 51,
+      "bytes": 4792,
+      "sha256": "78106333e851f5b1dad7f97149edc1e14ca3fa1526577516d70728587507bfaa",
+      "lines": 53,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",
@@ -6108,8 +6428,8 @@
     },
     {
       "path": "tests/opencode-recovery-tui.py",
-      "bytes": 3199,
-      "sha256": "45d0393c03ad86b495e70878c5329a99167649ff3557f73b7ac536eb8bf69d6e",
+      "bytes": 3519,
+      "sha256": "c0a179f93d4f64f6f713ada86103fff9cd549312df5e9f5f15ab45610d6c1bad",
       "lines": 40,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
@@ -6192,9 +6512,9 @@
     },
     {
       "path": "tests/standalone-agent-audit.py",
-      "bytes": 2798,
-      "sha256": "225a797f91e1eaee6529d5e7704302184a181b1059d2361e513517594e90ac5a",
-      "lines": 44,
+      "bytes": 2978,
+      "sha256": "cf74d381c4ab153c6dad8a1ab643cc5becb42a8055224e5326c66c813627d462",
+      "lines": 48,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",
@@ -6290,8 +6610,8 @@
     },
     {
       "path": "tests/vell08-ui.py",
-      "bytes": 9698,
-      "sha256": "daea8148122d61ee73a88f2a6a5293615df996d577ef9dedf9967be4c439a11d",
+      "bytes": 9743,
+      "sha256": "6e6aaf024544627c13a9cbac5060accb38becd98b993da2981c927087b7f81fe",
       "lines": 130,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
@@ -6375,7 +6695,7 @@
     {
       "path": "tests/visual-renderer/terminal.html",
       "bytes": 1474,
-      "sha256": "9af0fbc2aadcc6f13b78eeb8a3b6caed1db7f91dac308fc4fbd24ed0e7079188",
+      "sha256": "6104640150075ef10f375c0bcc1c6fa9e540d548f38f317def33640118924af4",
       "lines": null,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
@@ -6402,9 +6722,9 @@
     },
     {
       "path": "tests/windows-launcher.test.mjs",
-      "bytes": 3606,
-      "sha256": "4243ce14896bc5f4880424ac7be43d268e559db1f80f307305b0c0ee303e4d17",
-      "lines": 69,
+      "bytes": 4494,
+      "sha256": "395a89288e773c15a73674894559f3cf3f803206327d4388d2e72b247965aaa2",
+      "lines": 86,
       "classification": "test-or-fixture",
       "provenance": "project tests/fixtures; static inspection not execution",
       "action": "retain applicable tests; review fixture provenance",

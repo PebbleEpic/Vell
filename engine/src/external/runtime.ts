@@ -4,7 +4,7 @@ import {safeTerminal,byteLength,boundedText} from "../core/limits.js";
 import {ExternalStore,matchesLaunchBinding,type LaunchBinding} from "./store.js";
 import {runCodex,codexStatus} from "./codex.js";
 import {runClaude,claudeStatus} from "./claude.js";
-import {runOpenCode,opencodeStatus} from "./opencode.js";
+import {runOpenCode,opencodeStatus,OpenCodeSession} from "./opencode.js";
 import type {Approve} from "../core/types.js";
 import type {ExternalEvent,ExternalProvider,ExternalResult,ExternalStatus} from "./types.js";
 
@@ -31,16 +31,31 @@ export async function managedStatus(store:ExternalStore,provider:ExternalProvide
  const result=provider==="codex"?await codexStatus(config.executable,cwd,signal):provider==="claude"?await claudeStatus(config.executable,cwd,signal):await opencodeStatus(config.executable,cwd,signal);
  return {...result,detail:boundedText(redactExternal(sanitizeT3Diagnostic(result.detail,os.homedir(),process.env)),1024)};
 }
-export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;expectedBinding?:LaunchBinding;onEvent?:(event:ExternalEvent)=>void};
+/** The TUI owns this connection; only an explicitly reviewed matching
+ * binding may keep an ACP subprocess alive between user-submitted prompts. */
+export class OpenCodeConnection {
+ private readonly session:OpenCodeSession;private binding:LaunchBinding|undefined;private running=false;
+ constructor(idleMs?:number){this.session=new OpenCodeSession(idleMs);}
+ async run(request:import("./types.js").ExternalRequest,binding:LaunchBinding):Promise<ExternalResult>{
+  if(this.running)return {ok:false,summary:"",exitCode:null,reason:"OpenCode connection is busy"};
+  if(this.binding&&!matchesLaunchBinding(this.binding,binding)){await this.close();return {ok:false,summary:"",exitCode:null,reason:"OpenCode connection binding changed; reconnect explicitly"};}
+  if(binding.app!=="opencode"||binding.kind!=="managed"||binding.executable!==request.executable)return {ok:false,summary:"",exitCode:null,reason:"Invalid OpenCode launch binding"};
+  this.binding={...binding};this.running=true;
+  try{return await this.session.run(request);}finally{this.running=false;}
+ }
+ async close():Promise<void>{this.binding=undefined;await this.session.close();}
+}
+export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;expectedBinding?:LaunchBinding;connection?:OpenCodeConnection;onEvent?:(event:ExternalEvent)=>void};
 export async function runManaged(options:ManagedOptions):Promise<ExternalResult&{runId?:string}>{
  const {store,cwd,provider,signal}=options,prompt=options.prompt;
  if(!prompt.trim()||byteLength(prompt)>16*1024)throw Error("Managed prompt is empty or exceeds 16 KiB");
  if(options.model!==undefined&&(!options.model.trim()||byteLength(options.model)>512||/[\u0000-\u001f\u007f-\u009f]/u.test(options.model)))throw Error("Invalid model identifier");
  if(signal?.aborted)return {ok:false,summary:"",exitCode:null,cancelled:true,reason:"Cancelled before launch"};
+ if(options.connection&&(provider!=="opencode"||!options.expectedBinding||store.workspace!==cwd))throw Error("Persistent OpenCode connection requires reviewed workspace binding");
  if(provider==="opencode"&&!options.approve)throw Error("OpenCode requires an interactive permission callback");
  if(provider!=="opencode"&&(options.sessionId||options.effort))throw Error("External continuation/effort unavailable for this adapter");
- const config=await store.getExecutable(provider);if(!config)throw Error("Configure an explicit trusted executable before running "+provider);
- if(options.expectedExecutable!==undefined&&config.executable!==options.expectedExecutable)throw Error("Configured executable changed after approval; review it again");
+ const config=await store.getExecutable(provider).catch(async e=>{await options.connection?.close();throw e;});if(!config){await options.connection?.close();throw Error("Configure an explicit trusted executable before running "+provider);}
+ if(options.expectedExecutable!==undefined&&config.executable!==options.expectedExecutable){await options.connection?.close();throw Error("Configured executable changed after approval; review it again");}
  const record=options.save===false?undefined:await store.startRun(provider);
  let result:ExternalResult;
  try{
@@ -53,13 +68,13 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
     else if(event.type==="models"){const clean=(rows:{id:string;label?:string}[])=>rows.filter(m=>redactExternal(m.id)===m.id).map(m=>({...m,...(m.label?{label:redactExternal(m.label)}:{})}));options.onEvent?.({type:"models",models:clean(event.models),...(event.currentModel&&redactExternal(event.currentModel)===event.currentModel?{currentModel:event.currentModel}:{}),...(event.efforts?{efforts:clean(event.efforts)}:{}),...(event.currentEffort&&redactExternal(event.currentEffort)===event.currentEffort?{currentEffort:event.currentEffort}:{})});}
     else options.onEvent?.(event);
   }};
-  result=provider==="codex"?await runCodex(request):provider==="claude"?await runClaude(request):await runOpenCode(request);
- }catch(e){result={ok:false,summary:"",exitCode:null,reason:redactExternal(e instanceof Error?e.message:"External execution failed"),...(signal?.aborted?{cancelled:true}:{})};}
- if(result.ok&&result.exitCode!==0)result={...result,ok:false,reason:"External adapter returned inconsistent completion status"};
+  result=provider==="codex"?await runCodex(request):provider==="claude"?await runClaude(request):options.connection?await options.connection.run(request,options.expectedBinding!):await runOpenCode(request);
+ }catch(e){if(options.connection)await options.connection.close();result={ok:false,summary:"",exitCode:null,reason:redactExternal(e instanceof Error?e.message:"External execution failed"),...(signal?.aborted?{cancelled:true}:{})};}
+ if(result.ok&&result.exitCode!==0&&!(provider==="opencode"&&options.connection&&result.completion==="protocol"&&result.exitCode===null))result={...result,ok:false,reason:"External adapter returned inconsistent completion status"};
  result={...result,summary:boundedText(redactExternal(result.summary),32*1024),...(result.reason?{reason:boundedText(redactExternal(sanitizeT3Diagnostic(result.reason,os.homedir(),process.env)),1024)}:{})};
  if(record){
    try{if(result.summary)await store.appendRun(record.id,{kind:"assistant",text:result.summary});
-       await store.finishRun(record.id,result.cancelled?"cancelled":result.ok?"completed":"failed",result.exitCode);}
+       await store.finishRun(record.id,result.cancelled?"cancelled":result.ok?"completed":"failed",result.exitCode,result.completion);}
    catch{options.onEvent?.({type:"status",text:"Result returned; local run journal could not be finalized. Do not replay automatically."});}
  }
  return {...result,...(record?{runId:record.id}:{})};

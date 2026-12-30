@@ -11,6 +11,11 @@ Vell discovers known executables in a bounded list of absolute PATH entries and 
 | Gemini CLI | `gemini` | Standalone terminal handoff |
 | Pi | `pi` | Standalone terminal handoff |
 | GitHub Copilot CLI | `copilot` | Standalone terminal handoff |
+| Cursor CLI | `cursor-agent` (ID `cursor`) | Standalone terminal handoff |
+| Aider | `aider` | Standalone terminal handoff |
+| Amp | `amp` | Standalone terminal handoff |
+| Qwen Code | `qwen` | Standalone terminal handoff |
+| Kiro CLI | `kiro-cli` (ID `kiro`) | Standalone terminal handoff |
 
 Run `vell external discover`, review the displayed executable path, and open a standalone application by providing its exact ID and path. For example, if the detected path is `/home/me/.local/bin/agy`:
 
@@ -29,6 +34,16 @@ Official documentation reviewed 2026-12-30:
 - [OpenCode ACP](https://opencode.ai/docs/cli/acp/) documents the supported installed-agent protocol, official authentication, client permission requests and session continuation. Vell now uses this instead of attempting headless `run --format json` automation. The official [permission](https://opencode.ai/docs/permissions/), [config](https://opencode.ai/docs/config/) and [plugin](https://opencode.ai/docs/plugins/) documentation explains why this is not an OS sandbox: project and administrator settings, existing permissions and plugins may act independently. See [OpenCode integration](opencode-integration.md) for actual controls and limitations.
 - [Antigravity headless mode](https://antigravity.google/docs/cli/headless/) documents JSON/stream JSON output and cached official sign-in. Headless defaults and preexisting permissions can authorize tools; denied approval requests can be soft-denied while the process exits successfully. A text response and successful exit do not prove no changes occurred. Vell leaves authentication, execution modes and approvals to the independent official terminal instead of simulating managed support.
 - [Gemini CLI policy engine](https://geminicli.com/docs/core/policy-engine/) documents policy tiers and mode-specific approvals. [GitHub Copilot CLI installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) documents official installations; the first-party app controls its own account and organizational permissions.
+
+The additional five command names come from official first-party documentation:
+
+- [Cursor CLI](https://cursor.com/blog/cli) runs interactively in a terminal, and its [official CLI changelog](https://cursor.com/changelog/cli-jan-08-2026) describes `cursor-agent` as the supported alias for `agent`. Vell intentionally does not run an arbitrary program named `agent` or the Cursor IDE itself.
+- [Aider installation](https://aider.chat/docs/install.html) documents the `aider` terminal executable. Vell does not import API keys from Aider, and environment-only credentials are not forwarded automatically; configure the official app independently.
+- [Amp CLI](https://ampcode.com/docs/cli) documents `amp` on macOS, Linux, and Windows through WSL. A Windows GUI installation is not an Amp CLI executable; launch Vell in the same supported environment as Amp.
+- [Qwen Code quickstart](https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/) documents `qwen`, and [Qwen Code ACP integration](https://qwenlm.github.io/qwen-code-docs/en/users/integration-zed/) documents its own ACP entry point. Vell has not implemented Qwen's specific managed session/auth/config semantics, so Qwen launches its own terminal only.
+- [Kiro CLI chat](https://kiro.dev/docs/cli/chat/) and [harness documentation](https://kiro.dev/docs/cli/agent-harness/) describe interactive `kiro-cli`. Vell passes no arguments, not the potentially unrelated Kiro IDE or generic `kiro` command.
+
+The new apps reuse the same explicit workspace trust, canonical-path checks, no-shell foreground launching, and credential-minimised environment as other standalone apps. They are discoverable through `/apps`, `/launch APP_ID`, and `vell external discover`; select a detected native executable. A remembered workspace launch cannot authorize other apps, another workspace or a replacement binary. The explicit CLI `external open` still asks each time. No application is auto-installed or auto-signed-in.
 
 Pi is detected by executable metadata only; no assertion about its installed protocol or subscription access is made. None of these discovery results demonstrates authenticated access. Tests use local fixture executables rather than real accounts, so live inference, installed Windows/macOS execution and official sign-in remain unverified.
 

@@ -4,15 +4,16 @@ Run after engine build. No real account, network, installed agent or user state.
 import os, pathlib, tempfile, subprocess, sys, pty, select, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 ENTRY=ROOT/"engine/dist/cli/main.js"
-with tempfile.TemporaryDirectory(prefix="vell-standalone-audit-") as folder:
-    root=pathlib.Path(folder); project=root/"project"; home=root/"home"; binary=home/".local/bin/agy"; marker=root/"fixture-ran"
+def audit(app,command):
+ with tempfile.TemporaryDirectory(prefix="vell-standalone-audit-") as folder:
+    root=pathlib.Path(folder); project=root/"project"; home=root/"home"; binary=home/".local/bin"/command; marker=root/"fixture-ran"
     project.mkdir(); binary.parent.mkdir(parents=True)
     binary.write_text("#!"+sys.executable+"\nimport os,sys,pathlib\n"
         +"assert len(sys.argv)==1\nassert 'OPENAI_API_KEY' not in os.environ\nassert 'VELL_API_KEY' not in os.environ\n"
         +"assert os.getcwd()=="+repr(str(project))+"\npathlib.Path("+repr(str(marker))+").write_text('approved')\nprint('STANDALONE_FIXTURE_READY',flush=True)\n")
     binary.chmod(0o700)
     env={**os.environ,"PATH":str(binary.parent)+os.pathsep+os.environ["PATH"],"HOME":str(home),"OPENAI_API_KEY":"test-fake-secret","VELL_API_KEY":"test-fake-secret","NO_COLOR":"1"}
-    argv=["node",str(ENTRY),"--cwd",str(project),"external","open","antigravity",str(binary)]
+    argv=["node",str(ENTRY),"--cwd",str(project),"external","open",app,str(binary)]
     noninteractive=subprocess.run(argv,env=env,capture_output=True,text=True,timeout=15)
     assert noninteractive.returncode!=0 and not marker.exists(),noninteractive
     jsonmode=subprocess.run(argv+["--json"],env=env,capture_output=True,text=True,timeout=15)
@@ -41,4 +42,7 @@ with tempfile.TemporaryDirectory(prefix="vell-standalone-audit-") as folder:
     code,out=run("y")
     assert code==0 and marker.read_text()=="approved",out
     assert b"STANDALONE_FIXTURE_READY" in out and b"test-fake-secret" not in out,out
-    print("PASS actual headless/JSON refusal, interactive denial, approved no-argv standalone spawn, workspace and credential isolation")
+    print("PASS "+app+": headless/JSON refusal, interactive denial, approved no-argv standalone spawn, workspace and credential isolation")
+
+for app,command in [("antigravity","agy"),("cursor","cursor-agent"),("aider","aider"),("amp","amp"),("qwen","qwen"),("kiro","kiro-cli")]:
+ audit(app,command)

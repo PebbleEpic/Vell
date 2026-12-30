@@ -3,10 +3,11 @@ param([Parameter(Mandatory=$true)][string]$Installer,
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path -LiteralPath $Installer).Path
 $bin=Join-Path $env:LOCALAPPDATA 'Vell\bin'
-$launcher=Join-Path $bin 'vell.cmd'
+$launcher=Join-Path $bin 'vell.exe'
+$cmdLauncher=Join-Path $bin 'vell.cmd'
 $originalProcessPath=$env:Path
 # This test is for an isolated Windows build runner, never a user's machine.
-if (Test-Path -LiteralPath $launcher) { throw 'Installer smoke test requires a fresh runner.' }
+if ((Test-Path -LiteralPath $launcher) -or (Test-Path -LiteralPath $cmdLauncher)) { throw 'Installer smoke test requires a fresh runner.' }
 # CMD searches its current directory before PATH. Verify the installed launcher
 # from an unrelated project directory, not the source checkout containing vell.cmd.
 $work=Join-Path $env:RUNNER_TEMP ('Vell-Smoke-' + [Guid]::NewGuid().ToString('N'))
@@ -16,7 +17,12 @@ try {
   $process=Start-Process -FilePath $exe -ArgumentList '/quiet' -Wait -PassThru -NoNewWindow
   if ($process.ExitCode -ne 0) { throw 'Self-extracting install failed.' }
   if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Managed launcher missing.' }
-  $env:Path="$bin;$env:Path"
+  if (-not (Test-Path -LiteralPath $cmdLauncher -PathType Leaf)) { throw 'Managed CMD shim missing.' }
+  $meta=(Get-Item -LiteralPath $launcher).VersionInfo
+  if ($meta.ProductName -ne 'Vell' -or $meta.CompanyName -ne 'Vell Project') { throw 'Native launcher metadata mismatch.' }
+  $pe=[IO.File]::ReadAllBytes($launcher)
+  if ($pe.Length -lt 64 -or $pe[0] -ne 77 -or $pe[1] -ne 90 -or [BitConverter]::ToUInt32($pe,[BitConverter]::ToInt32($pe,60)) -ne 17744) { throw 'Native launcher not an MZ/PE.' }
+  $env:Path="$bin;$env:Path" 
   $resolved=Get-Command vell -ErrorAction Stop
   if ($resolved.Source -ne $launcher) { throw "Unexpected command resolution: $($resolved.Source)" }
   $reported= & vell version
@@ -25,6 +31,26 @@ try {
   if ($LASTEXITCODE -ne 0 -or @($where)[0] -ne $launcher) { throw "CMD resolved wrong launcher: $where" }
   $cmdReported=cmd.exe /d /c "vell version"
   if ($LASTEXITCODE -ne 0 -or ($cmdReported -join " ").Trim() -ne "vell $Version") { throw 'CMD launch failed.' }
+  $shimReported= & $cmdLauncher version
+  if ($LASTEXITCODE -ne 0 -or ($shimReported -join ' ').Trim() -ne "vell $Version") { throw 'CMD compatibility launch failed.' }
+  # The CLI process itself must run as vell.exe (not a renamed batch file).
+  # Temporarily redirect only the managed shim in the isolated CI runner to a
+  # harmless Node fixture, verifying process lifetime, argv and exit status.
+  $original=[IO.File]::ReadAllText($cmdLauncher)
+  $probe=Join-Path $work 'launch.mjs'
+  [IO.File]::WriteAllText($probe, 'import fs from "node:fs"; fs.writeFileSync(process.argv[2], JSON.stringify(process.argv.slice(3))); setTimeout(()=>process.exit(23),1500);')
+  $record=Join-Path $work 'argv.json'
+  $node=(Get-Command node.exe).Source
+  try {
+    $replacement="@echo off`r`nrem Vell managed launcher v1`r`nsetlocal DisableDelayedExpansion`r`n`"$node`" `"$probe`" %*`r`nexit /b %errorlevel%`r`n"
+    [IO.File]::WriteAllText($cmdLauncher,$replacement,[Text.Encoding]::ASCII)
+    $nativeProcess=Start-Process -FilePath $launcher -ArgumentList @("`"$record`"",'"two words"','"literal&|%!"') -PassThru -NoNewWindow
+    if (-not (Get-Process -Id $nativeProcess.Id -ErrorAction Stop).ProcessName.Equals('vell',[StringComparison]::OrdinalIgnoreCase)) { throw 'Native process identity mismatch.' }
+    $nativeProcess.WaitForExit()
+    if ($nativeProcess.ExitCode -ne 23) { throw 'Native launcher did not propagate Node exit status.' }
+    $received=@(Get-Content -Raw -LiteralPath $record | ConvertFrom-Json)
+    if ($received.Count -ne 2 -or $received[0] -ne 'two words' -or $received[1] -ne 'literal&|%!') { throw 'Native argv was corrupted.' }
+  } finally { [IO.File]::WriteAllText($cmdLauncher,$original,[Text.Encoding]::ASCII) }
   & vell doctor
   if ($LASTEXITCODE -ne 0) { throw 'Installed Vell doctor failed.' }
   # Repeat installation of the same release to exercise ownership/idempotence.
@@ -34,7 +60,7 @@ try {
   try {
     $process=Start-Process -FilePath $exe -ArgumentList @('/quiet','/uninstall') -Wait -PassThru -NoNewWindow
     if ($process.ExitCode -ne 0) { throw 'Self-extracting uninstall failed.' }
-    if (Test-Path -LiteralPath $launcher) { throw 'Managed launcher remained after uninstall.' }
+    if ((Test-Path -LiteralPath $launcher) -or (Test-Path -LiteralPath $cmdLauncher) -or (Test-Path -LiteralPath ($launcher+'.vell-owner'))) { throw 'Managed launcher remained after uninstall.' }
   } finally {
     $env:Path=$originalProcessPath
     Pop-Location

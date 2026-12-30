@@ -8,7 +8,7 @@ import re
 import subprocess
 
 THRESHOLD = 2500
-CODE_EXTENSIONS={".ts",".tsx",".js",".jsx",".mjs",".cjs",".rs",".blood",".py",".c",".cpp",".cc",".h",".hpp",".sh",".ps1",".cmd"}
+CODE_EXTENSIONS={".ts",".tsx",".js",".jsx",".mjs",".cjs",".rs",".blood",".py",".c",".cpp",".cc",".h",".hpp",".sh",".ps1",".cmd",".cs"}
 EXCLUDED={"node_modules","dist","vendor","vendored","coverage","artifacts","screenshots","evidence","reports","reference","archive","benchmarks","docs","notices","generated","__pycache__",".git"}
 
 def recommend(version: str, changed: int) -> dict:

@@ -2,8 +2,8 @@
   "schema": 1,
   "parser": "TypeScript 5.9.3",
   "coverage": {
-    "parsedSourceFiles": 143,
-    "originalArchiveMetadataNodes": 1902,
+    "parsedSourceFiles": 149,
+    "originalArchiveMetadataNodes": 0,
     "parseDiagnostics": []
   },
   "roots": [
@@ -16,6 +16,7 @@
     "src/vell/context-panel.tsx",
     "src/vell/ink-adapter.tsx",
     "src/vell/main.tsx",
+    "src/vell/markdown.tsx",
     "src/vell/motion.tsx",
     "src/vell/presentation.tsx",
     "src/vell/review-model.ts",
@@ -65,6 +66,8 @@
     "engine/dist/tools/registry.js",
     "engine/dist/tools/workspace.js",
     "engine/dist/ui/tool-presentation.js",
+    "engine/dist/update/client.js",
+    "engine/dist/update/install.js",
     "engine/src/cli/args.ts",
     "engine/src/cli/compare-command.ts",
     "engine/src/cli/external-command.ts",
@@ -127,6 +130,9 @@
     "engine/src/tools/workspace.ts",
     "engine/src/ui/terminal.ts",
     "engine/src/ui/tool-presentation.ts",
+    "engine/src/update/client.ts",
+    "engine/src/update/install.ts",
+    "engine/src/update/zip.ts",
     "engine/vendor/tokenizer/base64-js.cjs",
     "engine/vendor/tokenizer/lite.cjs",
     "install.cmd",
@@ -136,6 +142,7 @@
     "src/vell/context-panel.tsx",
     "src/vell/ink-adapter.tsx",
     "src/vell/main.tsx",
+    "src/vell/markdown.tsx",
     "src/vell/motion.tsx",
     "src/vell/presentation.tsx",
     "src/vell/review-model.ts",
@@ -167,12 +174,37 @@
     },
     {
       "output": "dist/vell.mjs",
-      "specifier": "marked",
+      "specifier": "ink",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "react",
       "kind": "import-statement"
     },
     {
       "output": "dist/vell.mjs",
       "specifier": "ink",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "marked",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "string-width",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/core/limits.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "react/jsx-runtime",
       "kind": "import-statement"
     },
     {
@@ -407,6 +439,16 @@
     },
     {
       "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/update/client.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/update/install.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
       "specifier": "../engine/dist/ui/tool-presentation.js",
       "kind": "import-statement"
     },
@@ -482,12 +524,37 @@
     },
     {
       "output": "dist/smoke.mjs",
-      "specifier": "marked",
+      "specifier": "ink",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/smoke.mjs",
+      "specifier": "react",
       "kind": "import-statement"
     },
     {
       "output": "dist/smoke.mjs",
       "specifier": "ink",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/smoke.mjs",
+      "specifier": "marked",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/smoke.mjs",
+      "specifier": "string-width",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/smoke.mjs",
+      "specifier": "../engine/dist/core/limits.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/smoke.mjs",
+      "specifier": "react/jsx-runtime",
       "kind": "import-statement"
     },
     {
@@ -565,7 +632,10 @@
     "engine/dist/tools/web.js": "engine/src/tools/web.ts",
     "engine/dist/tools/workspace.js": "engine/src/tools/workspace.ts",
     "engine/dist/ui/terminal.js": "engine/src/ui/terminal.ts",
-    "engine/dist/ui/tool-presentation.js": "engine/src/ui/tool-presentation.ts"
+    "engine/dist/ui/tool-presentation.js": "engine/src/ui/tool-presentation.ts",
+    "engine/dist/update/client.js": "engine/src/update/client.ts",
+    "engine/dist/update/install.js": "engine/src/update/install.ts",
+    "engine/dist/update/zip.js": "engine/src/update/zip.ts"
   },
   "lockfiles": [
     {
@@ -2263,19 +2333,26 @@
           "typeOnly": false,
           "line": 1,
           "type": "local",
+          "target": "engine/src/external/discovery.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
           "target": "engine/src/core/mode-policy.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 2,
+          "line": 3,
           "type": "local",
           "target": "engine/src/core/types.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 3,
+          "line": 4,
           "type": "local",
           "target": "engine/src/core/config.ts"
         }
@@ -2783,6 +2860,20 @@
           "line": 97,
           "type": "local",
           "target": "engine/src/core/config.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 190,
+          "type": "local",
+          "target": "engine/src/update/client.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 201,
+          "type": "local",
+          "target": "engine/src/update/install.ts"
         }
       ],
       "parseErrorCount": 0
@@ -3158,20 +3249,27 @@
           "kind": "import",
           "typeOnly": false,
           "line": 1,
-          "type": "local",
-          "target": "engine/src/core/limits.ts"
+          "type": "builtin",
+          "target": "node:crypto"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 2,
           "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
           "target": "engine/src/core/reasoning.ts"
         },
         {
           "kind": "re-export",
           "typeOnly": false,
-          "line": 3,
+          "line": 4,
           "type": "local",
           "target": "engine/src/core/reasoning.ts"
         }
@@ -4165,6 +4263,13 @@
           "line": 9,
           "type": "local",
           "target": "engine/src/external/types.ts"
+        },
+        {
+          "kind": "import-type",
+          "typeOnly": true,
+          "line": 39,
+          "type": "local",
+          "target": "engine/src/external/types.ts"
         }
       ],
       "parseErrorCount": 0
@@ -4263,9 +4368,16 @@
           "target": "engine/src/external/types.ts"
         },
         {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/external/discovery.ts"
+        },
+        {
           "kind": "re-export",
           "typeOnly": true,
-          "line": 9,
+          "line": 10,
           "type": "local",
           "target": "engine/src/external/types.ts"
         }
@@ -5333,6 +5445,122 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/update/client.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/update/install.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/update/client.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/update/zip.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/update/zip.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:zlib"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:crypto"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/cli-audit.test.mjs",
       "edges": [
         {
@@ -6225,6 +6453,34 @@
           "line": 9,
           "type": "local",
           "target": "engine/dist/external/store.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 50,
+          "type": "local",
+          "target": "engine/dist/external/runtime.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 79,
+          "type": "local",
+          "target": "engine/dist/external/runtime.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 94,
+          "type": "local",
+          "target": "engine/dist/external/runtime.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 95,
+          "type": "builtin",
+          "target": "node:fs/promises"
         }
       ],
       "parseErrorCount": 0
@@ -7180,6 +7436,40 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/provider-session-credentials.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/repository-index.test.mjs",
       "edges": [
         {
@@ -7552,6 +7842,13 @@
           "typeOnly": false,
           "line": 8,
           "type": "local",
+          "target": "engine/dist/external/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
           "target": "engine/dist/cli/args.js"
         }
       ],
@@ -7806,6 +8103,82 @@
           "line": 3,
           "type": "local",
           "target": "engine/dist/ui/tool-presentation.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/update.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/update/client.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/update/zip.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/update/install.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/cli/args.js"
         }
       ],
       "parseErrorCount": 0
@@ -8087,19 +8460,26 @@
           "typeOnly": false,
           "line": 7,
           "type": "builtin",
-          "target": "node:path"
+          "target": "node:crypto"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 8,
           "type": "builtin",
-          "target": "node:child_process"
+          "target": "node:path"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 9,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
           "type": "builtin",
           "target": "node:url"
         }
@@ -8362,17 +8742,9 @@
           "specifier": "string-width"
         },
         {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 7,
-          "type": "external-lock-or-manifest",
-          "target": "marked",
-          "specifier": "marked"
-        },
-        {
           "kind": "re-export",
           "typeOnly": false,
-          "line": 8,
+          "line": 7,
           "type": "external-lock-or-manifest",
           "target": "ink",
           "specifier": "ink"
@@ -8380,9 +8752,16 @@
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 9,
+          "line": 8,
           "type": "local",
           "target": "src/vell/terminal-input.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 39,
+          "type": "local",
+          "target": "src/vell/markdown.tsx"
         }
       ],
       "parseErrorCount": 0
@@ -8474,6 +8853,51 @@
           "line": 12,
           "type": "builtin",
           "target": "node:url"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "src/vell/markdown.tsx",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "external-lock-or-manifest",
+          "target": "react",
+          "specifier": "react"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "external-lock-or-manifest",
+          "target": "ink",
+          "specifier": "ink"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "external-lock-or-manifest",
+          "target": "marked",
+          "specifier": "marked"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "external-lock-or-manifest",
+          "target": "string-width",
+          "specifier": "string-width"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/core/limits.js"
         }
       ],
       "parseErrorCount": 0
@@ -9162,6 +9586,20 @@
           "typeOnly": false,
           "line": 52,
           "type": "local",
+          "target": "engine/dist/update/client.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 53,
+          "type": "local",
+          "target": "engine/dist/update/install.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 54,
+          "type": "local",
           "target": "engine/dist/ui/tool-presentation.js"
         }
       ],
@@ -9494,12 +9932,19 @@
           "typeOnly": false,
           "line": 5,
           "type": "builtin",
-          "target": "node:path"
+          "target": "node:crypto"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
           "type": "local",
           "target": "scripts/install.mjs"
         }

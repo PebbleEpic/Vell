@@ -13,9 +13,12 @@ const config=()=>[
 if(process.argv[2]==="--version"){console.log("2.1.0");process.exit(0);}
 if(process.argv[2]==="auth"&&process.argv[3]==="login"){console.log("Official-login fixture only");process.exit(0);}
 if(process.argv[2]!=="acp"||process.argv.length!==3||process.env.VELL_API_KEY||process.env.OPENAI_API_KEY)process.exit(3);
+const log=method=>fs.appendFileSync(path.join(process.cwd(),".fixture-protocol-log"),JSON.stringify({pid:process.pid,method})+"\n");
+log("spawn");
 const rl=readline.createInterface({input:process.stdin});
+rl.on("close",()=>log("close"));
 rl.on("line",line=>{
- const m=JSON.parse(line),p=m.params??{};
+ const m=JSON.parse(line),p=m.params??{};if(m.method)log(m.method);
  if(m.method==="initialize"){
   if(p.protocolVersion!==1||p.clientCapabilities.terminal!==false||p.clientCapabilities.fs.readTextFile!==false||p.clientCapabilities.fs.writeTextFile!==false)process.exit(4);
   respond(m.id,{protocolVersion:1,agentCapabilities:{loadSession:true,sessionCapabilities:{resume:{}}}});
@@ -31,6 +34,12 @@ rl.on("line",line=>{
  }else if(m.method==="session/prompt"){
   promptID=m.id;let text=p.prompt[0].text;
   if(text==="auth fail"){send({id:m.id,error:{code:-32000,message:"not signed in"}});return;}
+  if(text.startsWith("http ")){send({id:m.id,error:{code:-32000,message:"PRIVATE_PAYLOAD_NEVER_DISPLAY",data:{status:Number(text.slice(5))}}});return;}
+  if(text==="retry"){
+   notify({sessionUpdate:"session_info_update",_meta:{"opencode/retry":{attempt:2,nextRetryAt:"2026-12-30T21:00:00Z",error:{status:429,message:"PRIVATE_PAYLOAD_NEVER_DISPLAY"}}}});
+   notify({sessionUpdate:"session_info_update",_meta:{"opencode/retry":null}});
+  }
+  if(text==="skill"){notify({sessionUpdate:"tool_call",toolCallId:"skill-1",title:"skill",kind:"other",status:"completed",rawInput:{name:"safe-skill",secret:"PRIVATE_PAYLOAD_NEVER_DISPLAY"}});}
   if(text==="malformed"){process.stdout.write("not-json\n");return;}
   if(text==="timeout"){return;}
   if(text==="limit"){process.stdout.write("a".repeat(1024*1024+1));return;}

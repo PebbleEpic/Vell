@@ -16,13 +16,13 @@ import type {ContextSnapshot} from "@vell/engine/core/token-context";
 export const T={fg:"#bfc1c7",sub:"#a5a5a7",line:"#3c3d40",dim:"#858588",strong:"#f1f1f3",accent:"#e2e2e4",good:"#bfc8c2",warn:"#d5c3a4",bad:"#e4aaa8",panel:"#252629",plus:"#a5d1a9",minus:"#e2a9ac"};
 export type Line={kind:"user"|"assistant"|"tool"|"notice"|"job"|"context";text:string;title?:string;name?:string;args?:string;phase?:string;durationMs?:number;details?:string;externalTarget?:string;externalMetadata?:boolean;id?:string;change?:Change;proposal?:string};
 const clean=(s:unknown)=>safeTerminal(String(s??""));
-export function Header({root,branch}:{root:string;branch?:string|null}){
+export function Header({root,branch,sessionTitle,sessionRef}:{root:string;branch?:string|null;sessionTitle?:string;sessionRef?:(node:DOMElement|null)=>void}){
  const {columns}=useTerminalSize();
  const project=clean(root.split(/[\\/]/u).filter(Boolean).at(-1)??root);
  const location=project+(branch&&columns>=64?" · "+clean(branch):"");
  return <Box marginBottom={1} paddingX={1} flexShrink={0} alignItems="center">
-  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.7</Text></Box>
-  <Spacer/><Box width={Math.max(8,Math.min(44,columns-27))} flexShrink={1} justifyContent="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,Math.min(44,columns-27)))}</Text></Box>
+  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.8</Text></Box>
+  <Spacer/><Box width={Math.max(8,Math.min(44,columns-27))} flexShrink={1} flexDirection="column" alignItems="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,Math.min(44,columns-27)))}</Text>{sessionRef&&<Box ref={sessionRef} gap={1} flexShrink={0}><Text color={T.strong}>Sessions</Text>{columns>=60&&<Text color={T.dim}>· Ctrl+S</Text>}<Text color={T.sub}>⌄</Text></Box>}{sessionTitle&&columns>=76&&<Text color={T.dim} wrap="truncate-end">{displayLabel(clean(sessionTitle),Math.min(44,columns-27))}</Text>}</Box>
  </Box>;
 }
 export function EmptyConversation({managed,mode}:{managed?:"codex"|"claude"|"opencode"|null;mode?:string}){
@@ -33,9 +33,9 @@ export function EmptyConversation({managed,mode}:{managed?:"codex"|"claude"|"ope
   <Text color={T.dim}>{managed?"Each prompt is separately approved.":"Ctrl+P files · Ctrl+R prompts · Ctrl+O tools · Ctrl+K context"}</Text>
  </Box>;
 }
-export function FeedLine({line,inspectable,rowRef}:{line:Line;inspectable?:boolean;rowRef?:(node:DOMElement|null)=>void}){
+export const FeedLine=React.memo(function FeedLine({line,inspectable,rowRef}:{line:Line;inspectable?:boolean;rowRef?:(node:DOMElement|null)=>void}){
  const {columns}=useTerminalSize();const change=useMemo(()=>line.change?changeView(line.change):null,[line.change]);
- if(line.kind==="user")return <Box marginTop={1} paddingX={1} paddingY={0} backgroundColor={T.panel} flexDirection="row" flexShrink={0}><Text bold color={T.strong}>❯ </Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.strong} wrap="wrap">{line.text}</Text></Box></Box>;
+ if(line.kind==="user")return <Box marginTop={1} marginBottom={1} paddingX={1} paddingY={0} backgroundColor={T.panel} flexDirection="row" flexShrink={0}><Text bold color={T.strong}>❯ </Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.strong} wrap="wrap">{line.text}</Text></Box></Box>;
  if(line.kind==="notice")return <Box marginTop={1} paddingX={2}><Text color={T.dim}>{line.text}</Text></Box>;
  if(line.kind==="context")return <Box ref={rowRef} paddingX={2} gap={1} marginTop={1} flexShrink={0}><Text color={T.good}>✓</Text><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color={T.sub} wrap="wrap">{line.text}</Text></Box><Text dimColor>›</Text></Box>;
  if(line.kind==="job"){const failed=["failed","blocked","cancelled"].includes(line.phase??"");return <Box ref={rowRef} paddingLeft={4} paddingRight={1} gap={1} flexShrink={0}><Text color={failed?T.bad:T.dim}>{line.phase==="completed"?"✓":failed?"×":line.phase==="running"?"○":"·"}</Text><Box flexShrink={1} flexGrow={1} minWidth={0}><Text color={T.sub} wrap="truncate-end">{line.title}</Text></Box><Text color={failed?T.bad:T.dim}>{line.phase}{line.durationMs!==undefined?" · "+elapsedLabel(line.durationMs):""}</Text>{inspectable&&<Text dimColor>›</Text>}</Box>;}
@@ -46,8 +46,8 @@ export function FeedLine({line,inspectable,rowRef}:{line:Line;inspectable?:boole
    {failure&&line.details&&!summary&&<Box paddingLeft={2}><Text color={T.bad} wrap="truncate-end">{clean(line.details).slice(0,180)}</Text></Box>}
   </Box>;
  }
- return <Box flexDirection="column" marginY={1} paddingLeft={2} paddingRight={1} flexShrink={0}><StreamingMarkdown>{line.text||" "}</StreamingMarkdown></Box>;
-}
+ return <Box flexDirection="column" marginY={1} paddingLeft={2} paddingRight={2} flexShrink={0}><StreamingMarkdown width={Math.max(8,columns-7)}>{line.text||" "}</StreamingMarkdown></Box>;
+});
 export function StatusLine({session,config,snapshot,managed,managedModel,managedEffort}:{session:any;config:any;snapshot:ContextSnapshot|null;managed?:"codex"|"claude"|"opencode"|null;managedModel?:string;managedEffort?:string}){
  const {columns}=useTerminalSize(),indicator=gauge(snapshot?.utilization);
  const mode=managed?"Managed":modeLabel(session?.mode??"code"),effort=managed==="opencode"?managedEffort||null:!managed&&config&&effortOptions(config).length>1?(config.effort??"auto"):null;

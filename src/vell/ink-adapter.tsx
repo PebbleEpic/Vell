@@ -4,7 +4,6 @@ import type {DOMElement} from "ink";
 import {mouseEnabled} from "./ui-model.js";
 import {Box as InkBox,Text as InkText,measureElement,useStdout,useStdin,render} from "ink";
 import stringWidth from "string-width";
-import {marked} from "marked";
 export {render,measureElement,useApp,useStdin,Spacer,Newline} from "ink";
 import {TerminalInputDecoder,type TerminalKey} from "./terminal-input.js";
 /** Use Ink’s public raw-mode API but retain the original bytes. The data
@@ -37,27 +36,7 @@ export function ListItem({children,isFocused,description}:any){return <Box flexD
 export function SearchBox({query,placeholder="Search"}:any){return <Box gap={1}><Text color="#858588">⌕</Text><Text color={query?"#F1F1F3":"#858588"}>{query||placeholder}</Text><Text inverse> </Text></Box>;}
 export function Divider({width=40}:any){return <Text color="#54575c">{"─".repeat(Math.max(0,Math.min(300,width)))}</Text>;}
 export function Ansi({children,dimColor}:any){return <Text color="#BFC1C7" dimColor={dimColor}>{children}</Text>;}
-// Plain inline text with semantic styling. No raw HTML or terminal escapes.
-function inline(tokens:any[]):React.ReactNode{return tokens.map((t,i)=>{
- if(t.type==="strong")return <Text key={i} bold>{inline(t.tokens??[])}</Text>;
- if(t.type==="em")return <Text key={i} italic>{inline(t.tokens??[])}</Text>;
- if(t.type==="codespan")return <Text key={i} color="#F1F1F3">{t.text}</Text>;
- if(t.type==="link")return <Text key={i} underline>{inline(t.tokens??[])}</Text>;
- if(t.type==="br")return "\n";
- return String(t.text??t.raw??"");
- });}
-export function StreamingMarkdown({children}:any){
- const source=String(children??"").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu,"");
- const tokens=useMemo(()=>{try{return marked.lexer(source);}catch{return null;}},[source]);if(!tokens)return <Text color="#BFC1C7">{source}</Text>;
- return <Box flexDirection="column">{tokens.map((t,i)=>{
- if(t.type==="space")return <Text key={i}> </Text>;
- if(t.type==="heading")return <Text key={i} bold color="#F1F1F3">{inline(t.tokens??[])}</Text>;
- if(t.type==="code")return <Box key={i} flexDirection="column" paddingLeft={1}><Text dimColor>{t.lang||"code"}</Text><Text color="#D5D7DC">{t.text}</Text></Box>;
- if(t.type==="list")return <Box key={i} flexDirection="column">{t.items.map((item:any,j:number)=><Box key={j} gap={1}><Text color="#858588">{t.ordered?String((Number(t.start)||1)+j)+".":"•"}</Text><Box flexShrink={1}><Text color="#BFC1C7">{item.text}</Text></Box></Box>)}</Box>;
- if(t.type==="table")return <Box key={i} flexDirection="column">{[t.header,...t.rows].map((row:any[],j:number)=><Text key={j} bold={j===0} color="#BFC1C7">{row.map(cell=>cell.text).join(" │ ")}</Text>)}</Box>;
- return <Text key={i} color="#BFC1C7">{t.tokens?inline(t.tokens):String(t.text??t.raw??"")}</Text>;
- })}</Box>;
-}
+export {StreamingMarkdown} from "./markdown.js";
 export type TerminalRect={left:number;top:number;right:number;bottom:number};
 /** Ink exposes DOMElement on Box refs. Its computed Yoga coordinates use
  * terminal cells; sum only the attached ancestor chain. Never guess based on

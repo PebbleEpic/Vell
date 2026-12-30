@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {byteLength,asObject} from "../core/limits.js";
 import type {ExternalProvider} from "./types.js";
+import {STANDALONE_AGENT_IDS,isStandaloneAgent} from "./discovery.js";
 
 export type {ExternalProvider} from "./types.js";
 export type ExecutableConfig={provider:ExternalProvider;executable:string;configuredAt:string};
@@ -13,7 +14,7 @@ export type TranscriptEntry={kind:TranscriptKind;text:string;at:string};
 export type RunStatus="running"|"completed"|"failed"|"cancelled"|"interrupted";
 export type RunRecord={
   version:1;id:string;workspace:string;provider:ExternalProvider;status:RunStatus;
-  createdAt:string;updatedAt:string;finishedAt?:string;exitCode?:number|null;
+  createdAt:string;updatedAt:string;finishedAt?:string;exitCode?:number|null;completion?:"protocol";
   transcript:TranscriptEntry[];transcriptTruncated:boolean;droppedBytes:number;
 };
 export const EXTERNAL_STORE_LIMITS=Object.freeze({
@@ -136,16 +137,16 @@ const CONFIG_FILE="executables.json";
 const TRUST_FILE="launch-trust.json";
 export type LaunchBinding={app:string;executable:string;identity:string;workspaceIdentity:string;kind:"managed"|"standalone"};
 type LaunchTrustFile={version:1;preferred?:ExternalProvider;grants:LaunchBinding[]};
-const appIds=new Set(["codex","claude","opencode","antigravity","gemini","pi","copilot"]);
+const appIds=new Set([...providers,...STANDALONE_AGENT_IDS]);
 function safeBinding(v:unknown):LaunchBinding{
  const o=asObject(v);
  if(Object.keys(o).length!==5||typeof o.app!=="string"||!appIds.has(o.app)||!["managed","standalone"].includes(String(o.kind))||typeof o.identity!=="string"||o.identity.length>512||!o.identity||unsafePath.test(o.identity)||typeof o.workspaceIdentity!=="string"||!o.workspaceIdentity||o.workspaceIdentity.length>256||unsafePath.test(o.workspaceIdentity))throw Error("Invalid external launch trust");
- if(o.kind==="managed")providerName(o.app);
+ if(o.kind==="managed")providerName(o.app);else if(!isStandaloneAgent(o.app))throw Error("Unsupported standalone launch trust");
  return {app:o.app,kind:o.kind as LaunchBinding["kind"],executable:absoluteName(o.executable),identity:o.identity,workspaceIdentity:o.workspaceIdentity};
 }
 function trustFile(raw:unknown):LaunchTrustFile{
  const o=asObject(raw);
- if(o.version!==1||Object.keys(o).some(k=>!["version","preferred","grants"].includes(k))||!Array.isArray(o.grants)||o.grants.length>14)throw Error("Invalid external launch trust file");
+ if(o.version!==1||Object.keys(o).some(k=>!["version","preferred","grants"].includes(k))||!Array.isArray(o.grants)||o.grants.length>providers.size+STANDALONE_AGENT_IDS.length)throw Error("Invalid external launch trust file");
  const grants=o.grants.map(safeBinding);if(new Set(grants.map(g=>g.kind+":"+g.app)).size!==grants.length)throw Error("Duplicate external launch trust");
  return {version:1,grants,...(o.preferred!==undefined?{preferred:providerName(o.preferred)}:{})};
 }
@@ -210,13 +211,14 @@ function runFilename(id:string):string{
 const validExit=(value:unknown):value is number|null=>value===null||(typeof value==="number"&&Number.isSafeInteger(value)&&value>=0&&value<=0xffffffff);
 function runRecord(raw:unknown,id:string,workspace:string):RunRecord{
   const o=asObject(raw);
-  const allowed=new Set(["version","id","workspace","provider","status","createdAt","updatedAt","finishedAt","exitCode","transcript","transcriptTruncated","droppedBytes"]);
+  const allowed=new Set(["version","id","workspace","provider","status","createdAt","updatedAt","finishedAt","exitCode","completion","transcript","transcriptTruncated","droppedBytes"]);
   if(Object.keys(o).some(k=>!allowed.has(k))||o.version!==1||o.id!==id||o.workspace!==workspace||typeof o.status!=="string"||!statuses.has(o.status)||!validTimestamp(o.createdAt)||!validTimestamp(o.updatedAt)||typeof o.transcriptTruncated!=="boolean"||typeof o.droppedBytes!=="number"||!Number.isSafeInteger(o.droppedBytes)||o.droppedBytes<0||!Array.isArray(o.transcript)||o.transcript.length>EXTERNAL_STORE_LIMITS.entries)throw Error("Invalid or foreign external run record");
   if(o.finishedAt!==undefined&&!validTimestamp(o.finishedAt))throw Error("Invalid external run finish timestamp");
   if(o.exitCode!==undefined&&!validExit(o.exitCode))throw Error("Invalid external run exit code");
   if(o.status==="running"&&(o.finishedAt!==undefined||o.exitCode!==undefined))throw Error("Running external record has terminal metadata");
   if(["completed","failed","cancelled"].includes(o.status)&&o.finishedAt===undefined)throw Error("Finished external record missing timestamp");
-  if(o.status==="completed"&&o.exitCode!==0)throw Error("Completed external record has nonzero or missing exit code");
+  if(o.completion!==undefined&&(o.completion!=="protocol"||o.provider!=="opencode"||o.status!=="completed"||o.exitCode!==null))throw Error("Invalid external protocol completion");
+  if(o.status==="completed"&&o.exitCode!==0&&o.completion!=="protocol")throw Error("Completed external record has nonzero or missing exit code");
   let bytes=0;
   const transcript=o.transcript.map(v=>{
     const e=asObject(v);
@@ -227,7 +229,7 @@ function runRecord(raw:unknown,id:string,workspace:string):RunRecord{
   });
   if(o.droppedBytes>0&&!o.transcriptTruncated)throw Error("External transcript truncation metadata inconsistent");
   return {version:1,id,workspace,provider:providerName(o.provider),status:o.status as RunStatus,createdAt:o.createdAt,updatedAt:o.updatedAt,transcript,transcriptTruncated:o.transcriptTruncated,droppedBytes:o.droppedBytes,
-    ...(o.finishedAt!==undefined?{finishedAt:o.finishedAt as string}:{}),...(o.exitCode!==undefined?{exitCode:o.exitCode as number|null}:{})};
+    ...(o.finishedAt!==undefined?{finishedAt:o.finishedAt as string}:{}),...(o.exitCode!==undefined?{exitCode:o.exitCode as number|null}:{}),...(o.completion==="protocol"?{completion:"protocol" as const}:{})};
 }
 function truncUtf8(text:string,limit:number):string{
   if(limit<=0)return "";
@@ -440,9 +442,10 @@ export class ExternalStore{
       if(dropped>0){record.transcriptTruncated=true;record.droppedBytes=Math.min(Number.MAX_SAFE_INTEGER,record.droppedBytes+dropped);}
     });
   }
-  async finishRun(id:string,status:"completed"|"failed"|"cancelled",exitCode?:number|null):Promise<RunRecord>{
-    if(!["completed","failed","cancelled"].includes(status)||(exitCode!==undefined&&!validExit(exitCode))||(status==="completed"&&exitCode!==0))throw Error("Invalid terminal external run status/exit code");
+  async finishRun(id:string,status:"completed"|"failed"|"cancelled",exitCode?:number|null,completion?:"protocol"):Promise<RunRecord>{
+    if(!["completed","failed","cancelled"].includes(status)||(exitCode!==undefined&&!validExit(exitCode))||(status==="completed"&&exitCode!==0&&completion!=="protocol")||(completion!==undefined&&(completion!=="protocol"||status!=="completed"||exitCode!==null)))throw Error("Invalid terminal external run status/exit code");
     return this.updateRun(id,record=>{
+      if(completion==="protocol"){if(record.provider!=="opencode")throw Error("Protocol completion is OpenCode only");record.completion=completion;}
       record.status=status;record.finishedAt=iso();
       if(exitCode!==undefined)record.exitCode=exitCode;
     });

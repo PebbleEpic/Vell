@@ -14,15 +14,24 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
+## New in 0.0.8
+
+- Persistent OpenCode ACP: one live subprocess for consecutive prompts in a verified conversation, per-tool approvals retained. Codex and Claude remain one-shot adapters.
+- Session header and Ctrl+S: switch native sessions or inspect verified managed history.
+- Markdown chat rendering with headings, lists, code and compact tools.
+- `/connections`: 25 direct provider presets, editable masked in-memory keys, explicit catalogue checks and provider switching. Twelve installed app integrations (three managed).
+- `/update check` and `/update install`: automatic release detection; explicit approval and SHA-256 verification before installing a managed user-setup update. No automatic prompt retries.
+- Windows EXE installer includes a native Vell process launcher; Node 22.18+ remains required. Unsigned installer.
+
 ## Install
 
 Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is required.
 
 | Platform | Recommended distribution |
 | --- | --- |
-| Windows | Windows setup archive (per-user CMD installer; no execution-policy change) |
+| Windows | Windows EXE installer or setup archive (per-user; no execution-policy change) |
 | Linux | Linux setup archive, Debian package, or npm |
-| macOS | macOS setup archive or npm; native package builder included |
+| macOS | macOS PKG, setup archive or npm |
 | All | npm tarball or portable runtime ZIP |
 
 ### npm (Windows, Linux, macOS)
@@ -30,7 +39,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.0.7.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.0.8.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -39,7 +48,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.0.7-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.7_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.0.8-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.8_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 
@@ -67,7 +76,16 @@ Run `vell setup` for the provider and model picker. API keys can be supplied usi
 
 Select real model IDs and check that your provider supports standard tool calls. Availability, context limits, pricing and access depend on the provider. Vell does not supply API quota, transfer subscriptions to APIs, or automatically download local models.
 
-### Installed coding agents
+### New in 0.0.8
+
+- Persistent OpenCode ACP: one live subprocess for consecutive prompts in a verified conversation, per-tool approvals retained. Codex and Claude remain one-shot adapters.
+- Session header and Ctrl+S: switch native sessions or inspect verified managed history.
+- Markdown chat rendering with headings, lists, code and compact tools.
+- `/connections`: 25 direct provider presets, editable masked in-memory keys, explicit catalogue checks and provider switching. Twelve installed app integrations (three managed).
+- `/update check` and `/update install`: automatic release detection; explicit approval and SHA-256 verification before installing a managed user-setup update. No automatic prompt retries.
+- Windows EXE installer includes a native Vell process launcher; Node 22.18+ remains required. Unsigned installer.
+
+## Installed coding agents
 
 `vell external discover` finds supported executables, including common Windows installation folders. Discovery itself does not execute them or access their credential stores.
 

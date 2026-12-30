@@ -30,7 +30,9 @@ with tempfile.TemporaryDirectory(prefix="vell-acp-ui-") as td:
   p.send(b"/effort\r","Reasoning effort");p.wait("advertised ACP effort");frames["opencode-effort"]=p.snapshot();p.send(b"High","High");p.send(b"\r","Next OpenCode effort")
   p.send(b"Inspect again\r","Run installed opencode");approve("OpenCode requests permission once");approve("Fixture permission accepted.");frames["opencode-completed"]=p.snapshot()
   events=read()
-  assert any(m.get("method")=="session/load" and m["params"]["sessionId"]=="session-fixture-1" for m in events),"continuation not requested"
+  assert sum(m.get("method")=="initialize" for m in events)==1,"OpenCode was reopened"
+  assert sum(m.get("method")=="session/new" for m in events)==1
+  assert not any(m.get("method")=="session/load" for m in events),"live session was needlessly reloaded"
   assert any(m.get("method")=="session/set_config_option" and m["params"]["value"]=="fake/large" for m in events),"model wasn't set via ACP"
   assert any(m.get("result",{}).get("outcome",{}).get("optionId")=="yes" for m in events)
   assert any(m.get("method")=="session/set_config_option" and m["params"]["configId"]=="effort" and m["params"]["value"]=="high" for m in events),"effort was not set via ACP"
@@ -42,10 +44,10 @@ with tempfile.TemporaryDirectory(prefix="vell-acp-ui-") as td:
   p.send(f"\x1b[<0;{x};{y}M".encode());p.send(f"\x1b[<0;{x};{y}m".encode(),"Agent-reported metadata")
   p.wait("Location: README.md");p.wait("Raw input and output are not displayed");frames["opencode-click-details"]=p.snapshot()
   p.send(b"\x1b","Tool activity");frames["opencode-tools"]=p.snapshot();p.send(b"\x1b","Ask Vell")
-  p.send(b"/keys\r","OpenCode owns credentials");p.send(b"/doctor\r","Ready to configure")
+  p.send(b"/keys\r","OpenCode owns credentials");p.send(b"\x1b","Ask Vell");p.send(b"/doctor\r","Ready to configure")
   p.send(b"Cancel this turn\r","Run installed opencode");approve("OpenCode requests permission once")
   p.send(b"\x03","External response stopped");p.drain(.8)
   assert any(m.get("method")=="session/cancel" for m in read()),"ACP cancellation not sent"
-  print("PASS real PTY: detected trusted path, denied launch (no process), denied/accepted per-tool permission, model and effort selection, session/load, tool activity, actual mouse-click metadata inspector, keys/doctor, cancellation")
+  print("PASS real PTY: detected trusted path, denied launch (no process), denied/accepted per-tool permission, model and effort selection, persistent session, tool activity, actual mouse-click metadata inspector, keys/doctor, cancellation")
  finally:p.close()
 (ROOT/"screenshots/opencode-acp-frames.json").write_text(json.dumps(frames))

@@ -4,6 +4,7 @@
  * administrator rights, PowerShell policy changes, or project data mutation.
  */
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +120,24 @@ export function changeInstallation({ file, bin, value, registry, install }) {
   return { changed: next !== oldPath.value, retained: next };
 }
 
+// An EXE installer may have registered a native launcher beside this shim.
+// The same digest-bound ownership marker allows ZIP-based uninstall to remove
+// only that launcher; the stable EXE follows the current CMD on upgrades.
+export function ownedNativeLauncher(bin) {
+  const file = path.join(bin, 'vell.exe'), owner = path.join(bin, 'vell.exe.vell-owner');
+  const a = fs.lstatSync(file, { throwIfNoEntry: false });
+  const b = fs.lstatSync(owner, { throwIfNoEntry: false });
+  if (!a && !b) return null;
+  if (!a || !b || !a.isFile() || !b.isFile() || a.isSymbolicLink() || b.isSymbolicLink() ||
+      a.nlink !== 1 || b.nlink !== 1 || a.size > 4 * 1024 * 1024 || b.size > 256)
+    throw new Error('Refusing to remove an unowned or linked native Vell launcher.');
+  const bytes = fs.readFileSync(file);
+  if (bytes[0] !== 77 || bytes[1] !== 90 || fs.readFileSync(owner, 'utf8') !==
+      'Vell managed native launcher v1\n' + createHash('sha256').update(bytes).digest('hex') + '\n')
+    throw new Error('Refusing to remove an altered native Vell launcher.');
+  return { file, owner };
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
@@ -146,7 +165,9 @@ function main() {
     if (install && !fs.existsSync(dir)) fs.mkdirSync(dir);
     if (fs.existsSync(dir)) protectedDir(dir);
   }
+  const native = install ? null : ownedNativeLauncher(bin);
   const result = changeInstallation({ file: path.join(bin, 'vell.cmd'), bin, value, registry: registryAdapter(), install });
+  if (native) { fs.unlinkSync(native.file); fs.unlinkSync(native.owner); }
   const refreshed = result.changed && broadcast();
   console.log(install ? 'Installed Vell user launcher.' : 'Removed Vell user launcher. Saved state and extracted files were not removed.');
   if (install) {

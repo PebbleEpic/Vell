@@ -183,7 +183,26 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.7");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.8");return 0;}
+    if(a.command==="update"){
+      const install=a.values[0]==="install";
+      if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
+      const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
+      const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
+      try{
+        const result=await checkForUpdate("0.0.8",abort.signal);
+        ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
+        if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
+        if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}
+        if(!install){ui.info("Run vell update install to review and approve.");return 0;}
+        const release=result.release;
+        const approved=await ui.approve({risk:"execute",title:"Install Vell "+release.version,detail:"Official PebbleEpic/Vell release\nAsset: "+release.name+" ("+release.size+" bytes)\nSHA256: "+release.sha256+"\nInstall a verified new user release and switch the managed launcher. Existing releases and history remain. Restart Vell afterward."},abort.signal);
+        if(!approved){ui.info("Update not installed.");return 0;}
+        const {installUpdate}=await import("../update/install.js");
+        await installUpdate(result.currentVersion,release,true,abort.signal,message=>ui.info(message));
+        return 0;
+      }finally{ui.setAbort(undefined);process.removeListener("SIGINT",cancel);}
+    }
     if(a.command==="effort"){
       const w=await Workspace.create(a.cwd??process.cwd()),c=await selectedConfig(a,w);
       if(!c.model)throw Error("Choose an exact model with --model or VELL_MODEL first");

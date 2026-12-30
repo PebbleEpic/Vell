@@ -65,7 +65,7 @@ await store.save(s);console.log(s.id);"""
                 send("/context","Input composition");snap("context-status")
                 os.write(m,b"\x1b[6~");drain(.35);snap("context-history")
                 os.write(m,b"\x1b");drain(.2)
-                send("/sessions","Resume a session");snap("context-sessions")
+                send("/sessions","Switch session");snap("context-sessions")
                 print("PASS real TUI resume, exact preserved attachment, compacted provider request, durable full archive, status and session picker")
                 print("Before:",len(json.dumps(archive["messages"],ensure_ascii=False,separators=(",",":")).encode()),"bytes; actual provider messages:",len(json.dumps(request,ensure_ascii=False,separators=(",",":")).encode()),"bytes")
             finally:

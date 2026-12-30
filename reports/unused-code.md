@@ -46,6 +46,7 @@ Runtime source with no literal test path detected:
 - `src/vell/context-panel.tsx`
 - `src/vell/ink-adapter.tsx`
 - `src/vell/main.tsx`
+- `src/vell/markdown.tsx`
 - `src/vell/motion.tsx`
 - `src/vell/presentation.tsx`
 - `src/vell/review.tsx`

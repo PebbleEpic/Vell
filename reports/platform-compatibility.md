@@ -22,3 +22,12 @@ The Windows CMD-only user launcher avoids unsigned .ps1 precedence. Installation
 - User setup ZIP: one bundled cross-platform runtime, user-owned versioned release directories and launchers. Linux tested, Windows/macOS native testing still required.
 - Debian: actual architecture-independent .deb, no maintainer scripts; system Node dependency, extracted payload verified.
 - macOS: native pkgbuild recipe runs on a Mac; this Linux build cannot produce or verify an actual native signed/notarized package.
+
+### 0.0.8 transport and launcher update
+
+The 0.0.7 release was actually built and smoked on GitHub-hosted Windows and macOS.
+The 0.0.8 candidate has a new native Windows process wrapper and installer
+ownership checks; the portable regression tests ran on Linux. Windows build,
+installation, process identity, and update smoke must pass on native CI before
+the corresponding EXE is published. Live accounts and GPU-independent terminal
+performance are not tested by deterministic local ACP/HTTP fixtures.

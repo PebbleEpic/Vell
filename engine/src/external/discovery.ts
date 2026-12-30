@@ -2,7 +2,7 @@ import {access,lstat,realpath} from "node:fs/promises";
 import {constants as fsFlags} from "node:fs";
 import path from "node:path";
 
-export const STANDALONE_AGENT_IDS=["opencode","antigravity","gemini","pi","copilot"] as const;
+export const STANDALONE_AGENT_IDS=["opencode","antigravity","gemini","pi","copilot","cursor","aider","amp","qwen","kiro"] as const;
 export type StandaloneAgentId=typeof STANDALONE_AGENT_IDS[number];
 export function isStandaloneAgent(value:unknown):value is StandaloneAgentId{return STANDALONE_AGENT_IDS.some(id=>id===value);}
 export type InstalledAgentCandidate={id:string;name:string;path:string;adapter:"codex"|"claude"|"opencode"|null;launchable:boolean;standalone:boolean;source:"path"|"common";command:string};
@@ -13,8 +13,17 @@ const names=Object.freeze([
   {id:"antigravity",name:"Antigravity CLI",adapter:null,commands:["agy"]},
   {id:"gemini",name:"Gemini CLI",adapter:null,commands:["gemini"]},
   {id:"pi",name:"Pi",adapter:null,commands:["pi"]},
-  {id:"copilot",name:"GitHub Copilot CLI",adapter:null,commands:["copilot"]}
+  {id:"copilot",name:"GitHub Copilot CLI",adapter:null,commands:["copilot"]},
+  // Cursor documents cursor-agent as the backward-compatible CLI alias.
+  // Bare "agent" is deliberately not probed because unrelated tools use it.
+  {id:"cursor",name:"Cursor CLI",adapter:null,commands:["cursor-agent"]},
+  {id:"aider",name:"Aider",adapter:null,commands:["aider"]},
+  {id:"amp",name:"Amp",adapter:null,commands:["amp"]},
+  {id:"qwen",name:"Qwen Code",adapter:null,commands:["qwen"]},
+  {id:"kiro",name:"Kiro CLI",adapter:null,commands:["kiro-cli"]}
 ]);
+/** The same bounded, first-party app catalog serves discovery and UI. */
+export const INSTALLED_AGENT_ROWS=Object.freeze(names.map(({id,name,adapter})=>Object.freeze({id,name:id==="codex"?"ChatGPT / Codex":name,managed:adapter!==null})));
 const safePath=(p:string)=>path.isAbsolute(p)&&!/^[\\\\]{2}/u.test(p)&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(p)&&p.length<=4096;
 function inside(parent:string,child:string):boolean{
   const relative=path.relative(parent,child);

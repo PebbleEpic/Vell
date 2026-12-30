@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,symlink,rm,chmod} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {discoverInstalledAgents} from "../dist/external/discovery.js";
+import {discoverInstalledAgents,INSTALLED_AGENT_ROWS,STANDALONE_AGENT_IDS} from "../dist/external/discovery.js";
 import {selectStandaloneAgent,standaloneEnvironment,openStandaloneAgent} from "../dist/external/standalone.js";
+import {ExternalStore} from "../dist/external/store.js";
 import {parseArgs} from "../dist/cli/args.js";
 
 test("common install discovery is metadata only and maps agy to Antigravity CLI",async t=>{
@@ -34,4 +35,37 @@ test("standalone child environment excludes credentials, launch flags and relati
 test("external open CLI grammar rejects managed IDs, other operands and injection flags",()=>{
  assert.deepEqual(parseArgs(["external","open","antigravity","/trusted/agy"]).values,["open","antigravity","/trusted/agy"]);
  for(const args of [["external","open","codex","/trusted/codex"],["external","open","antigravity"],["external","open","antigravity","/trusted/agy","--","--auto"],["external","open","unknown","/trusted/unknown"]])assert.throws(()=>parseArgs(args),/Usage:/);
+});
+
+test("five additional CLI names are discovered without execution; all bind to exact scoped trust",async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),"vell-expanded-apps-"));t.after(()=>rm(root,{recursive:true,force:true}));
+ const project=path.join(root,"project"),other=path.join(root,"other"),bin=path.join(root,"bin"),state=path.join(root,"state");
+ await Promise.all([mkdir(project),mkdir(other),mkdir(bin)]);
+ const extension=process.platform==="win32"?".exe":"";
+ const pairs=[["cursor","cursor-agent"],["aider","aider"],["amp","amp"],["qwen","qwen"],["kiro","kiro-cli"]];
+ for(const command of [...pairs.map(([,name])=>name),"agent","cursor","kiro"]){
+  const file=path.join(bin,command+extension);await writeFile(file,"fixture metadata only");await chmod(file,0o700);
+ }
+ const env={PATH:bin,HOME:root,USERPROFILE:root};
+ const store=await ExternalStore.open(project,state),isolated=await ExternalStore.open(other,state),discovered=await discoverInstalledAgents(project,env);
+ assert.equal(INSTALLED_AGENT_ROWS.length,12);assert.equal(STANDALONE_AGENT_IDS.length,10);
+ for(const [app,command] of pairs){
+  const file=path.join(bin,command+extension),candidate=discovered.find(c=>c.id===app);
+  assert.ok(candidate);assert.equal(candidate.path,file);assert.equal(candidate.adapter,null);assert.equal(candidate.standalone,true);
+  assert.ok(INSTALLED_AGENT_ROWS.some(r=>r.id===app&&!r.managed));
+  assert.doesNotThrow(()=>parseArgs(["external","open",app,file]));
+  assert.throws(()=>parseArgs(["external","run",app,"task"]),/Usage/);
+  const selected=await selectStandaloneAgent(app,file,project,env);
+  const binding={app,kind:"standalone",executable:file,identity:selected.identity,workspaceIdentity:selected.cwdIdentity};
+  assert.equal(await store.launchTrusted(binding),false);await store.grantLaunch(binding);
+  assert.equal(await (await ExternalStore.open(project,state)).launchTrusted(binding),true);
+  assert.equal(await isolated.launchTrusted(binding),false);
+  await assert.rejects(store.grantLaunch({...binding,kind:"managed"}),/Unsupported external provider/);
+  await writeFile(file,"replacement fixture metadata");
+  const replacement=await selectStandaloneAgent(app,file,project,env);
+  assert.equal(await store.launchTrusted({...binding,identity:replacement.identity}),false);
+  await store.revokeLaunch(app);assert.equal(await store.launchTrusted(binding),false);
+ }
+ await rm(path.join(bin,"cursor-agent"+extension));
+ assert.equal((await discoverInstalledAgents(project,env)).some(c=>c.id==="cursor"),false,"arbitrary agent/cursor GUI commands are not used as Cursor CLI");
 });

@@ -39,7 +39,7 @@ export class OpenAIProvider implements Provider {
   get endpoint() { return this.c.endpoint.href; }
   async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
     const fireworks=this.name==="fireworks"&&this.endpoint==="https://api.fireworks.ai/inference/v1";
-    const result=await jsonBody(await response(fireworks?{...this.c,endpoint:new URL("https://api.fireworks.ai/v1")}:this.c,fireworks?"/accounts/fireworks/models":"/models","GET",undefined,signal));
+    const result=await jsonBody(await response(fireworks?{...this.c,endpoint:new URL("https://api.fireworks.ai/v1")}:this.c,fireworks?"/accounts/fireworks/models":this.name==="siliconflow"&&this.endpoint==="https://api.siliconflow.com/v1"?"/models?sub_type=chat":"/models","GET",undefined,signal));
     let data:unknown;
     if(this.name==="together"&&Array.isArray(result))data=result;
     else if(fireworks){

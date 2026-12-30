@@ -166,6 +166,7 @@ const classify=f=>{
  if(r==="LICENSE")return ["project-license-notice","first-party license selection separate from third-party terms","retain and review owner authorization"];
  if(/^\.github\/workflows\//.test(r))return ["ci-configuration","project CI workflow","review pinned versions, permissions and CI execution evidence"];
  if(r==="src/vell/smoke.tsx")return ["build-smoke-entry","explicit optional smoke bundler entry","retain and run smoke build/terminal test"];
+ if(/^release\/windows\//.test(r))return ["build-or-launch-tooling","native Windows launcher and installer","review and verify Windows CI"];
  if(/^scripts\//.test(r)||/^engine\/scripts\//.test(r)||/^(build\.|launch\.|vell(?:\.|$))/.test(r))return ["build-or-launch-tooling","project packaging, install and launch tooling","retain and review scripts/platform execution"];
  if(extensionRE.test(r)){
   const p=t3Files.has(r)?"project module with potential T3 adaptation; file-level provenance review": "project-created or independently replaced module (not archive-path match; authorship not proven solely by scan)";

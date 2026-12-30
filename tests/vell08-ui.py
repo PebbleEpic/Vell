@@ -24,7 +24,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.reply({"choices":[{"finish_reason":"stop","message":{"content":"The local fixture received the task. No external action was taken."}}],"usage":{"prompt_tokens":100,"completion_tokens":16}})
 class PTY:
     def __init__(self,root,env,args=(),cols=100,rows=34):
-        self.cols,self.rows=cols,rows;self.b=bytearray();self.env=env.copy()
+        self.cols,self.rows=cols,rows;self.b=bytearray();self.env=env.copy();self.env.setdefault("VELL_UPDATE_CHECK","0")
         self.m,s=pty.openpty();fcntl.ioctl(s,termios.TIOCSWINSZ,struct.pack("HHHH",rows,cols,0,0))
         self.p=subprocess.Popen(["node",str(ROOT/"launch.mjs"),"--cwd",str(root),*args],cwd=ROOT,stdin=s,stdout=s,stderr=s,env=self.env);os.close(s)
     def drain(self,duration=.15):

@@ -2,8 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
-import {safeWindowsPath, userPathWithLauncher, launcherText, changeInstallation} from '../scripts/install.mjs';
+import {safeWindowsPath, userPathWithLauncher, launcherText, changeInstallation, ownedNativeLauncher} from '../scripts/install.mjs';
 
 const bin = 'C:\\Users\\Me\\AppData\\Local\\Vell\\bin';
 const value = launcherText('C:\\Program Files\\nodejs\\node.exe', 'C:\\My Apps\\Vell\\launch.mjs');
@@ -66,4 +67,20 @@ test('Windows launcher has no PowerShell script shadow or execution policy chang
   assert.equal(fs.existsSync(new URL('vell.ps1',root)),false);
   assert.match(fs.readFileSync(new URL('vell.cmd',root),'utf8'),/node\.exe "%~dp0launch\.mjs" %\*/);
   assert.doesNotMatch(fs.readFileSync(new URL('scripts/install.mjs',root),'utf8'),/Set-ExecutionPolicy|-ExecutionPolicy\s+Bypass/i);
+});
+
+
+// These are digest ownership fixtures, not executable Windows smoke tests.
+test('native launcher ownership refuses foreign files or mismatched digest', t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vell-native-owner-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,'vell.exe'),owner=file+'.vell-owner';
+  assert.equal(ownedNativeLauncher(dir),null);
+  const bytes=Buffer.from('MZ harmless ownership fixture');
+  fs.writeFileSync(file,bytes);
+  assert.throws(()=>ownedNativeLauncher(dir),/unowned/);
+  fs.writeFileSync(owner,'Vell managed native launcher v1\n'+createHash('sha256').update(bytes).digest('hex')+'\n');
+  assert.deepEqual(ownedNativeLauncher(dir),{file,owner});
+  fs.appendFileSync(file,'changed');
+  assert.throws(()=>ownedNativeLauncher(dir),/altered/);
 });

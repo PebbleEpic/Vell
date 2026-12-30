@@ -76,6 +76,9 @@ internal static class Installer
                 temp = NewTempDirectory();
                 Extract(payload, temp);
             }
+            // Refuse foreign native command before changing the CMD registration.
+            string nativeBin = NativeBin();
+            CheckNativeOwnership(nativeBin);
             string setup = Path.Combine(temp, "install-vell.mjs");
             string runtime = Path.Combine(temp, "runtime", "SHA256SUMS.txt");
             if (!File.Exists(setup) || !File.Exists(runtime))
@@ -92,10 +95,12 @@ internal static class Installer
                 if (process.ExitCode != 0)
                     throw new InvalidOperationException("Vell setup failed (exit " + process.ExitCode + "). See the console output.");
             }
+            if (uninstall) RemoveNative(nativeBin);
+            else InstallNative(nativeBin, assembly);
             if (!quiet)
                 MessageBox.Show(uninstall ?
                     "Vell's user command was removed. Projects, history, and release folders were not deleted." :
-                    "Vell was installed. Open a new terminal, run vell doctor, then vell setup. If needed, run vell.cmd.",
+                    "Vell was installed. Open a new terminal, run vell doctor, then vell setup. Vell.exe is the native launcher; vell.cmd is retained for compatibility.",
                     "Vell Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
@@ -114,6 +119,114 @@ internal static class Installer
                 catch (UnauthorizedAccessException) { Console.Error.WriteLine("Temporary setup files remain: " + temp); }
             }
         }
+    }
+
+    const string NativeMarker = "Vell managed native launcher v1\n";
+
+    static string NativeBin()
+    {
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (String.IsNullOrEmpty(local) || !Directory.Exists(local))
+            throw new DirectoryNotFoundException("Local application data is unavailable.");
+        string home = Path.Combine(local, "Vell");
+        string bin = Path.Combine(home, "bin");
+        foreach (string dir in new [] { local, home, bin })
+            if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Refusing a redirected native launcher directory.");
+        return bin;
+    }
+
+    static string Hash(byte[] bytes)
+    {
+        using (SHA256 sha = SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+    }
+
+    static string Owner(string bin) { return Path.Combine(bin, "vell.exe.vell-owner"); }
+
+    static byte[] RegularBytes(string file, long limit)
+    {
+        FileInfo info = new FileInfo(file);
+        if (!info.Exists || info.Length > limit || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Refusing an invalid native launcher file.");
+        return File.ReadAllBytes(file);
+    }
+
+    // Only a specific owner record matching a regular Vell executable can
+    // authorize replacement/deletion. Foreign binaries remain untouched.
+    static void CheckNativeOwnership(string bin)
+    {
+        string exe = Path.Combine(bin, "vell.exe"), owner = Owner(bin);
+        bool hasExe = File.Exists(exe), hasOwner = File.Exists(owner);
+        if (Directory.Exists(exe) || Directory.Exists(owner) || hasExe != hasOwner)
+            throw new IOException("An unowned native launcher exists; move it manually before continuing.");
+        if (!hasExe) return;
+        byte[] bytes = RegularBytes(exe, 4 * 1024 * 1024);
+        string mark = System.Text.Encoding.ASCII.GetString(RegularBytes(owner, 256));
+        FileVersionInfo version = FileVersionInfo.GetVersionInfo(exe);
+        if (mark != NativeMarker + Hash(bytes) + "\n" || version.ProductName != "Vell" || version.CompanyName != "Vell Project")
+            throw new IOException("An unowned or altered Vell executable exists; move it manually before continuing.");
+    }
+
+    static void InstallNative(string bin, Assembly assembly)
+    {
+        if (!Directory.Exists(bin)) throw new IOException("The managed Vell command directory was not installed.");
+        CheckNativeOwnership(NativeBin());
+        string exe = Path.Combine(bin, "vell.exe"), owner = Owner(bin);
+        byte[] bytes;
+        using (Stream source = RequireResource(assembly, "vell.exe"))
+        using (MemoryStream output = new MemoryStream())
+        {
+            if (!source.CanSeek || source.Length > 4 * 1024 * 1024) throw new InvalidDataException("Native launcher exceeds limit.");
+            source.CopyTo(output); bytes = output.ToArray();
+        }
+        if (bytes.Length < 2 || bytes[0] != 77 || bytes[1] != 90)
+            throw new InvalidDataException("Embedded native launcher is not an executable.");
+        string token = "." + Guid.NewGuid().ToString("N"), tmp = exe + token, tmpOwner = owner + token;
+        string oldExe = exe + token + ".old", oldOwner = owner + token + ".old";
+        bool movedExe = false, movedOwner = false, installedExe = false, installedOwner = false;
+        try
+        {
+            using (FileStream file = new FileStream(tmp, FileMode.CreateNew))
+                file.Write(bytes, 0, bytes.Length);
+            FileVersionInfo meta = FileVersionInfo.GetVersionInfo(tmp);
+            if (meta.ProductName != "Vell" || meta.CompanyName != "Vell Project")
+                throw new InvalidDataException("Native launcher product metadata mismatch.");
+            byte[] mark = System.Text.Encoding.ASCII.GetBytes(NativeMarker + Hash(bytes) + "\n");
+            using (FileStream file = new FileStream(tmpOwner, FileMode.CreateNew))
+                file.Write(mark, 0, mark.Length);
+            CheckNativeOwnership(bin);
+            if (File.Exists(exe))
+            {
+                if (Hash(RegularBytes(exe, 4 * 1024 * 1024)) == Hash(bytes)) return;
+                File.Move(exe, oldExe); movedExe = true;
+                File.Move(owner, oldOwner); movedOwner = true;
+            }
+            File.Move(tmp, exe); installedExe = true;
+            File.Move(tmpOwner, owner); installedOwner = true;
+        }
+        catch
+        {
+            if (installedOwner) File.Delete(owner);
+            if (installedExe) File.Delete(exe);
+            if (movedExe) File.Move(oldExe, exe);
+            if (movedOwner) File.Move(oldOwner, owner);
+            throw;
+        }
+        finally
+        {
+            File.Delete(tmp); File.Delete(tmpOwner);
+            if (installedOwner) { File.Delete(oldExe); File.Delete(oldOwner); }
+        }
+    }
+
+    static void RemoveNative(string bin)
+    {
+        CheckNativeOwnership(NativeBin());
+        string exe = Path.Combine(bin, "vell.exe"), owner = Owner(bin);
+        if (!File.Exists(exe)) return;
+        File.Delete(exe);
+        File.Delete(owner);
     }
 
     static Stream RequireResource(Assembly assembly, string name)

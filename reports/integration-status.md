@@ -16,25 +16,25 @@ Run the scanner after final clean build and package filtering. See `file-invento
 <!-- AUDIT-SNAPSHOT-BEGIN -->
 ## Measured static snapshot
 
-Project package: `@vell/cli`, version `0.0.7`. Parser: TypeScript 5.9.3.
+Project package: `@vell/cli`, version `0.0.8`. Parser: TypeScript 5.9.3.
 
 | Evidence | Count |
 |---|---:|
-| Regular files classified | 398 / 398 |
-| TypeScript/JavaScript AST source files | 143 |
+| Regular files classified | 419 / 419 |
+| TypeScript/JavaScript AST source files | 149 |
 | AST syntax diagnostics | 0 |
 | Unresolved/undeclared literal import candidates | 0 |
 | Computed require/import sites | 6 |
 | Literal runtime import SCC cycles | 0 |
-| Actual local UI bundle input files (build metadata) | 14 |
-| Runtime-reachable source files | 75 |
-| Runtime source with candidate literal test path | 57 / 75 |
+| Actual local UI bundle input files (build metadata) | 15 |
+| Runtime-reachable source files | 79 |
+| Runtime source with candidate literal test path | 60 / 79 |
 | Type-only contracts | 2 |
 | Unproven/other-role review queue | 5 |
-| Known archived-original full-file/path matches | 0 / 1902 |
-| Archived-original inputs named by build metadata | 0 |
+| Known archived-original full-file/path matches | not compared |
+| Archived-original inputs named by build metadata | not compared |
 
-Source-package allowlist snapshot: **241 classified regular files + 14 derived audit/report paths = 255 candidate paths**; 0 unclassified candidate paths. 157 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
+Source-package allowlist snapshot: **259 classified regular files + 14 derived audit/report paths = 273 candidate paths**; 0 unclassified candidate paths. 160 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
 
 | Lockfile | Package records | Required missing runtime declaration edges |
 |---|---:|---:|

@@ -1,7 +1,8 @@
+import {isStandaloneAgent} from "../external/discovery.js";
 import {parseMode} from "../core/mode-policy.js";
 import type {Mode} from "../core/types.js";
 import type {ReasoningEffort} from "../core/config.js";
-export type Args={command:string;values:string[];cwd?:string;provider?:string;model?:string;effort?:ReasoningEffort;stream?:boolean;mode?:Mode;save:boolean;json:boolean};
+export type Args={command:string;values:string[];cwd?:string;provider?:string;model?:string;effort?:ReasoningEffort;stream?:boolean;mode?:Mode;save:boolean;json:boolean;checkUpdates?:boolean};
 export function parseArgs(argv:string[]):Args{
   const a:Args={command:"chat",values:[],save:true,json:false};let command=false,literal=false,help=false,version=false;
   for(let i=0;i<argv.length;i++){
@@ -12,6 +13,7 @@ export function parseArgs(argv:string[]):Args{
         case "-h":case "--help":help=true;continue;
         case "-v":case "--version":version=true;continue;
         case "--no-save":a.save=false;continue;
+        case "--no-update-check":a.checkUpdates=false;continue;
         case "--no-stream":a.stream=false;continue;
         case "--stream":a.stream=true;continue;
         case "--json":a.json=true;continue;
@@ -27,7 +29,7 @@ export function parseArgs(argv:string[]):Args{
   }
   if(help){a.values=command&&a.command!=="help"?[a.command]:a.command==="help"?a.values:[];a.command="help";}
   else if(version){a.command="version";a.values=[];}
-  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","goal","goals","workflow","workflows","compare","verify"].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
+  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","goal","goals","workflow","workflows","compare","verify","update"].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
   validateCommandArgs(a);
   return a;
 }
@@ -50,6 +52,7 @@ export function validateCommandArgs(a:Args):void{
       if(!a.save)throw Error("Resume requires saved-session access; use a new chat with --no-save");
       if(a.provider!==undefined||a.model!==undefined||a.mode!==undefined)throw Error("Resume uses the saved provider/model; change the model or mode after resuming");
       break;
+    case "update":must(!act||oneOf(["check","install"])&&exact(0));if(!a.save&&act==="install")throw Error("Update installation is unavailable with --no-save");break;
     case "providers":must(!act||oneOf(["list","doctor","test"])&&exact(0));break;
     case "effort":must(!act||act==="list"&&exact(0));break;
     case "models":must(!act||oneOf(["list","refresh","recent"])&&exact(0)||act==="favorites"&&(exact(0)||exact(1)&&rest[0]==="toggle")||act==="default"&&(exact(0)||exact(1)&&["set","clear"].includes(rest[0]!)));break;
@@ -62,7 +65,7 @@ export function validateCommandArgs(a:Args):void{
       if(!a.save&&act&&act!=="list")throw Error("Saved-checkpoint changes are unavailable with --no-save");
       break;
     case "git":must(!act||optionalHelp()||oneOf(["status","branches","remotes"])&&exact(0)||act==="history"&&n<=2||act==="show"&&n>=1&&n<=2||act==="blame"&&n>=1&&n<=3||act==="diff"&&n<=2&&(n<2||rest[0]==="--staged")||oneOf(["stage","unstage","branch-create","branch-switch"])&&exact(1)||act==="commit"&&prompt(rest));break;
-    case "external":must(!act||optionalHelp()||act==="open"&&exact(2)&&["opencode","antigravity","gemini","pi","copilot"].includes(rest[0]!)||oneOf(["discover","list","runs"])&&exact(0)||act==="inspect"&&exact(1)||oneOf(["remove","status"])&&exact(1)&&["codex","claude","opencode"].includes(rest[0]!)||act==="add"&&exact(2)&&["codex","claude","opencode"].includes(rest[0]!)||act==="run"&&n>=2&&["codex","claude","opencode"].includes(rest[0]!)&&prompt(rest.slice(1)));break;
+    case "external":must(!act||optionalHelp()||act==="open"&&exact(2)&&isStandaloneAgent(rest[0])||oneOf(["discover","list","runs"])&&exact(0)||act==="inspect"&&exact(1)||oneOf(["remove","status"])&&exact(1)&&["codex","claude","opencode"].includes(rest[0]!)||act==="add"&&exact(2)&&["codex","claude","opencode"].includes(rest[0]!)||act==="run"&&n>=2&&["codex","claude","opencode"].includes(rest[0]!)&&prompt(rest.slice(1)));break;
     case "auth":must(!act||optionalHelp()||act==="status"&&exact(1)&&["codex","claude","opencode"].includes(rest[0]!)||act==="login"&&n>=1&&n<=2&&["codex","claude","opencode"].includes(rest[0]!)&&(n===1||rest[0]==="codex"&&rest[1]==="device"));break;
     case "mcp":must(!act||optionalHelp()||oneOf(["list","doctor"])&&exact(0)||act==="add"&&n>=2||oneOf(["remove","inspect"])&&exact(1));break;
     case "lsp":must(!act||act==="list"&&exact(0)||act==="inspect"&&exact(0)||oneOf(["symbols","diagnostics"])&&exact(1)||oneOf(["definition","hover"])&&exact(3)&&rest.slice(1).every(x=>/^\d{1,7}$/u.test(x)&&Number(x)<=1_000_000));break;
@@ -80,7 +83,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.0.7
+export const HELP=`VELL / 0.0.8
 A native-assisted local coding agent.
 
 Usage:
@@ -122,6 +125,7 @@ Usage:
   vell checkpoints list|undo|redo|resolve|forget  Review local edit checkpoints
   vell mcp list|add|remove|inspect|doctor
   vell lsp list|inspect|symbols|definition|hover|diagnostics
+  vell update [check|install]     Check official release / approve managed update
   vell doctor                     Local diagnostics (no network)
   vell version                    Print version
   vell help [COMMAND]             Usage without initializing providers or state
@@ -133,11 +137,13 @@ Options:
                                   | zai | zai-coding | moonshot | mistral | gemini
                                   | together | fireworks | cerebras | huggingface
                                   | custom | anthropic-custom | deepinfra | sambanova | novita
+                                  | siliconflow | perplexity | vercel-gateway
   --model <id>                    Exact provider model
   --effort <level>                Explicit supported reasoning effort; auto omits it
   --mode code|plan|auto|bypass|read-only
                                   Explicit permission mode (Code default)
   --no-stream                     Use complete responses
+  --no-update-check               Disable background release checks
   --no-save                       Do not persist new/updated conversation or task evidence
                                   Explicit configuration commands may still persist settings
   --json                          Emit machine-readable events; interactive reviews deny
@@ -156,6 +162,7 @@ Environment:
   VELL_MAX_STEPS / VELL_MAX_CALLS / VELL_MAX_REPORTED_TOKENS / VELL_MAX_WALL_MS
   VELL_LSP_SERVER / VELL_LSP_ARGS  Explicit trusted executable and JSON argv
   VELL_MCP_CONFIG_DIR             User-controlled configuration outside project
+  VELL_UPDATE_CHECK=0             Disable background release checks
   VELL_STREAM=0                   Disable streaming
   VELL_EXTERNAL_STATE_DIR         User-managed external config and run journal
   VELL_STATE_DIR                  Override local session directory
@@ -196,7 +203,7 @@ const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
   providers:{usage:"vell providers [list|doctor|test]",detail:"List and doctor are local diagnostics. Test explicitly requests provider catalog/auth metadata without model inference or project contents."},
   effort:{usage:"vell effort [list]",detail:"Display documented supported reasoning effort for the selected provider/model. Use --effort LEVEL or /effort in chat; auto sends no override."},
   agents:{usage:"vell agents",detail:"List available read-only specialist roles."},
-  external:{usage:"vell external [discover|open ID ABSOLUTE_EXE|list|add codex|claude|opencode ABSOLUTE_EXE|remove PROVIDER|status PROVIDER|run PROVIDER PROMPT|runs|inspect RUN_ID]",detail:"Configured official installed adapters are restricted; explicit trust required. Discovery includes common install paths without launching processes. Antigravity (agy), Gemini, Pi and Copilot can be opened as standalone terminal apps after exact-path review, not managed inference. OpenCode supports managed ACP, with explicit reviews and external account/configuration. External run may use '-' to read bounded stdin; --no-save does not retain run journals."},
+  external:{usage:"vell external [discover|open ID ABSOLUTE_EXE|list|add codex|claude|opencode ABSOLUTE_EXE|remove PROVIDER|status PROVIDER|run PROVIDER PROMPT|runs|inspect RUN_ID]",detail:"Configured official installed adapters are restricted; explicit trust required. Discovery includes common install paths without launching processes. Antigravity (agy), Gemini, Pi, Copilot, Cursor CLI, Aider, Amp, Qwen Code, and Kiro CLI can be opened as standalone terminal apps after exact-path review, not managed inference. OpenCode supports managed ACP, with explicit reviews and external account/configuration. External run may use '-' to read bounded stdin; --no-save does not retain run journals."},
   auth:{usage:"vell auth [status codex|claude|opencode|login codex [device]|login opencode]",detail:"Probe documented official installed authentication. Codex and OpenCode login require an interactive terminal; Vell does not capture account credentials. Claude consumer subscription relay is unsupported."},
   teams:{usage:"vell teams [list|run PROJECT_RELATIVE_JSON]",detail:"Explicit reviewed mixed-provider DAG execution. Each native content read and cross-provider handoff needs approval; model calls may incur usage."},
   goal:{usage:"vell goal OBJECTIVE  (or goal <goals action>)",detail:"Create a durable goal and request interactive execution approval. Saving is required. See vell help goals."},
@@ -213,7 +220,8 @@ const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
   checkpoints:{usage:"vell checkpoints [list|undo [ID]|redo [ID]|resolve ID|forget ID]",detail:"Bounded exact-text edit records, reviewed restoration and interrupted marker resolution. Does not undo arbitrary commands or restore all project files."},
   mcp:{usage:"vell mcp [list|add NAME -- ABSOLUTE_EXECUTABLE [ARG ...]|remove NAME|inspect NAME|doctor]",detail:"Explicit local configuration outside the workspace. Only inspect launches the selected server; user-approved process runs with OS permissions."},
   lsp:{usage:"vell lsp [list|inspect|symbols FILE|diagnostics FILE|definition FILE LINE0 UTF16CHAR0|hover FILE LINE0 UTF16CHAR0]",detail:"Explicit trusted absolute executable via VELL_LSP_SERVER. List does not launch; other supported actions start the configured local language server."},
+  update:{usage:"vell update [check|install]",detail:"Check the fixed official GitHub release. Install requires interactive explicit approval, a verified SHA256 setup asset, and the current managed user installation. No silent installation or downgrade; other packages use their original install method."},
   doctor:{usage:"vell doctor",detail:"Local runtime, search backend and credential-presence inspection; no provider network calls."},
   version:{usage:"vell version",detail:"Show the installed CLI version."},
 };
-export function commandHelp(topic?:string):string{if(!topic||topic==="help")return HELP;const found=COMMAND_USAGE[topic];return found?found.usage+"\n\n"+found.detail+"\n\nGlobal options: --cwd, --provider, --model, --effort, --mode, --no-stream, --no-save, --json. Use -- before literal arguments.":HELP;}
+export function commandHelp(topic?:string):string{if(!topic||topic==="help")return HELP;const found=COMMAND_USAGE[topic];return found?found.usage+"\n\n"+found.detail+"\n\nGlobal options: --cwd, --provider, --model, --effort, --mode, --no-stream, --no-save, --no-update-check, --json. Use -- before literal arguments.":HELP;}

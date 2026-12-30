@@ -24,3 +24,12 @@ Vell engine modules, CLI interfaces, tests, launcher, replacement terminal compo
 | Public design and architecture references | Earlier research covered official OpenCode, T3 Code, Codex, Blood, Zed and Aider commits. | Architectural ideas reviewed as design references; not blanket permission to copy source, branding or use private APIs. GPL/Apache/MIT obligations depend upon the actual material included. No claim of full product parity or vendor affiliation. |
 
 The provenance report is intentionally conservative. No retained package should be treated as publication-cleared simply because its source is present. Source rights, third-party licenses, security review, native platform testing and owner publication authorization are distinct checks.
+
+### 0.0.8 follow-up
+
+The update starts from the exact reviewed 0.0.7 public source snapshot. The new
+credential manager, updater, native Windows launcher, Markdown renderer and
+persistent ACP changes are project-written code; T3 Code documentation served
+as interaction/protocol reference. The earlier private archive and its private
+inventory are not inputs to these updates. The original archive-window comparison
+above describes the earlier audit, not a new full archive comparison.

@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="vell-recover-") as td:
  p=PTY(project,env,args=(),cols=110,rows=45)
  try:
   p.wait("OpenCode session recovered");p.wait("First verified turn");frames["recovered"]=p.snapshot();assert prompts()==["First verified turn"],"opening Vell replayed previous prompts"
-  p.send(b"/sessions\r","saved completed turns");p.send(b"/runs\r","Saved local turns");p.send(b"/run 1\r","Fixture permission rejected.")
+  p.send(b"\x13","Managed sessions");p.wait("Restore verified OpenCode conversation");p.send(b"First verified turn","First verified turn");p.send(b"\r","Read-only local history");p.wait("Fixture permission rejected.");frames["managed-history-inspect"]=p.snapshot();assert prompts()==["First verified turn"];p.send(b"\x1b","Managed sessions");p.send(b"\x1b","Ask Vell");p.send(b"/runs\r","Saved local turns");p.send(b"/run 1\r","Fixture permission rejected.")
   p.send(b"Continue after restart\r","OpenCode requests permission once");assert prompts()==["First verified turn","Continue after restart"]
   assert any(e.get("method")=="session/load" for e in all_events()),"did not resume ACP session"
   p.send(b"n","Fixture permission rejected.");p.wait("Ask Vell")

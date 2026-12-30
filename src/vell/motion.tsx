@@ -49,5 +49,5 @@ export function Orbit({step,started,label="Waiting for model"}:{step:number;star
  const reduce=reducedMotion();const [ref,t]=useAnimationFrame(reduce?null:90);
  const frames=["⠋","⠙","⠹","⠸","⠼","⠴","⠦","⠧","⠇","⠏"];
  const seconds=Math.max(0,Math.floor((Date.now()-started)/1000));
- return <Box ref={ref} gap={1}><Text color={PALETTE.silver}>{reduce?"·":frames[Math.floor(t/90)%frames.length]}</Text><Text color={PALETTE.silver}>{label}</Text>{!reduce&&<Text color="#858588">{seconds}s</Text>}</Box>;
+ return <Box ref={ref} gap={1} flexShrink={1} minWidth={0}><Text color={PALETTE.silver}>{reduce?"·":frames[Math.floor(t/90)%frames.length]}</Text><Box flexShrink={1} minWidth={0}><Text color={PALETTE.silver} wrap="truncate-end">{label}</Text></Box>{!reduce&&<Text color="#858588">{seconds}s elapsed</Text>}</Box>;
 }

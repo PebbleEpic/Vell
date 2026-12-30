@@ -22,6 +22,9 @@ This is an offline protocol/security audit, not a provider certification. All na
 | DeepInfra | api.deepinfra.com/v1/openai | Bearer | Standard GET catalogue and chat (SSE/JSON) adapter fixtures; catalogue is not authentication proof |
 | SambaNova | api.sambanova.ai/v1 | Bearer | Standard Cloud inference/cat fixtures; not the unrelated deployment control-plane endpoint |
 | Novita | api.novita.ai/openai/v1 | Bearer | Standard catalogue and chat fixtures; documented protected catalogue |
+| SiliconFlow | api.siliconflow.com/v1 | Bearer | International API; documented chat catalogue filter and authenticated model list |
+| Perplexity | api.perplexity.ai/orchestrator/v1 | Bearer | Orchestrator catalogue and chat; gateway controls upstream routing; no Sonar/Agent API |
+| Vercel AI Gateway | ai-gateway.vercel.sh/v1 | Bearer | Standard public catalogue and OpenAI-compatible chat; public list not credential proof |
 | Ollama | 127.0.0.1:11434/v1 | No required key | Configured local compatible path; install/start/load model separately |
 | LM Studio | 127.0.0.1:1234/v1 | Optional Bearer | Actual adapter fixture with/without key; no installed model tested |
 | Custom | Explicit HTTPS or loopback URL | Required key on HTTPS | Local HTTP fixture; provider-specific extensions not supported |
@@ -31,11 +34,11 @@ The preset represents an endpoint and protocol shape, not proof of account acces
 
 ## Added reasoning and diagnostics
 
-The seven additional documented presets above (Together, Fireworks, Cerebras, Hugging Face, DeepInfra, SambaNova, Novita) share the existing OpenAI-compatible transport. Their adapter destination, authorization headers, response parsing and catalogue shape were tested with synthetic fetch fixtures. The selected model's specific tool compatibility is not established by any of those tests.
+The ten additional documented presets above (Together, Fireworks, Cerebras, Hugging Face, DeepInfra, SambaNova, Novita, SiliconFlow, Perplexity, Vercel AI Gateway) share the existing OpenAI-compatible transport. Their adapter destination, authorization headers, response parsing and catalogue shape were tested with synthetic fetch fixtures. The selected model's specific tool compatibility is not established by any of those tests.
 
 The direct OpenAI reasoning selector is restricted to exact documented GPT-5, GPT-5-mini, GPT-5-nano, GPT-5.1 and GPT-5.2 IDs with model-specific choices. OpenRouter manual choices are derived from bounded current credential-scoped catalogue metadata; unavailable choices are rejected before inference. Auto omits effort. Reasoning metadata requiring opaque replay fails closed if accompanying tool calls. No Anthropic or other native effort contract is implemented in this release.
 
-Explicit `vell providers test` checks catalogue reachability using GET only. OpenRouter's protected current-key GET verifies authentication. The documented authenticated model lists on exact OpenAI, Anthropic and Novita routes verify credentials after a successful GET with a non-empty credential; other catalogue-only results leave authentication unverified. Model listing does not establish actual inference entitlement or quota. HTTP 401 identifies the configured credential variable and explains API keys versus subscription logins, 403 identifies access/permission problems and 402 directs users to billing; arbitrary server bodies are never exposed.
+Explicit `vell providers test` checks catalogue reachability using GET only. OpenRouter's protected current-key GET verifies authentication. The documented authenticated model lists on exact OpenAI, Anthropic, Novita, SiliconFlow and Perplexity Orchestrator routes verify credentials after a successful GET with a non-empty credential; other catalogue-only results leave authentication unverified. Model listing does not establish actual inference entitlement or quota. HTTP 401 identifies the configured credential variable and explains API keys versus subscription logins, 403 identifies access/permission problems and 402 directs users to billing; arbitrary server bodies are never exposed.
 
 ## Fixed wire failures
 
@@ -63,3 +66,7 @@ Focused regression tests: provider-effort.test.mjs, connection-cli.test.mjs, pro
 The additional provider/config/framing/CLI diagnostic focused run passed 31/31 tests on cloud Linux after TypeScript build, including 12 new provider-effort tests. The connection CLI regression uses an actual local HTTP fixture. Neither remote authenticated calls nor paid inference were performed.
 
 Additional connection expansion regression: 37/37 focused tests passed on cloud Linux after the integrated TypeScript build. Six new cases cover the three new provider routes, SSE and nonstream chat, truthful protected versus public catalogue auth, rejected malformed keys and explicit 401/403/402 no-retry diagnostics. This is offline fixture evidence only; no authenticated live calls, real credential persistence, or paid inference were performed.
+
+Session credentials use nonserialized, private process-memory overrides keyed to provider and exact endpoint. Explicit forget masks the inherited shell key without mutating the environment; restore-environment reverses the local mask. Status is key/endpoint-scoped and distinguishes present/unverified, accepted, rejected and missing. Auth observations expire after five minutes. No durable raw credential persistence, key import from other applications, or secure-erasure claim.
+
+Connection expansion and session credential suite: 44/44 focused tests on cloud Linux after TypeScript build. Seven new cases cover exact route/auth/stream/nonstream fixtures, secret-free status and serialization, environment immutability, provider/endpoint isolation, explicit Forget and restoration, stale-key test isolation and invalid key handling. No remote authenticated requests or paid inference.

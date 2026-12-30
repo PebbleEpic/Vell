@@ -1,4 +1,4 @@
-import {discoverInstalledAgents} from "../external/discovery.js";
+import {discoverInstalledAgents,STANDALONE_AGENT_IDS} from "../external/discovery.js";
 import {spawn} from "node:child_process";
 import {selectStandaloneAgent,openStandaloneAgent,standaloneEnvironment} from "../external/standalone.js";
 import {minimalEnvironment} from "../tools/process.js";
@@ -13,6 +13,7 @@ import type {Terminal} from "../ui/terminal.js";
 export const EXTERNAL_HELP=[
  "vell external discover                       Find PATH/common-install candidates without launching or trusting them",
  "vell external open ID ABSOLUTE_EXE           Open detected standalone agent in this terminal (approved)",
+ "Standalone app IDs: "+STANDALONE_AGENT_IDS.join(", "),
  "vell external list                           Show configured executable paths (no process launch)",
  "vell external add codex|claude|opencode ABSOLUTE_EXE    Trust an explicit installed executable",
  "vell external remove codex|claude|opencode              Remove Vell configuration only",
@@ -23,7 +24,7 @@ export const EXTERNAL_HELP=[
  "vell auth status codex|claude|opencode                  Probe official auth status",
  "vell auth login opencode                      Start official OpenCode login (interactive)",
  "vell auth login codex [device]                 Start official user-controlled Codex login (interactive)",
- "Managed Claude Code bridge requires documented API-key auth. OpenCode uses ACP. Antigravity, Gemini, Pi and Copilot are standalone handoffs only.",
+ "Managed Claude Code bridge requires documented API-key auth. OpenCode uses ACP. Antigravity, Gemini, Pi, Copilot, Cursor CLI, Aider, Amp, Qwen Code and Kiro CLI are standalone handoffs only.",
  "External processes are not Vell's native provider API; configure trusted executables and --no-save disables Vell journaling but external applications may still persist sessions."
 ].join("\n");
 function showEvent(ui:Terminal,event:ExternalEvent){

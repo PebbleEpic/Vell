@@ -1,0 +1,163 @@
+<div align="center">
+
+<img src="assets/vell-mark.svg" width="92" alt="Vell">
+
+# Vell
+
+**A terminal coding agent built around your projects, models, and decisions.**
+
+Local-first workflow · Provider choice · Reviewed tools · Durable context
+
+[Install](#install) · [Connect a model](#connect-a-model) · [Commands](#commands) · [Build](#build-from-source)
+
+</div>
+
+Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
+
+## Install
+
+Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is required.
+
+| Platform | Recommended distribution |
+| --- | --- |
+| Windows | Windows setup archive (per-user CMD installer; no execution-policy change) |
+| Linux | Linux setup archive, Debian package, or npm |
+| macOS | macOS setup archive or npm; native package builder included |
+| All | npm tarball or portable runtime ZIP |
+
+### npm (Windows, Linux, macOS)
+
+Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
+
+```sh
+npm install -g ./vell-cli-0.0.5.tgz --ignore-scripts --no-audit --no-fund
+vell version
+vell
+```
+
+On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard unsigned scripts. Prefer the Windows setup archive for a standalone CMD-only launcher. The tarball includes the compiled runtime and locked public runtime dependencies; no source build or package install hooks. The tarball is not a claim that the package has been published to the npm registry.
+
+### Standalone setup
+
+Download `Vell-0.0.5-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.5_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+
+### Portable runtime
+
+Extract the **Runtime** ZIP. On Windows run `.\vell.cmd version` or `.\install.cmd` to register the extracted directory with a user-scoped CMD launcher. On Linux/macOS run `./vell version`. Open a new terminal after installing a launcher and run:
+
+```sh
+vell setup
+vell
+```
+
+See [installation, integrity verification, updating and removal](docs/installation.md), including how to resolve old `vell.ps1` conflicts without loosening PowerShell execution policy.
+
+## Connect a model
+
+### Native API and local models
+
+Run `vell setup` for the provider and model picker. API keys can be supplied using the appropriate environment variable or masked, current-session input. For exact endpoint and compatibility information, see [provider configuration](docs/providers.md).
+
+| Connection | Providers |
+| --- | --- |
+| Hosted API | OpenAI, Anthropic, Groq, OpenRouter, NVIDIA, DeepSeek, Z.AI, Z.AI Coding, Moonshot, Mistral, Gemini |
+| Additional hosted APIs | Together, Fireworks, Cerebras, Hugging Face, DeepInfra, SambaNova, Novita |
+| Local inference | Ollama, LM Studio |
+| Custom | Explicit OpenAI-compatible or Anthropic-compatible endpoints |
+
+Select real model IDs and check that your provider supports standard tool calls. Availability, context limits, pricing and access depend on the provider. Vell does not supply API quota, transfer subscriptions to APIs, or automatically download local models.
+
+### Installed coding agents
+
+`vell external discover` finds supported executables, including common Windows installation folders. Discovery itself does not execute them or access their credential stores.
+
+- **OpenCode:** an official ACP v1 process bridge allows supported OpenCode turns to appear in Vell, with external-session status and tool events. OpenCode controls its own authentication, models, configuration and execution authority; Vell is not its sandbox. Sign in through OpenCode's official flow.
+- **Codex / Claude Code:** separately configured, restricted installed-agent bridges. They use the documented external application's authentication and protocol.
+- **Antigravity CLI (agy), Gemini CLI, Pi, Copilot:** standalone terminal handoff only. Vell does not pretend these are native model adapters.
+
+**Connect OpenCode inside Vell:** install OpenCode via its official installer and sign in there if needed. Start `vell`, type `/connect opencode`, review the detected executable, and press Enter to trust it. Send a prompt and approve the launch; the reply, model options, tool updates and requested permissions appear in the Vell terminal. No separate OpenCode terminal is needed for normal supported turns. OpenCode may still carry its own execution permissions and save its own state.
+
+See [installed-agent setup and boundaries](docs/installed-agents.md). Never trust an executable merely because its name matches an application.
+
+## Commands
+
+```sh
+vell
+vell setup
+vell run "Explain the build error"
+vell plan "Review this repository's architecture"
+vell --help
+vell help external
+```
+
+| Area | Commands |
+| --- | --- |
+| Providers | `vell providers list`, `vell providers doctor`, `vell providers test` |
+| Models | `vell models list`, `vell models refresh`, `vell effort` |
+| Projects | `vell dependencies FILE`, `vell impact FILE`, `vell verify` |
+| Sessions | `vell sessions list`, `vell resume ID` |
+| Agents | `vell agents`, `vell external discover`, `vell external list` |
+| Local checks | `vell doctor`, `vell version` |
+| Full guide | `vell help`, `vell help COMMAND`, `/commands` in chat |
+
+### Inside the terminal
+
+| Action | Shortcut |
+| --- | --- |
+| Search and select models | `/model` |
+| Attach an actual file | Ctrl+P, `/files` |
+| Recall prompts | Ctrl+R, `/prompts` |
+| Context breakdown and compaction | Ctrl+K, `/context`, `/compact` |
+| Tool calls and reviewed changes | Ctrl+O, `/tools` |
+| Execution modes / supported effort | `/mode`, `/effort` |
+| Durable goals and progress | `/goal OBJECTIVE`, `/goals`, `/progress` |
+| Git, undo and checkpoints | `/git`, `/undo`, `/redo`, `/checkpoints` |
+| Session navigation | `/sessions`, `/branch`, `/new` |
+| Installed agents | `/apps` |
+
+Use the current command help for additional operations. Backspace and forward Delete are distinct input operations. Reasoning effort is shown only where implemented for the exact provider/model. `auto` leaves that choice to the API; unsupported explicit settings fail rather than being silently discarded.
+
+## Engine
+
+- [Context management](docs/CONTEXT-0.8.md): token-aware budgeting, labeled estimates and provider-reported counts, active context and separately retained history.
+- [Sessions](docs/sessions.md), [dependency graph](docs/dependency-graph-0.9.md), model preferences and explicit file attachments.
+- [Delegation](docs/delegation.md), [teams](docs/teams.md), [goals](docs/GOALS.md): bounded specialists, reviewed workflows and recovery.
+- [Patches](docs/patch.md), [Git](docs/git-0.8.md): reviewed local edits and checkpoints.
+- [Verification](docs/verification-review.md), [compare](docs/compare.md): selected checks and isolated candidate evidence.
+- Explicitly configured [MCP](docs/mcp.md), [LSP](docs/lsp.md) and approved public [web research](docs/web-research.md).
+
+### Permissions and privacy
+
+Code is the default mode. Plan supports approved local investigation; Auto permits bounded reads; Bypass permits bounded text operations without individual approval and requires explicit confirmation. Commands and other higher-risk operations retain review. Application permissions are **not** an operating-system sandbox. External applications have their own independent permissions; approving their connection grants them their normal local process authority.
+
+The selected provider receives the prompts and relevant context you submit. API credentials are not harvested from other apps. Local Vell history is separate from project files (default `~/.vell`). External applications may retain separate history and perform authorized operations outside Vell's state. See [provider security](docs/providers.md) and [installed-agent boundaries](docs/installed-agents.md).
+
+## Troubleshooting
+
+- **401 Unauthorized:** replace the correct API credential using the provider's documented key flow. A web subscription is not an API key. Run `vell providers test`; a successful catalogue request does not guarantee inference entitlement.
+- **403 / 402:** check model access and account permissions / billing respectively.
+- **Effort unavailable:** choose `auto` or an exact model with implemented support. Vell does not fabricate proprietary model settings.
+- **Command not found / unsigned PowerShell script:** use `.\vell.cmd`, verify the launcher with `Get-Command vell -All`, and follow the [installation guide](docs/installation.md#windows-troubleshooting). Do not weaken your execution policy.
+- **External application missing:** install it from the official publisher, run `vell external discover`, and review the exact executable path.
+
+## Build from source
+
+Use the separate **Source** ZIP or an authorized checkout. See [GitHub repository and release setup](docs/github.md). Dependency versions are locked; no install hooks are needed.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+npm --prefix engine run check
+npm --prefix engine run build
+npm run build
+npm test
+node launch.mjs version
+```
+
+On Windows, use `npm.cmd` in place of `npm` when the PowerShell wrapper is blocked. Run `.\install.cmd` after compiling to register the command. The optional Linux x64 Blood helper is not necessary for the TypeScript runtime. [Production packaging](docs/production-release.md) describes integrity checks, origin review and local release verification.
+
+## Verification and notices
+
+Test fixtures exercise real local protocol, process and filesystem effects. Their results do not establish live-model quality, authenticated access, or native Windows/macOS compatibility. See [production readiness](reports/production-readiness.md), [platform verification](reports/platform-compatibility.md), and [version policy](docs/VERSIONING.md).
+
+Vell's clean distribution includes independent source and reviewed public dependencies; it does not include the older private source archive. Public third-party components retain their applicable notices. Vell’s original code is licensed under [MIT](LICENSE), as selected by the project owner. Third-party components remain governed by their own licenses and notices. The license does not establish rights to unrelated or excluded source archives.

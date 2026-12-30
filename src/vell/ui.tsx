@@ -32,7 +32,7 @@ import {readGitStatus,invokeGit} from "@vell/engine/tools/git";
 import {parseGitCommand} from "@vell/engine/cli/git-command";
 import {turnBudget} from "@vell/engine/core/budgets";
 import type {ExternalProvider,ExternalEvent} from "@vell/engine/external/types";
-import {ExternalStore,matchesLaunchBinding,type LaunchBinding} from "@vell/engine/external/store";
+import {ExternalStore,matchesLaunchBinding,type LaunchBinding,type RecoveredConversation,type RunRecord} from "@vell/engine/external/store";
 import {selectStandaloneAgent,type StandaloneSelection} from "@vell/engine/external/standalone";
 import {externalProvider,managedStatus,runManaged,externalDisclosure} from "@vell/engine/external/runtime";
 import {Registry,schemas} from "@vell/engine/tools/registry";
@@ -51,9 +51,9 @@ import {ToolInspector} from "./tool-inspector.js";
 import {compactNumber,fuzzyRank,safeNotice,mouseEnabled} from "./ui-model.js";
 import {toolTarget,toolLabel} from "@vell/engine/ui/tool-presentation";
 const commandHints=[
- ["/trust","Review or revoke installed app launch trust"],["/disconnect","Revoke the active app and return to setup"],["/clear","Clear the visible conversation (history preserved)"],["/pwd","Show the current workspace path"],["/version","Show the Vell version"],["/launch","Connect or launch an installed app"],["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","API key setup and login guidance"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List configured local MCP servers"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
+ ["/runs","Browse completed and interrupted installed-agent turns"],["/run","Inspect a numbered local installed-agent turn"],["/trust","Review or revoke installed app launch trust"],["/disconnect","Revoke the active app and return to setup"],["/clear","Clear the visible conversation (history preserved)"],["/pwd","Show the current workspace path"],["/version","Show the Vell version"],["/launch","Connect or launch an installed app"],["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","API key setup and login guidance"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List configured local MCP servers"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
 ];
-const MANAGED_COMMANDS=new Set(["/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
+const MANAGED_COMMANDS=new Set(["/runs","/run","/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
 const APP_ROWS=[{id:"codex",name:"ChatGPT / Codex",managed:true},{id:"claude",name:"Claude Code",managed:true},{id:"opencode",name:"OpenCode",managed:true},{id:"antigravity",name:"Antigravity",managed:false},{id:"gemini",name:"Gemini CLI",managed:false},{id:"pi",name:"Pi",managed:false},{id:"copilot",name:"GitHub Copilot CLI",managed:false}];
 const PROVIDER_LABELS:Record<string,string>={openai:"OpenAI",anthropic:"Anthropic",groq:"Groq",openrouter:"OpenRouter",ollama:"Ollama",nvidia:"NVIDIA",deepseek:"DeepSeek",mistral:"Mistral",gemini:"Google Gemini",cerebras:"Cerebras",together:"Together AI",fireworks:"Fireworks AI",xai:"xAI",huggingface:"Hugging Face",deepinfra:"DeepInfra",sambanova:"SambaNova",novita:"Novita AI",custom:"Custom OpenAI-compatible","anthropic-custom":"Custom Anthropic-compatible",lmstudio:"LM Studio"};
 const EFFORT_INFO:Record<string,string>={auto:"Provider default · omit manual effort",none:"No reasoning where supported",minimal:"Minimal reasoning budget",low:"Lower reasoning budget",medium:"Balanced reasoning budget",high:"Higher reasoning budget",xhigh:"Highest documented reasoning budget"};
@@ -120,13 +120,23 @@ function InputField({value,secret,label,placeholder,cursor,active=true}:{value:s
  </Box>;
 }
 type Screen="chat"|"providers"|"key"|"endpoint"|"models"|"sessions"|"loading"|"manual-model"|"external-path"|"modes"|"context"|"tools"|"tool-detail"|"files"|"file-loading"|"prompts"|"effort"|"app-info"|"managed-models"|"managed-effort";
-export function Console({workspace,store,initialConfig,initialSession,options,preferences,preferenceError,initialManaged,onStandalone}:{workspace:any;store:any;initialConfig:any;initialSession:any;options:any;preferences?:ModelPreferences;preferenceError?:string;initialManaged?:LaunchBinding;onStandalone?:(selection:StandaloneSelection)=>void}){
+function recoveredLines(recovery:RecoveredConversation|undefined):Line[]{
+ if(!recovery)return [];
+ const rows:Line[]=[];
+ for(const run of recovery.runs)for(const entry of run.transcript){
+  if(entry.kind!=="user"&&entry.kind!=="assistant")continue;
+  rows.push({kind:entry.kind,text:clean(entry.text.length>4096?entry.text.slice(0,4096)+"\n[Local preview truncated]":entry.text)});
+ }
+ rows.push({kind:"notice",text:recovery.state==="ready"?"OpenCode session recovered · "+recovery.runs.length+" saved completed turns. Next prompt continues; no original prompt was replayed.":recovery.reason??"Previous turn incomplete · use /new."});
+ return rows.slice(-25);
+}
+export function Console({workspace,store,initialConfig,initialSession,options,preferences,preferenceError,initialManaged,initialRecovery,onStandalone}:{workspace:any;store:any;initialConfig:any;initialSession:any;options:any;preferences?:ModelPreferences;preferenceError?:string;initialManaged?:LaunchBinding;initialRecovery?:RecoveredConversation;onStandalone?:(selection:StandaloneSelection)=>void}){
  const {exit}=useApp();const {columns,rows}=useTerminalSize();
  const [config,setConfig]=useState(initialConfig);
- const [managed,setManaged]=useState<ExternalProvider|null>(initialManaged?externalProvider(initialManaged.app):null),[managedModel,setManagedModel]=useState(""),[externalPath,setExternalPath]=useState(initialManaged?.executable??"");
+ const [managed,setManaged]=useState<ExternalProvider|null>(initialManaged?externalProvider(initialManaged.app):null),[managedModel,setManagedModel]=useState(initialRecovery?.model??""),[externalPath,setExternalPath]=useState(initialManaged?.executable??"");
  const rememberedLaunch=useRef<LaunchBinding[]>([]);
- const managedSession=useRef<string|undefined>();const [managedModels,setManagedModels]=useState<{id:string;label:string}[]>([]),[managedCurrent,setManagedCurrent]=useState("");
- const [managedEfforts,setManagedEfforts]=useState<{id:string;label:string}[]>([]),[managedEffort,setManagedEffort]=useState(""),[managedCurrentEffort,setManagedCurrentEffort]=useState("");
+ const managedSession=useRef<string|undefined>(initialRecovery?.state==="ready"?initialRecovery.sessionId:undefined);const [managedBlocked,setManagedBlocked]=useState(initialRecovery?.state==="blocked");const lastRuns=useRef<RunRecord[]>([]);const [managedModels,setManagedModels]=useState<{id:string;label:string}[]>([]),[managedCurrent,setManagedCurrent]=useState("");
+ const [managedEfforts,setManagedEfforts]=useState<{id:string;label:string}[]>([]),[managedEffort,setManagedEffort]=useState(initialRecovery?.effort??""),[managedCurrentEffort,setManagedCurrentEffort]=useState("");
  const [candidateConfig,setCandidateConfig]=useState<any>(null);const [detectedCandidate,setDetectedCandidate]=useState("");const startupModeUsed=useRef(!!initialSession||!options.mode);
  const [session,setSession]=useState(initialSession);
  const [screen,setScreenState]=useState<Screen>(initialManaged||initialConfig?.model?"chat":"providers");
@@ -147,7 +157,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const undo=useRef<{value:string;cursor:number}[]>([]),redo=useRef<{value:string;cursor:number}[]>([]);
  const setValue=(next:string|((s:string)=>string))=>{inputRef.current=typeof next==="function"?next(inputRef.current):next;setValueState(inputRef.current);};
  const setCursor=(next:number|((c:number)=>number))=>{caretRef.current=typeof next==="function"?next(caretRef.current):next;setCursorState(caretRef.current);};
- const [lines,setLines]=useState<Line[]>(()=>[...(initialManaged?[{kind:"notice" as const,text:initialManaged.app+" · Trusted in this project. Send a prompt to start. /trust to revoke."}]:[]),...historyFeed(initialSession),...(initialSession&&["auto","bypass"].includes(normalizeMode(initialSession.mode))?[{kind:"notice" as const,text:modeDescription(initialSession.mode)}]:[]),...(initialSession?.interrupted?[{kind:"notice" as const,text:"Interrupted session recovered. Historical completed evidence retained; pending operations are not replayed."}]:[])]);const serial=useRef(0);
+ const [lines,setLines]=useState<Line[]>(()=>[...(initialManaged?[{kind:"notice" as const,text:initialManaged.app+" · Trusted in this project. Send a prompt to start. /trust to revoke."}]:[]),...recoveredLines(initialRecovery),...historyFeed(initialSession),...(initialSession&&["auto","bypass"].includes(normalizeMode(initialSession.mode))?[{kind:"notice" as const,text:modeDescription(initialSession.mode)}]:[]),...(initialSession?.interrupted?[{kind:"notice" as const,text:"Interrupted session recovered. Historical completed evidence retained; pending operations are not replayed."}]:[])]);const serial=useRef(0);
  const busyRef=useRef(false);const [busy,setBusy]=useState(false),[step,setStep]=useState(0),[started,setStarted]=useState(Date.now()),[activity,setActivity]=useState("Waiting for model");
  const [approval,setApproval]=useState<any>(null);const approvalRef=useRef<any>(null);const [decision,setDecision]=useState(0);const [approvalPage,setApprovalPage]=useState(0);
  const abortRef=useRef<AbortController|null>(null);
@@ -283,9 +293,16 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   finally{abortRef.current=null;}
  }
  async function activateManaged(provider:ExternalProvider,executable:string){
-   managedSession.current=undefined;setManagedModels([]);setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");
-   history.clear();startupModeUsed.current=true;setManaged(provider);setExternalPath(executable);setManagedModel("");setConfig(null);setSession(null);setLines([]);setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);setTransientCompactions([]);setScreen("chat");setPinned(true);resetInput();
+   let recovery:RecoveredConversation|undefined;
+   if(provider==="opencode"&&options.save)try{const external=await ExternalStore.open(workspace.root);recovery=await external.recoverConversation(await external.managedBinding(provider,executable));}catch{recovery={state:"blocked",runs:[],reason:"Saved OpenCode continuation could not be validated. Use /new."};}
+   setManagedBlocked(recovery?.state==="blocked");
+   managedSession.current=recovery?.state==="ready"?recovery.sessionId:undefined;setManagedModels([]);setManagedCurrent("");setManagedEfforts([]);setManagedEffort(recovery?.effort??"");setManagedCurrentEffort("");
+   history.clear();startupModeUsed.current=true;setManaged(provider);setExternalPath(executable);setManagedModel(recovery?.model??"");setConfig(null);setSession(null);setLines(recoveredLines(recovery));setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);setTransientCompactions([]);setScreen("chat");setPinned(true);resetInput();
    notice(provider==="opencode"?"OpenCode · managed ACP chat. Trust the launch once for this project; each received tool permission stays separate. OpenCode owns its login.":provider==="codex"?"Codex managed mode · remember the launch choice for this project after review.":"Claude managed mode · supported API-key authentication only; consumer subscription is not bridged.");
+ }
+ async function clearManagedContinuation(){
+  if(managed==="opencode"&&options.save)await (await ExternalStore.open(workspace.root)).resetConversation();
+  managedSession.current=undefined;setManagedBlocked(false);
  }
  function newSession(c:any,mode:Mode="code"){
   if(managed&&options.save)void ExternalStore.open(workspace.root).then(x=>x.clearPreferredManaged()).catch(()=>{});
@@ -317,7 +334,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const fileItems=useMemo(()=>screen==="files"&&fileBrowser?fileBrowser.finder.search(filter,80).map(f=>({id:f.path,label:f.path,bytes:f.bytes,description:f.bytes>LIMITS.fileBytes?compactNumber(f.bytes)+" B · mention only":compactNumber(f.bytes)+" B"})):[],[screen,fileBrowser,filter]);
  const promptItems=useMemo(()=>screen==="prompts"?recallPrompts(promptChoices,filter,80).map((p,i)=>({id:String(i),prompt:p,label:clean(p).replace(/\s+/gu," "),description:p.includes("\n")?"Multiline draft":"Restore draft"})):[],[screen,promptChoices,filter]);
  const optionsShown=screen==="files"?fileItems:screen==="prompts"?promptItems:screen==="providers"?fuzzyRank(onlyApps?providers.filter(p=>p.group==="Installed apps"):providers,filter):screen==="models"?filtered:screen==="managed-effort"?fuzzyRank([{id:"",label:"OpenCode default",description:"Start a fresh session using the installed agent default"},...managedEfforts.map(m=>({...m,description:m.id+(m.id===managedCurrentEffort?" · Active":"")}))],filter):screen==="managed-models"?fuzzyRank([{id:"",label:"OpenCode default",description:"Use the installed agent’s default model"},...managedModels.map(m=>({...m,description:m.id+(m.id===managedCurrent?" · Active":"")}))],filter):screen==="sessions"?fuzzyRank(saved.map(s=>({id:s.id,label:s.title,description:(s.updated??"").slice(0,16)+" · "+s.model+(s.contextArchive?" · archive":s.interrupted?" · interrupted":"")})),filter):screen==="modes"?MODE_OPTIONS:screen==="effort"?effortItems:screen==="tools"?fuzzyRank(toolItems,filter):[];
- const visibleHints=managed?commandHints.filter(([c])=>MANAGED_COMMANDS.has(c)||(managed==="opencode"&&c==="/effort")).map(([c,h])=>[c,c==="/model"?(managed==="opencode"?"Choose an advertised OpenCode model":"Set a documented model ID"):c==="/context"?"Inspect external context limits":c==="/status"?"Context · technical checks executable":c==="/files"?"Find project file mentions":h]):commandHints;
+ const visibleHints=managed?commandHints.filter(([c])=>MANAGED_COMMANDS.has(c)||(managed==="opencode"&&["/effort","/resume","/sessions"].includes(c))).map(([c,h])=>[c,c==="/model"?(managed==="opencode"?"Choose an advertised OpenCode model":"Set a documented model ID"):c==="/resume"?"Restore the last verified OpenCode conversation":c==="/sessions"?"Inspect the saved OpenCode continuation":c==="/context"?"Inspect external context limits":c==="/status"?"Context · technical checks executable":c==="/files"?"Find project file mentions":h]):commandHints;
  const slash=value.startsWith("/")&&!value.includes(" ")?fuzzyRank(visibleHints.map(c=>({id:c[0],label:c[0],description:c[1]})),value).filter(c=>c.id.startsWith(value)||value.length>1).slice(0,5).map(c=>[c.id,c.description]):[];
  function resolveApproval(yes:boolean,remember=false){
   const r=approvalRef.current;if(!r)return;approvalRef.current=null;setApproval(null);r.resolve(yes,remember);
@@ -412,15 +429,17 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  }
  async function runExternalTurn(prompt:string){
   if(!managed||busyRef.current)return;const provider=managed,expected=externalPath;
+  if(provider==="opencode"&&managedBlocked){notice("Previous OpenCode turn incomplete. Use /runs to inspect or /new to begin a fresh session.");return;}
   if(Buffer.byteLength(prompt)>16384){fail("Managed prompt exceeds 16 KiB.");return;}
   busyRef.current=true;setPinned(true);setLiveContext(null);setError("");resetInput();history.add(prompt);
   setLines(prev=>[...prev,{kind:"user",text:clean(prompt)}].slice(-200));
   const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());setActivity("Review external launch");
-  let assistantId="",streamed=false;const toolKeys=new Map<string,string>();const pendingByName=new Map<string,string[]>();
+  let assistantId="",streamed=false;let continuation:Awaited<ReturnType<ExternalStore["beginConversation"]>>|undefined,externalStore:ExternalStore|undefined;const toolKeys=new Map<string,string>();const pendingByName=new Map<string,string[]>();
   try {
-   const external=await ExternalStore.open(workspace.root),binding=await external.managedBinding(provider,expected);
+   const external=await ExternalStore.open(workspace.root),binding=await external.managedBinding(provider,expected);externalStore=external;
    const yes=await allowLaunch(external,binding,"Run installed "+provider,externalDisclosure(provider)+(provider==="opencode"?" OpenCode may save its own session even with --no-save; each ACP permission is reviewed separately.":""),a.signal,prompt);
    if(!yes||a.signal.aborted){notice("External launch denied or cancelled.");return;}
+   if(provider==="opencode"&&options.save)continuation=await external.beginConversation(binding,managedSession.current);
    setActivity("Starting "+provider);
    const result=await runManaged({store:external,cwd:workspace.root,provider,prompt,expectedExecutable:expected,expectedBinding:binding,...(managedModel?{model:managedModel}:{}),signal:a.signal,save:options.save,...(provider==="opencode"?{approve:(request:any,signal?:AbortSignal)=>requestApproval(request,signal??a.signal),...(managedSession.current?{sessionId:managedSession.current}:{}),...(managedEffort?{effort:managedEffort}:{})}:{}),onEvent:(e:ExternalEvent)=>{
      if(e.type==="text"){streamed=true;setActivity("Streaming "+provider);if(!assistantId){assistantId="external"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:(x.text+clean(e.text)).slice(-65536)}:x));}}
@@ -439,12 +458,18 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    }});
    if(!streamed&&result.summary)setLines(p=>[...p,{kind:"assistant",text:clean(result.summary)}].slice(-200));
    if(provider==="opencode"){
+    if(continuation){
+      const lease=continuation;continuation=undefined;
+      try{await external.finishConversation(lease,result.ok&&result.sessionId&&result.runId?{sessionId:result.sessionId,runId:result.runId,...(managedModel?{model:managedModel}:{}),...(managedEffort?{effort:managedEffort}:{})}:undefined);}
+      catch(e){setManagedBlocked(true);managedSession.current=undefined;notice("Could not confirm saved OpenCode continuation. /new starts fresh.");throw e;}
+      if(!result.ok||!result.sessionId||!result.runId){setManagedBlocked(true);notice("Previous turn not verified. /runs inspects local history; /new starts fresh.");}
+    }
     if(result.ok&&result.sessionId)managedSession.current=result.sessionId;
     else if(!result.ok&&managedSession.current){managedSession.current=undefined;notice("OpenCode session continuation cleared after interrupted or failed turn.");}
    }
    if(!result.ok){notice("External response stopped · "+(result.reason??"unknown failure"));if(provider==="opencode"&&/auth|login|credential|unauthoriz|401|403/u.test((result.reason??"").toLowerCase()))notice("OpenCode needs its own account login. Run vell auth login opencode from your terminal (or opencode auth login), then retry here; Vell does not copy credentials.");}
   }catch(e){fail(e instanceof Error?e.message:"External launch failed");}
-  finally{resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);}
+  finally{if(continuation&&externalStore){try{await externalStore.finishConversation(continuation);}catch{/* lease/checkpoint fails closed */}setManagedBlocked(true);managedSession.current=undefined;}resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);}
  }
  type ForegroundUI={interactive:boolean;info:(text:string)=>void;approve:typeof requestApproval;event:(e:Event)=>void;setAbort:(c?:AbortController)=>void};
  async function foreground(label:string,work:(ui:ForegroundUI,signal:AbortSignal)=>Promise<void>){
@@ -483,14 +508,34 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   return first==="create"||first==="start"||first==="import"?[first,rest]:[first,...parts];
  }
  async function submit(){
-  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;resetInput();setError("");
+  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;if(!raw.startsWith("/")&&managed==="opencode"&&managedBlocked){notice("Previous OpenCode turn incomplete. Use /runs to inspect or /new to begin a fresh session.");return;}resetInput();setError("");
   if(!raw.startsWith("/")){if(managed)await runExternalTurn(raw);else await runTurn(raw);return;}
   const parsed=parseLocalSlash(raw);if(!parsed){notice("Unknown command. Type /help.");return;}const {cmd,arg}=parsed;
   busyRef.current=true;
   try{
    if(cmd==="/exit"){exit();return;}
    if(cmd==="/pwd"){notice(workspace.root,true);return;}
-   if(cmd==="/version"){notice("Vell 0.0.6");return;}
+   if(cmd==="/runs"||cmd==="/run"){
+    const ext=await ExternalStore.open(workspace.root);
+    if(cmd==="/runs"){
+     const records=(await ext.listRuns(30)).filter(r=>!managed||r.provider===managed).slice(0,20);lastRuns.current=records;
+     if(!records.length){notice("No saved installed-agent turns in this project.");return;}
+     notice("Saved local turns · /run NUMBER to inspect\n"+records.map((r,i)=>(i+1)+". "+r.provider+" · "+r.status+" · "+r.createdAt.slice(0,16).replace("T"," ")+" · "+clean((r.transcript.find(t=>t.kind==="user")?.text??"No prompt recorded").replace(/\s+/g," ").slice(0,100))).join("\n"));return;
+    }
+    if(!/^\d{1,2}$/.test(arg)){notice("Use /runs, then /run NUMBER.");return;}
+    const selected=lastRuns.current[Number(arg)-1];if(!selected){notice("Select a listed turn with /runs first.");return;}
+    const record=await ext.loadRun(selected.id);
+    notice(record.provider+" · "+record.status+" · "+record.transcript.filter(t=>t.kind==="user"||t.kind==="assistant").map(t=>"\n"+(t.kind==="user"?"Prompt":"Reply")+"\n"+t.text.slice(0,4096)).join("\n")+(record.transcriptTruncated?"\nStored transcript was truncated.":""));return;
+   }
+   if(managed==="opencode"&&(cmd==="/resume"||cmd==="/sessions")){
+    if(!options.save){notice("Persistent OpenCode session recovery is unavailable with --no-save.");return;}
+    const ext=await ExternalStore.open(workspace.root),binding=await ext.managedBinding(managed,externalPath),recovery=await ext.recoverConversation(binding);
+    if(!recovery){notice("No saved OpenCode continuity for this executable and project.");return;}
+    if(cmd==="/sessions"){notice("OpenCode "+recovery.state+" · "+recovery.runs.length+" saved completed turns · /resume to restore, /runs to inspect, /new to start fresh.");return;}
+    if(recovery.state!=="ready"){setManagedBlocked(true);notice(recovery.reason??"Previous turn interrupted; use /new.");return;}
+    managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setLines(recoveredLines(recovery));return;
+   }
+   if(cmd==="/version"){notice("Vell 0.0.7");return;}
    if(cmd==="/clear"){setLines([]);notice("Visible conversation cleared. Saved history and active external session were not deleted.");return;}
    if(cmd==="/launch"){if(!arg){showProviders(true);return;}const row=APP_ROWS.find(a=>a.id===arg);if(!row){notice("Choose a supported installed app with /apps.");return;}await connect((row.managed?"external:":"app:")+arg);return;}
    if(cmd==="/trust"||cmd==="/disconnect"){
@@ -506,7 +551,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/doctor"){await foreground("Checking local app metadata",async(ui,signal)=>{const apps=await discoverInstalledAgents(workspace.root);if(signal.aborted)return;setInstalled(apps);ui.info(APP_ROWS.map(app=>{const found=apps.find(c=>c.id===app.id);return app.name+" · "+(found?.launchable?"Ready to configure (login unverified)":found?"Standalone only":"Not detected");}).join("\n")+"\n"+(managed?"Active: "+managed+" · official app owns authentication.":config?"Active: "+config.name+" / "+config.model+" · credentials not displayed. Use /test-connection.":"No active provider."));});return;}
    if(cmd==="/keys"){if(managed){notice(managed==="opencode"?"OpenCode owns credentials. Run vell auth login opencode from your terminal (or opencode auth login), then return to Vell; Vell does not read tokens.":"The official "+managed+" app owns its credentials; Vell does not read tokens.");}else notice("Use /key to replace your current API key, /connect to switch accounts or providers, and /test-connection to check access. Keys are not shown.");return;}
    if(cmd==="/commands") {
-    const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
+    const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/runs","/run","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
     if(arg&&!Object.hasOwn(categories,arg)){notice("Use /commands connect, /commands chat, or /commands project.");return;}
     const groups=Object.entries(categories).filter(([group])=>!arg||arg===group).map(([group,ids])=>({group,rows:visibleHints.filter(([c])=>ids.includes(c))})).filter(x=>x.rows.length);
     notice(groups.length?groups.map(({group,rows})=>group.toUpperCase()+"\n"+rows.map(([c,h])=>c+" · "+h).join("\n")).join("\n\n")+"\n/commands connect · /commands chat · /commands project":"No supported commands in this category for the selected app.");return;
@@ -514,7 +559,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/effort"){
     if(managed==="opencode"){
      if(!managedEfforts.length){notice("OpenCode did not advertise manual effort choices. Send an approved prompt first, or use its own configuration.");return;}
-     if(arg){if(arg==="default"){setManagedEffort("");setManagedCurrentEffort("");managedSession.current=undefined;notice("OpenCode default effort · next request starts a fresh session.");return;}if(!managedEfforts.some(m=>m.id===arg)){notice("Choose one of the advertised efforts using /effort.");return;}setManagedEffort(arg);notice("Next OpenCode effort: "+arg);return;}setFilter("");setIndex(0);setScreen("managed-effort");return;
+     if(arg){if(arg==="default"){setManagedEffort("");setManagedCurrentEffort("");await clearManagedContinuation();notice("OpenCode default effort · next request starts a fresh session.");return;}if(!managedEfforts.some(m=>m.id===arg)){notice("Choose one of the advertised efforts using /effort.");return;}setManagedEffort(arg);notice("Next OpenCode effort: "+arg);return;}setFilter("");setIndex(0);setScreen("managed-effort");return;
     }
     if(!config||managed){notice("Installed apps control their own reasoning effort. Use the app’s documented controls.");return;}
     if(isEffortRouter(config)&&!hasEffortCatalog(config)){
@@ -537,9 +582,9 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/files"){await openFiles(arg);return;}
    if(cmd==="/prompts"){openPromptSearch(arg);return;}
    if(managed){
-    if(cmd==="/new"){managedSession.current=undefined;setManagedModels([]);setManagedModel("");setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setLines([]);notice("New managed conversation · previous session is not transferred.");return;}
+    if(cmd==="/new"){await clearManagedContinuation();setManagedModels([]);setManagedModel("");setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setLines([]);notice("New managed conversation · previous session is not transferred.");return;}
     if(cmd==="/tools"){openTools();return;}
-    if(cmd==="/model"&&managed==="opencode"){if(arg){if(arg==="default"){setManagedModel("");setManagedEffort("");setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default model selected for a fresh session.");managedSession.current=undefined;return;}if(!managedModels.some(m=>m.id===arg)){notice("Choose a model advertised by OpenCode. Open /model after the first approved prompt.");return;}setManagedModel(arg);setManagedEffort("");notice("Next OpenCode request: "+arg);return;}if(!managedModels.length){notice("OpenCode supplies model choices after a successful ACP handshake. Send an approved prompt first; its own default is used until then.");return;}setFilter("");setIndex(0);setScreen("managed-models");return;}
+    if(cmd==="/model"&&managed==="opencode"){if(arg){if(arg==="default"){setManagedModel("");setManagedEffort("");setManagedCurrent("");setManagedCurrentEffort("");await clearManagedContinuation();notice("OpenCode default model selected for a fresh session.");return;}if(!managedModels.some(m=>m.id===arg)){notice("Choose a model advertised by OpenCode. Open /model after the first approved prompt.");return;}setManagedModel(arg);setManagedEffort("");notice("Next OpenCode request: "+arg);return;}if(!managedModels.length){notice("OpenCode supplies model choices after a successful ACP handshake. Send an approved prompt first; its own default is used until then.");return;}setFilter("");setIndex(0);setScreen("managed-models");return;}
     if(cmd==="/model"){if(!arg||arg.length>512||/[\u0000-\u001f\u007f]/u.test(arg)){notice("Use /model <documented model ID>.");return;}setManagedModel(arg);notice("Model override: "+arg);return;}
     if(cmd==="/context"||cmd==="/status"){if(arg==="technical"&&cmd==="/status"){const external=await ExternalStore.open(workspace.root);notice((await managedStatus(external,managed,workspace.root)).detail,true);}else if(!arg)openContext();else notice("Managed agents control their own context");return;}
     if(cmd==="/help"){notice(visibleHints.map(([c,h])=>c+" · "+h).join("\n")+"\nCtrl+P files · Ctrl+R prompts · Ctrl+O tools · Ctrl+K context · Ctrl+C cancel");return;}
@@ -625,8 +670,8 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   if(screen==="tools"){openTool(item.id);return;}
   if(screen==="effort"){try{const next=withEffort(config,item.id as ReasoningEffort);setConfig(next);setScreen("chat");notice("Reasoning effort · "+(next.effort??"auto"));}catch(e){fail(e instanceof Error?e.message:"Effort change rejected");}return;}
   if(screen==="modes"){if(busyRef.current)return;busyRef.current=true;try{await switchMode(item.id);}catch(e){fail(e instanceof Error?e.message:"Mode change failed");}finally{busyRef.current=false;}return;}
-  if(screen==="managed-effort"){setManagedEffort(item.id);if(!item.id){managedSession.current=undefined;setManagedCurrentEffort("");notice("OpenCode default effort · next request starts a fresh session.");}else notice("Next OpenCode effort: "+item.id);setScreen("chat");return;}
-  if(screen==="managed-models"){setManagedModel(item.id);setManagedEffort("");if(!item.id){managedSession.current=undefined;setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default · next request starts a fresh session.");}else notice("Next OpenCode request: "+item.id);setScreen("chat");return;}
+  if(screen==="managed-effort"){if(!item.id)try{await clearManagedContinuation();}catch(e){fail(e instanceof Error?e.message:"Could not reset session");return;}setManagedEffort(item.id);if(!item.id){setManagedCurrentEffort("");notice("OpenCode default effort · next request starts a fresh session.");}else notice("Next OpenCode effort: "+item.id);setScreen("chat");return;}
+  if(screen==="managed-models"){if(!item.id)try{await clearManagedContinuation();}catch(e){fail(e instanceof Error?e.message:"Could not reset session");return;}setManagedModel(item.id);setManagedEffort("");if(!item.id){setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default · next request starts a fresh session.");}else notice("Next OpenCode request: "+item.id);setScreen("chat");return;}
   if(screen==="providers"||screen==="models"){if(busyRef.current)return;busyRef.current=true;try{if(screen==="providers")await connect(item.id);else await selectModel(item);}finally{busyRef.current=false;}return;}
   if(screen==="sessions"){
    const selected=saved.find(s=>s.id===item.id);if(!selected)return;
@@ -785,7 +830,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
        {toolItems.length>0&&<Box paddingX={1}><Text color={T.dim}>{mouseEnabled()?"Tool details · click › or Ctrl+O":"Tool details · Ctrl+O"}</Text></Box>}<Text color={T.line}>{"─".repeat(Math.max(1,columns-4))}</Text>
        <InputField label={modeLabel(session?.mode??"code")} placeholder="Ask Vell · / commands · @ path" value={value} cursor={cursor}/>
       </Box>}
-     <StatusLine session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||"default"):managedModel} managedEffort={managed==="opencode"?managedCurrentEffort:undefined}/>
+     <StatusLine session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"default")):managedModel} managedEffort={managed==="opencode"?(managedCurrentEffort||(managedEffort?managedEffort+" (requested)":"")):undefined}/>
     </>}
    {error&&<Box paddingX={1}><Text color={T.bad}>! {error}</Text></Box>}
   </Box>

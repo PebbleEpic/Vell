@@ -56,4 +56,6 @@ jobs:
       - if: runner.os == 'Linux'
         run: python tests/production-acceptance.py
       - if: runner.os == 'Linux'
+        run: python tests/opencode-recovery-tui.py
+      - if: runner.os == 'Linux'
         run: python scripts/production-release.py release --output ${{ runner.temp }}/vell-dist

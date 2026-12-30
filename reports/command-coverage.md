@@ -66,3 +66,7 @@ Recorded results:
 ## 0.0.6 commands
 
 `/trust status`, `/trust revoke [APP|all]`, `/disconnect`, `/launch APP`, `/pwd`, `/version` and `/clear` are implemented in the actual terminal dispatcher. `/commands connect|chat|project` shows applicable grouped commands; unsupported app-specific commands are not advertised. The launch trust PTY checks real external child launches, first review, subsequent no-review launch, fresh individual tool review, restart restoration, revocation, and standalone foreground handoff.
+
+## 0.0.7 session recovery
+
+Managed OpenCode now supports `/sessions` (checkpoint status), `/resume` (restore only completed local continuation), `/runs` and `/run NUMBER` (read-only bounded journal previews), and `/new` (reset pointer without deleting local history). Codex/Claude expose local run inspection only. Actual terminal fixture verifies restart history, no replay, session/load and interruption behavior. The real recovery PTY is a Linux isolated-source packaging gate.

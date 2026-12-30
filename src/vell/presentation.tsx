@@ -21,7 +21,7 @@ export function Header({root,branch}:{root:string;branch?:string|null}){
  const project=clean(root.split(/[\\/]/u).filter(Boolean).at(-1)??root);
  const location=project+(branch&&columns>=64?" · "+clean(branch):"");
  return <Box marginBottom={1} paddingX={1} flexShrink={0} alignItems="center">
-  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.6</Text></Box>
+  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.7</Text></Box>
   <Spacer/><Box width={Math.max(8,Math.min(44,columns-27))} flexShrink={1} justifyContent="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,Math.min(44,columns-27)))}</Text></Box>
  </Box>;
 }

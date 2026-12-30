@@ -25,3 +25,18 @@ The model/effort selector uses the explicit `configOptions` advertised by the in
 ## Evidence
 
 Deterministic fixture reproduces the documented ACP exchange through a real spawned executable, with actual per-operation approval, accepted/declined fixture edits, a denied file callback, model/effort negotiation, version-only probe, continuation, real usage fields, malformed/oversized/foreign-session rejection, authentication error, cancellation, timeout, and no-save/credential boundaries. Tests use no real account or paid model. No live OpenCode inference/sign-in, native Windows/macOS execution, or complete third-party client compatibility audit has been performed.
+
+## Recover an OpenCode conversation after closing Vell
+
+With local saving enabled, each completed turn records the actual ACP session ID and references to verified completed Vell run records in a private, workspace-scoped continuation checkpoint. Opening Vell in a trusted project restores the last completed OpenCode conversation and a bounded preview of its last 12 completed turns. The application does **not** launch OpenCode, replay a prompt or send history at startup. On the next submitted prompt, the installed agent receives the existing session ID via its advertised resume/load protocol. Model and effort overrides are restored only as user-selected settings; the agent must still advertise and confirm them. External session existence and authentication are not inferred from saved local data.
+
+Before a prompt launches, Vell records a pending checkpoint under an exclusive, per-workspace continuation lease. A competing Vell process cannot advance that same saved conversation. If a turn fails or an owner process dies during a pending turn, automatic continuation is blocked. The historical completed run records remain inspectable. A stale owner is detected by OS process liveness checks, not by terminating the process; uncertain or reused PIDs fail closed. Use `/new` to explicitly start fresh; that clears only the continuation pointer, not local turn history or the external application's own saved sessions. A changed executable or workspace identity invalidates saved continuation.
+
+Commands:
+
+- `/sessions` displays the verified saved OpenCode continuation status.
+- `/resume` loads the last completed continuation into the visible chat, without submitting a prompt.
+- `/runs` and `/run NUMBER` inspect bounded local turn journal previews, including interrupted/failed runs. They do not execute a model or resubmit work.
+- `/new` explicitly starts a fresh conversation. Under `--no-save`, no new continuation pointer is written or restored.
+
+Codex and Claude managed run journals are inspectable using `/runs`; Vell does not claim cross-restart continuation support for those adapters. Standalone apps manage their own sessions.

@@ -388,6 +388,7 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
         run([sys.executable,"-m","unittest","discover","-s","scripts","-p","test_npm_package.py"],stage,env)
         if sys.platform.startswith("linux"):
             run([sys.executable,"tests/production-acceptance.py","--out",str(Path(temp)/"acceptance.json")],stage,env)
+            run([sys.executable,"tests/opencode-recovery-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

@@ -7,7 +7,7 @@ Vell requires Node.js 22.18.0 or newer. Use the **Runtime** archive for a ready-
 Download the release's npm tarball (the file ending in `.tgz`) and verify its SHA-256 against the release checksum. Install from the folder containing the archive:
 
 ```sh
-npm install --global ./vell-cli-0.0.6.tgz --ignore-scripts --no-audit --no-fund
+npm install --global ./vell-cli-0.0.7.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -20,7 +20,7 @@ To remove the npm installation, use `npm uninstall -g @vell/cli` (with the same 
 
 ## One-download standalone setup
 
-Extract `Vell-0.0.6-User-Setup.zip` into a temporary directory. Verify the archive SHA-256 using the published checksum first. It contains the complete compiled Vell runtime, all locked runtime dependencies, its manifest, and the following installers:
+Extract `Vell-0.0.7-User-Setup.zip` into a temporary directory. Verify the archive SHA-256 using the published checksum first. It contains the complete compiled Vell runtime, all locked runtime dependencies, its manifest, and the following installers:
 
 - Windows: double-click `Install-Vell.cmd`, or run `.\Install-Vell.cmd` from PowerShell. No admin or execution-policy change.
 - Linux/macOS: from the extracted folder, run `sh install-vell.sh`. The installer registers `~/.local/bin/vell`. If that directory is not in PATH, run `"$HOME/.local/bin/vell"` or add the directory to PATH yourself.
@@ -30,10 +30,10 @@ The setup installer verifies every file and stages the runtime in an owned, vers
 
 ### Debian/Ubuntu
 
-An optional actual Debian system package, `vell_0.0.6_all.deb`, is built from the same runtime. It requires a distro-packaged Node.js >=22.18; users with nvm/standalone Node may prefer the user setup instead.
+An optional actual Debian system package, `vell_0.0.7_all.deb`, is built from the same runtime. It requires a distro-packaged Node.js >=22.18; users with nvm/standalone Node may prefer the user setup instead.
 
 ```sh
-sudo apt install ./vell_0.0.6_all.deb
+sudo apt install ./vell_0.0.7_all.deb
 vell version
 sudo apt remove vell
 ```

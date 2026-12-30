@@ -100,6 +100,11 @@ class PrivateDirectory{
       return {data,identity:named};
     }finally{await fh.close();}
   }
+  async remove(name:string,limit:number,expected:Identity):Promise<void>{
+    await this.check();const file=this.file(name),current=await this.fingerprint(file,limit);
+    if(!current||!same(current,expected))throw Error("External state changed before removal");
+    await unlink(file);
+  }
   async write(name:string,data:unknown,limit:number,expected:Identity|null):Promise<void>{
     const body=JSON.stringify(data,null,2)+"\n";
     if(byteLength(body)>limit)throw Error("External state exceeds storage limit");
@@ -171,6 +176,33 @@ async function verifyExecutable(executable:string,resolveOnce:boolean):Promise<s
   await access(canonical,fsFlags.X_OK);
   const after=await lstat(canonical,{bigint:true});if(!after.isFile()||!same(st,after)||await realpath(canonical)!==canonical)throw Error("External executable changed during verification");
   return canonical;
+}
+const CONVERSATION_FILE="opencode-session.json",CONVERSATION_LEASE="opencode-session-lease.json";
+const acpId=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/u;
+const SESSION_HISTORY_LIMIT=12;
+export type ConversationCheckpoint={version:1;binding:LaunchBinding;state:"ready"|"pending"|"blocked";token:string;sessionId?:string;runIds:string[];model?:string;effort?:string;updatedAt:string};
+export type RecoveredConversation={state:"ready"|"blocked";sessionId?:string;model?:string;effort?:string;runs:RunRecord[];reason?:string};
+type ConversationLease={token:string;pid:number;identity:Identity};
+function modelChoice(input:unknown):string|undefined{
+ if(input===undefined)return;
+ if(typeof input!=="string"||!input.trim()||byteLength(input)>512||unsafePath.test(input))throw Error("Invalid saved model choice");
+ return input;
+}
+function conversationFile(raw:unknown):ConversationCheckpoint{
+ const o=asObject(raw),binding=safeBinding(o.binding);
+ if(o.version!==1||binding.kind!=="managed"||binding.app!=="opencode"||Object.keys(o).some(k=>!["version","binding","state","token","sessionId","runIds","model","effort","updatedAt"].includes(k))||typeof o.state!=="string"||!["ready","pending","blocked"].includes(o.state)||typeof o.token!=="string"||!idPattern.test(o.token)||!validTimestamp(o.updatedAt)||!Array.isArray(o.runIds)||o.runIds.length>SESSION_HISTORY_LIMIT||o.runIds.some(id=>typeof id!=="string"||!idPattern.test(id))||new Set(o.runIds).size!==o.runIds.length)throw Error("Invalid OpenCode continuation record");
+ if(o.sessionId!==undefined&&(typeof o.sessionId!=="string"||!acpId.test(o.sessionId)))throw Error("Invalid OpenCode session ID");
+ if(o.state==="ready"&&(!o.sessionId||!o.runIds.length))throw Error("Incomplete saved OpenCode session");
+ const model=modelChoice(o.model),effort=modelChoice(o.effort);
+ return {version:1,binding,state:o.state as ConversationCheckpoint["state"],token:o.token,runIds:o.runIds as string[],updatedAt:o.updatedAt,...(o.sessionId?{sessionId:o.sessionId as string}:{}),...(model?{model}:{}),...(effort?{effort}:{})};
+}
+function leaseValue(raw:unknown):{token:string;pid:number}{
+ const o=asObject(raw);
+ if(Object.keys(o).length!==2||typeof o.token!=="string"||!idPattern.test(o.token)||typeof o.pid!=="number"||!Number.isSafeInteger(o.pid)||o.pid<1||o.pid>0x7fffffff)throw Error("Invalid OpenCode continuation lease");
+ return {token:o.token,pid:o.pid};
+}
+function stillRunning(pid:number):boolean{
+ try{process.kill(pid,0);return true;}catch(e){return (e as NodeJS.ErrnoException).code!=="ESRCH";}
 }
 function runFilename(id:string):string{
   if(!idPattern.test(id))throw Error("Invalid external run ID");return "run-"+id+".json";
@@ -307,6 +339,74 @@ export class ExternalStore{
       if(!app||data.preferred===app)delete data.preferred;
       if(expected||data.grants.length)await this.runs.write(TRUST_FILE,data,EXTERNAL_STORE_LIMITS.configBytes,expected);
     });
+  }
+  private async continuationSnapshot():Promise<{data:ConversationCheckpoint|null;expected:Identity|null}>{
+    const snap=await this.runs.read(CONVERSATION_FILE,EXTERNAL_STORE_LIMITS.configBytes);
+    return {data:snap?conversationFile(snap.data):null,expected:snap?.identity??null};
+  }
+  private async leaseConversation():Promise<ConversationLease>{
+    // Atomic create prevents two Vell processes from advancing this workspace
+    // session concurrently. A dead owner's lease may be removed; unknown or
+    // reused PIDs fail closed. No process is terminated.
+    const existing=await this.runs.read(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes);
+    if(existing){const saved=leaseValue(existing.data);if(stillRunning(saved.pid))throw Error("OpenCode session is busy in another Vell process");await this.runs.remove(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes,existing.identity);}
+    const value={token:randomUUID(),pid:process.pid};await this.runs.write(CONVERSATION_LEASE,value,EXTERNAL_STORE_LIMITS.configBytes,null);
+    const snap=await this.runs.read(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes);
+    if(!snap||leaseValue(snap.data).token!==value.token)throw Error("OpenCode continuation lease changed");
+    return {...value,identity:snap.identity};
+  }
+  private async releaseConversation(lease:ConversationLease):Promise<void>{
+    const snap=await this.runs.read(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes);
+    if(!snap||leaseValue(snap.data).token!==lease.token||leaseValue(snap.data).pid!==process.pid||!same(snap.identity,lease.identity))throw Error("OpenCode continuation lease changed");
+    await this.runs.remove(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes,snap.identity);
+  }
+  async recoverConversation(binding:LaunchBinding):Promise<RecoveredConversation|undefined>{
+    if(binding.app!=="opencode"||binding.kind!=="managed")return undefined;
+    const {data}=await this.continuationSnapshot();if(!data||!matchesLaunchBinding(data.binding,binding))return undefined;
+    const runs:RunRecord[]=[];
+    for(const id of data.runIds){const run=await this.loadRun(id);if(run.provider!=="opencode"||run.status!=="completed")throw Error("Saved OpenCode history is incomplete");runs.push(run);}
+    if(data.state!=="ready")return {state:"blocked",runs,reason:"A previous turn did not complete cleanly. Review the local history; /new explicitly starts a fresh session."};
+    return {state:"ready",sessionId:data.sessionId!,runs,...(data.model?{model:data.model}:{}),...(data.effort?{effort:data.effort}:{})};
+  }
+  async beginConversation(binding:LaunchBinding,sessionId?:string):Promise<ConversationLease>{
+    if(binding.kind!=="managed"||binding.app!=="opencode"||!matchesLaunchBinding(binding,await this.managedBinding("opencode",binding.executable)))throw Error("OpenCode session binding changed");
+    const lease=await this.leaseConversation();
+    try{
+      const {data,expected}=await this.continuationSnapshot();
+      const related=data&&matchesLaunchBinding(data.binding,binding)?data:null;
+      if(related&&related.state!=="ready")throw Error("Previous OpenCode turn did not complete cleanly. Use /new to start a fresh session.");
+      if(sessionId&&(!related||related.sessionId!==sessionId||related.state!=="ready"))throw Error("Saved OpenCode session changed; use /resume or /new");
+      if(!sessionId&&related?.state==="ready")throw Error("A completed OpenCode session exists; use /resume to continue or /new to start fresh");
+      const next:ConversationCheckpoint={version:1,binding,state:"pending",token:lease.token,runIds:sessionId?related!.runIds:[],updatedAt:iso(),...(sessionId?{sessionId}:{}),...(related?.model?{model:related.model}:{}),...(related?.effort?{effort:related.effort}:{})};
+      await this.runs.write(CONVERSATION_FILE,next,EXTERNAL_STORE_LIMITS.configBytes,expected);return lease;
+    }catch(e){await this.releaseConversation(lease);throw e;}
+  }
+  async finishConversation(lease:ConversationLease,result?:{sessionId:string;runId:string;model?:string;effort?:string}):Promise<void>{
+    try{
+      const current=await this.runs.read(CONVERSATION_LEASE,EXTERNAL_STORE_LIMITS.configBytes);
+      if(!current||lease.pid!==process.pid||leaseValue(current.data).token!==lease.token||!same(current.identity,lease.identity))throw Error("OpenCode continuation lease lost");
+      const {data,expected}=await this.continuationSnapshot();
+      if(!data||data.token!==lease.token||data.state!=="pending")throw Error("OpenCode continuation changed during turn");
+      const next:ConversationCheckpoint={...data,state:"blocked",updatedAt:iso()};
+      let invalidResult=false;
+      if(result){
+        try{
+          if(!acpId.test(result.sessionId)||!idPattern.test(result.runId)||data.sessionId&&data.sessionId!==result.sessionId)throw Error("Unexpected OpenCode continuation result");
+          const run=await this.loadRun(result.runId);
+          if(run.provider!=="opencode"||run.status!=="completed")throw Error("OpenCode completion not verified");
+          next.state="ready";next.sessionId=result.sessionId;next.runIds=[...data.runIds.filter(id=>id!==result.runId),result.runId].slice(-SESSION_HISTORY_LIMIT);
+          const model=modelChoice(result.model),effort=modelChoice(result.effort);
+          if(model)next.model=model;else delete next.model;if(effort)next.effort=effort;else delete next.effort;
+        }catch{next.state="blocked";invalidResult=true;}
+      }
+      await this.runs.write(CONVERSATION_FILE,conversationFile(next),EXTERNAL_STORE_LIMITS.configBytes,expected);
+      if(invalidResult)throw Error("OpenCode returned unverified completion; saved continuation blocked");
+    }finally{await this.releaseConversation(lease);}
+  }
+  async resetConversation():Promise<void>{
+    const lease=await this.leaseConversation();
+    try{const snap=await this.runs.read(CONVERSATION_FILE,EXTERNAL_STORE_LIMITS.configBytes);if(snap)await this.runs.remove(CONVERSATION_FILE,EXTERNAL_STORE_LIMITS.configBytes,snap.identity);}
+    finally{await this.releaseConversation(lease);}
   }
   async startRun(provider:ExternalProvider):Promise<RunRecord>{
     const id=randomUUID(),name=runFilename(id),key=this.runs.file(name),at=iso();

@@ -1,4 +1,5 @@
 name: Verify and publish Vell 0.0.8 Windows EXE
+# Keep a native process handle and collect the Node probe's parent evidence.
 on:
   push:
     branches: [main]

@@ -43,17 +43,35 @@ try {
   # harmless Node fixture, verifying process lifetime, argv and exit status.
   $original=[IO.File]::ReadAllText($cmdLauncher)
   $probe=Join-Path $work 'launch.mjs'
-  [IO.File]::WriteAllText($probe, 'import fs from "node:fs"; fs.writeFileSync(process.argv[2], JSON.stringify(process.argv.slice(3))); setTimeout(()=>process.exit(23),1500);')
+  [IO.File]::WriteAllText($probe, 'import fs from "node:fs"; fs.writeFileSync(process.argv[2], JSON.stringify({args:process.argv.slice(3),parent:process.ppid})); setTimeout(()=>process.exit(23),1500);')
   $record=Join-Path $work 'argv.json'
   $node=(Get-Command node.exe).Source
   try {
     $replacement="@echo off`r`nrem Vell managed launcher v1`r`nsetlocal DisableDelayedExpansion`r`n`"$node`" `"$probe`" %*`r`nexit /b %errorlevel%`r`n"
     [IO.File]::WriteAllText($cmdLauncher,$replacement,[Text.Encoding]::ASCII)
-    $nativeProcess=Start-Process -FilePath $launcher -ArgumentList @("`"$record`"",'"two words"','"literal&|%!"') -PassThru -NoNewWindow
-    if (-not (Get-Process -Id $nativeProcess.Id -ErrorAction Stop).ProcessName.Equals('vell',[StringComparison]::OrdinalIgnoreCase)) { throw 'Native process identity mismatch.' }
+    # Use the actual Process API, retaining its native handle before waiting.
+    # PowerShell Start-Process -PassThru can return an object without an exit
+    # code if the process exits before a handle is cached.
+    $start = New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName=$launcher
+    $start.Arguments=('"'+$record+'" "two words" "literal&|%!"')
+    $start.UseShellExecute=$false
+    $start.RedirectStandardError=$true
+    $start.RedirectStandardOutput=$true
+    $nativeProcess=[System.Diagnostics.Process]::Start($start)
+    $nativePid=$nativeProcess.Id
+    $null=$nativeProcess.Handle
+    if (-not (Get-Process -Id $nativePid -ErrorAction Stop).ProcessName.Equals('vell',[StringComparison]::OrdinalIgnoreCase)) { throw 'Native process identity mismatch.' }
     $nativeProcess.WaitForExit()
-    if ($nativeProcess.ExitCode -ne 23) { throw 'Native launcher did not propagate Node exit status.' }
-    $received=@(Get-Content -Raw -LiteralPath $record | ConvertFrom-Json)
+    $code=$nativeProcess.ExitCode
+    $stdout=$nativeProcess.StandardOutput.ReadToEnd()
+    $stderr=$nativeProcess.StandardError.ReadToEnd()
+    $nativeProcess.Dispose()
+    if ($code -ne 23) { throw "Native launcher did not propagate Node exit status: $code; stdout=$stdout; stderr=$stderr" }
+    if (-not (Test-Path -LiteralPath $record)) { throw 'Native Node probe did not write evidence.' }
+    $evidence=Get-Content -Raw -LiteralPath $record | ConvertFrom-Json
+    if ($evidence.parent -ne $nativePid) { throw 'Node probe parent was not native Vell.' }
+    $received=@($evidence.args)
     if ($received.Count -ne 2 -or $received[0] -ne 'two words' -or $received[1] -ne 'literal&|%!') { throw 'Native argv was corrupted.' }
   } finally { [IO.File]::WriteAllText($cmdLauncher,$original,[Text.Encoding]::ASCII) }
   & vell doctor

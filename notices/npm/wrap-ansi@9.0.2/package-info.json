@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "ansi-styles": "^6.2.1",
+    "string-width": "^7.0.0",
+    "strip-ansi": "^7.1.0"
+  },
+  "integrity": "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==",
+  "license": "MIT",
+  "location": "node_modules/ink/node_modules/wrap-ansi",
+  "lockfile": "package-lock.json",
+  "name": "wrap-ansi",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-9.0.2.tgz",
+  "version": "9.0.2"
+}

@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "convert-to-spaces": "^2.0.1"
+  },
+  "integrity": "sha512-xxodCmBen3iy2i0WtAK8FlFNrRzjUqjRsMfho58xT/wvZU1YTM3fCnRjcy1gJPMepaRlgm/0e6w8SpWHpn3/cA==",
+  "license": "MIT",
+  "location": "node_modules/code-excerpt",
+  "lockfile": "package-lock.json",
+  "name": "code-excerpt",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/code-excerpt/-/code-excerpt-4.0.0.tgz",
+  "version": "4.0.0"
+}

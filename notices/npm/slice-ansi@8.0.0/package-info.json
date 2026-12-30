@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "ansi-styles": "^6.2.3",
+    "is-fullwidth-code-point": "^5.1.0"
+  },
+  "integrity": "sha512-stxByr12oeeOyY2BlviTNQlYV5xOj47GirPr4yA1hE9JCtxfQN0+tVbkxwCtYDQWhEKWFHsEK48ORg5jrouCAg==",
+  "license": "MIT",
+  "location": "node_modules/cli-truncate/node_modules/slice-ansi",
+  "lockfile": "package-lock.json",
+  "name": "slice-ansi",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/slice-ansi/-/slice-ansi-8.0.0.tgz",
+  "version": "8.0.0"
+}

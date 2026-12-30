@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "concurrency": 2,
+  "deadlineMs": 180000,
+  "jobs": [
+    {"id":"map","executor":"codex","provider":"codex","role":"explorer","task":"Identify relevant entry points and architecture. Do not edit anything."},
+    {"id":"review","executor":"native","provider":"openrouter","model":"REPLACE_WITH_YOUR_EXACT_AUTHORIZED_MODEL_ID","role":"reviewer","task":"Evaluate the prerequisite report for risks and unknowns. Verify evidence with approved reads.","dependsOn":["map"]}
+  ]
+}

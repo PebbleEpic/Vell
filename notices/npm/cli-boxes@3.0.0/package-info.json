@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-/lzGpEWL/8PfI0BmBOPRwp0c/wFNX1RdUML3jK/RcSBA9T8mZDdQpqYBKtCFTOfQbwPqWEOpjqW+Fnayc0969g==",
+  "license": "MIT",
+  "location": "node_modules/ink/node_modules/cli-boxes",
+  "lockfile": "package-lock.json",
+  "name": "cli-boxes",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/cli-boxes/-/cli-boxes-3.0.0.tgz",
+  "version": "3.0.0"
+}

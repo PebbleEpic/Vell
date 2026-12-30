@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==",
+  "license": "MIT",
+  "location": "node_modules/es-toolkit",
+  "lockfile": "package-lock.json",
+  "name": "es-toolkit",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.54.0.tgz",
+  "version": "1.54.0"
+}

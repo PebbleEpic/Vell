@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-rcQ1bsQO9799wq24uE5AM2tAILy4gXGIK/njFWcVQkGNZ96edlpY+A7bjwvzjYvLDyzmG1MmMLZhpcsb+klNMQ==",
+  "license": "MIT",
+  "location": "node_modules/convert-to-spaces",
+  "lockfile": "package-lock.json",
+  "name": "convert-to-spaces",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/convert-to-spaces/-/convert-to-spaces-2.0.1.tgz",
+  "version": "2.0.1"
+}

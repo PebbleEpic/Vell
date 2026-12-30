@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "string-width": "^7.0.0"
+  },
+  "integrity": "sha512-c9bZp7b5YtRj2wOe6dlj32MK+Bx/M/d+9VB2SHM1OtsUHR0aV0tdP6DWh/iMt0kWi1t5g1Iudu6hQRNd1A4PVA==",
+  "license": "MIT",
+  "location": "node_modules/widest-line",
+  "lockfile": "package-lock.json",
+  "name": "widest-line",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/widest-line/-/widest-line-5.0.0.tgz",
+  "version": "5.0.0"
+}

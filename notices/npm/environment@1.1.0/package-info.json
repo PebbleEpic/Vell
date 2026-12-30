@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-xUtoPkMggbz0MPyPiIWr1Kp4aeWJjDZ6SMvURhimjdZgsRuDplF5/s9hcgGhyXMhs+6vpnuoiZ2kFiu3FMnS8Q==",
+  "license": "MIT",
+  "location": "node_modules/environment",
+  "lockfile": "package-lock.json",
+  "name": "environment",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/environment/-/environment-1.1.0.tgz",
+  "version": "1.1.0"
+}

@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "onetime": "^5.1.0",
+    "signal-exit": "^3.0.2"
+  },
+  "integrity": "sha512-I9fPXU9geO9bHOt9pHHOhOkYerIMsmVaWB0rA2AI9ERh/+x/i7MV5HKBNrg+ljO5eoPVgCcnFuRjJ9uH6I/3eg==",
+  "license": "MIT",
+  "location": "node_modules/restore-cursor",
+  "lockfile": "package-lock.json",
+  "name": "restore-cursor",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/restore-cursor/-/restore-cursor-4.0.0.tgz",
+  "version": "4.0.0"
+}

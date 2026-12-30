@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "environment": "^1.0.0"
+  },
+  "integrity": "sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==",
+  "license": "MIT",
+  "location": "node_modules/ansi-escapes",
+  "lockfile": "package-lock.json",
+  "name": "ansi-escapes",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/ansi-escapes/-/ansi-escapes-7.3.0.tgz",
+  "version": "7.3.0"
+}

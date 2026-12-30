@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "restore-cursor": "^4.0.0"
+  },
+  "integrity": "sha512-VGtlMu3x/4DOtIUwEkRezxUZ2lBacNJCHash0N0WeZDBS+7Ux1dm3XWAgWYxLJFMMdOeXMHXorshEFhbMSGelg==",
+  "license": "MIT",
+  "location": "node_modules/cli-cursor",
+  "lockfile": "package-lock.json",
+  "name": "cli-cursor",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/cli-cursor/-/cli-cursor-4.0.0.tgz",
+  "version": "4.0.0"
+}

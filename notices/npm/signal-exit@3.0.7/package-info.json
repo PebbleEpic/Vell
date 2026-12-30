@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==",
+  "license": "ISC",
+  "location": "node_modules/restore-cursor/node_modules/signal-exit",
+  "lockfile": "package-lock.json",
+  "name": "signal-exit",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/signal-exit/-/signal-exit-3.0.7.tgz",
+  "version": "3.0.7"
+}

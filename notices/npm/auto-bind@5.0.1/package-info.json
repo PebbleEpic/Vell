@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-ooviqdwwgfIfNmDwo94wlshcdzfO64XV0Cg6oDsDYBJfITDz1EngD2z7DkbvCWn+XIMsIqW27sEVF6qcpJrRcg==",
+  "license": "MIT",
+  "location": "node_modules/auto-bind",
+  "lockfile": "package-lock.json",
+  "name": "auto-bind",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/auto-bind/-/auto-bind-5.0.1.tgz",
+  "version": "5.0.1"
+}

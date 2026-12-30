@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==",
+  "license": "MIT",
+  "location": "node_modules/react",
+  "lockfile": "package-lock.json",
+  "name": "react",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+  "version": "19.3.1"
+}

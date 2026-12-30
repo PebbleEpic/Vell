@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==",
+  "license": "MIT",
+  "location": "node_modules/slice-ansi/node_modules/ansi-styles",
+  "lockfile": "package-lock.json",
+  "name": "ansi-styles",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz",
+  "version": "6.2.3"
+}

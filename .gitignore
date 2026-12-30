@@ -1,0 +1,32 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+*.tgz
+*.zip
+*.deb
+*.pkg
+*.bundle
+
+# Development state and credentials
+.env
+.env.*
+!.env.example
+.vell/
+*.pem
+*.pfx
+*.key
+credentials.json
+npm-debug.log*
+*.log
+
+# Local work and generated release evidence
+evidence/
+screenshots/
+artifacts/
+release-review.pending.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

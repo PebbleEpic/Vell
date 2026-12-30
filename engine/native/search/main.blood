@@ -1,0 +1,55 @@
+namespace vell_core
+
+@derive(std.Json)
+pub struct FileInput { path: str, text: str }
+@derive(std.Json)
+pub struct Request { files: Vec<FileInput>, query: str, limit: u64 }
+@derive(std.Json)
+pub struct Hit { path: str, line: u64, text: str }
+@derive(std.Json)
+pub struct Report { hits: Vec<Hit>, truncated: bool }
+
+pub fn search(req: Request) -> Report {
+    let hits: Vec<Hit> = []
+    let truncated = false
+    if req.query.is_empty() || req.query.len() > 4096 || req.files.len() > 500 || req.limit == 0 || req.limit > 100 {
+        return Report { hits, truncated: true }
+    }
+    for file in req.files {
+        let n: u64 = 0
+        for raw in file.text.split("\n") {
+            n += 1
+            let line = if raw.ends_with("\r") { raw[0..raw.len()-1].clone() } else { raw.clone() }
+            if !line.contains(req.query) { continue }
+            if hits.len() >= req.limit { truncated = true; return Report { hits, truncated } }
+            let cap = if line.len() > 1000 { std.text.floor_char_boundary(line,1000) } else { line.len() }
+            hits.push(Hit {path:file.path.clone(),line:n,text:line[0..cap].clone()})
+        }
+    }
+    Report {hits,truncated}
+}
+pub fn main() -> u8 needs {std.sys.Stdio} {
+    try {
+        let data = std.sys.Stdio.read_all_bytes(16_777_216)?.to_str()?
+        let request = std.json.decode<Request>(data)?
+        std.sys.Stdio.write_out(std.json.encode(search(request)))?
+        0
+    } catch {
+        std.sys.IoError { .. } => 1,
+        std.Malformed { .. } => 2,
+        std.json.Bad { .. } => 2,
+    }
+}
+test "line numbers and cap" {
+    let r = search(Request {files:[FileInput {path:"a",text:"no\r\nhello\r\nhello world\nhello"}],query:"hello",limit:2})
+    assert r.hits.len()==2
+    assert r.hits[0].line==2
+    assert r.hits[1].text=="hello world"
+    assert r.truncated
+}
+test "unicode cap is character safe" {
+    let long = ""
+    for i in 0..600u64 { long.push("é") }
+    let r=search(Request {files:[FileInput {path:"a",text:long}],query:"é",limit:1})
+    assert r.hits[0].text.len()==1000
+}

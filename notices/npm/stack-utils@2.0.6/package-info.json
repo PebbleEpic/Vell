@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "escape-string-regexp": "^2.0.0"
+  },
+  "integrity": "sha512-XlkWvfIm6RmsWtNJx+uqtKLS8eqFbxUg0ZzLXqY0caEy9l7hruX8IpiDnjsLavoBgqCCR71TqWO8MaXYheJ3RQ==",
+  "license": "MIT",
+  "location": "node_modules/stack-utils",
+  "lockfile": "package-lock.json",
+  "name": "stack-utils",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/stack-utils/-/stack-utils-2.0.6.tgz",
+  "version": "2.0.6"
+}

@@ -1,0 +1,2476 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "engine/package-lock.json:node_modules/@types/node",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@types/node",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-GNWcUTRBgIRJD5zj+Tq0fKOJ5XZajIiBroOF0yvj2bSU1WvNdYS/dn9UxwsujGW4JX06dnHyjV2y9rRaybH0iQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40types/node@24.10.1",
+      "type": "library",
+      "version": "24.10.1"
+    },
+    {
+      "bom-ref": "engine/package-lock.json:node_modules/typescript",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "typescript",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/typescript@5.9.3",
+      "type": "library",
+      "version": "5.9.3"
+    },
+    {
+      "bom-ref": "engine/package-lock.json:node_modules/undici-types",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "undici-types",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/undici-types@7.16.0",
+      "type": "library",
+      "version": "7.16.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/aix-ppc64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/aix-ppc64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/aix-ppc64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/android-arm",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/android-arm",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-kXXoiPVVGQcnIYGOeaovwOURpniDBpSq4A03qkQ+BMQqtGG6HYap3xne9C1O1yo4TR3qxlCX5IqqmX6fFo2Lqg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/android-arm@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/android-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/android-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-5YfKeeI8qWfBZIX+u2xZC3Zlb3Os/gLS2sbEKM+I4ZOcsWmHS2WLysCcQZDAFRslDUU5Oiq44gf6PYN1vGwG5A=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/android-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/android-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/android-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-O387ite7SzUyCcy3JQX4P4bLtEA7bLLkx+esve5JHnyYfNTxcVpXZo9jhdB0lTKN44gztELTdU7nS8Nr16Fs1Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/android-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/darwin-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/darwin-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/darwin-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/darwin-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/darwin-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/darwin-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/freebsd-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/freebsd-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-n+I0BTSRIoy+d6RPKnEVwql5UwBJolytvY4mAOIEJorKlqgPII8ix6slVVrfZ5Tnj7glIZvloylbB/EJPMWEXw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/freebsd-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/freebsd-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/freebsd-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-78XJTJkvPs0kz2w61301PJjXl4g7q3JqiYMZ/M/yVI73EHBrCRTgkhu9oqG7vPqq+a/yadEW8aD+agKlk5xrmg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/freebsd-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-arm",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-arm",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-XlDnu2q5yoqems+xay6wSAcg9DDD7K9RLKZEBOMZm3ckNpJBvOX20tSfby8KfrrhINDyv9V2YVZKY/SpoGJI8w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-arm@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-ia32",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-ia32",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-CYbnj78HsIeA+DhgUKgFCfvNsTHFhMMrinUrMZpDXJXKN8T3XViTZ/+wtHeVxEWY8ewSzTFN+nRmSwO2tZaLUQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-ia32@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-loong64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-loong64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-buwkd8nsph4R+ajRvw0qM5Hja/TXQow3ptzWO2EbG/cqcIkHloRrdlBtQlshyYGTNFvfkfJ5tpPLVkY4DtsPfQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-loong64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-mips64el",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-mips64el",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-ZVykbDyk7519VwiNb9Lcj9m8XM6v5V9uKPvrEMkkEedVewf+0itkhahp4HDpgERXhwLRpWFypsGbG/J8s0QjJA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-mips64el@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-ppc64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-ppc64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-CAXl+Dtd9UUuJd8pKKdwh6MLm3MUMiqMPmhZ3tTSXPqfyQ3vDl6R5hZdZ/kYojK4ofXtdfSv1tFq8XzWx3heNQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-ppc64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-riscv64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-riscv64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-GeXCej4IQtU1B+QlDV8W/RRvbzI3O/Stss+/bCXv4lZls5WGRtu2a+3JkA3i4qIUlMXpcHebWpF8AkJhATowuA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-riscv64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-s390x",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-s390x",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-3H1weTYZPxt/WOhByszQZybS9w5lKzUn1FDMsgEChbHWQwHYQQRfBxgCcZvPhjHfKyJjIievvMmEUawJrdY9Dg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-s390x@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/linux-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/linux-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/linux-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/netbsd-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/netbsd-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-sSATRjPeDBg3pdgHoQfoYBob11Kk1FGa9lui5RIHZCoCkJa9QKlvl3/vKz2usCmYYjs7ymJR/2Nnsqe+Hjt5nw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/netbsd-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/netbsd-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/netbsd-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-lqnzCV+mM0gIADaKihiCg6ifgfU2L3h5E33rNQBN1Y4MaVGnzryzmvvf7UHxprpQdE8hpqLolJ9Rl+SkIRDpyw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/netbsd-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/openbsd-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/openbsd-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-AL2qJILH7lNjrDmCQDvdxMfAUIv8KMNZOvrwAQ8i8//ntL9FflhOyMJ8OZSMBb8/AWXe3/5v5S20y3zCoZWKoQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/openbsd-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/openbsd-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/openbsd-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-QtiuPytchRyC4rwUKhexJdQKvDuZ6hWloi3igqPQNUJCS1/v9EiO3UTOXR6A3FoMo4fnAKbWJdqaIwhOzh8qEw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/openbsd-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/openharmony-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/openharmony-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-WkhYDmpTjLvGlScA1rwjRUmhl4k8oXR3cIbtqWmELgU/dFeHHlEllxDvdWcNJV9rbzCexB5vz8gtNewWLgCT7Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/openharmony-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/sunos-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/sunos-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-GPMSkTOtMnv2U2F8gxe4Io6qmVs+YKyp832Etqqxr0hFngmXQ3rzwytelm3GIn7T4VviRUlf3sOgBOiTdvaf7g=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/sunos-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/win32-arm64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/win32-arm64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-PIhhEkE9uPBleRBrQEJpUn7MBnibZzbGzYWPmY3x+YoVg/95zbjB4CxPPOQ8l5tYYM4mMaCthF8/1DIfBQQyWQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/win32-arm64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/win32-ia32",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/win32-ia32",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/win32-ia32@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/@esbuild/win32-x64",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@esbuild/win32-x64",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40esbuild/win32-x64@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ansi-escapes",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ansi-escapes",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ansi-escapes@7.3.0",
+      "type": "library",
+      "version": "7.3.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ansi-regex",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ansi-regex",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ansi-regex@6.6.0",
+      "type": "library",
+      "version": "6.6.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/auto-bind",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "auto-bind",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-ooviqdwwgfIfNmDwo94wlshcdzfO64XV0Cg6oDsDYBJfITDz1EngD2z7DkbvCWn+XIMsIqW27sEVF6qcpJrRcg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/auto-bind@5.0.1",
+      "type": "library",
+      "version": "5.0.1"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-cursor",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "cli-cursor",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-VGtlMu3x/4DOtIUwEkRezxUZ2lBacNJCHash0N0WeZDBS+7Ux1dm3XWAgWYxLJFMMdOeXMHXorshEFhbMSGelg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/cli-cursor@4.0.0",
+      "type": "library",
+      "version": "4.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-truncate",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "cli-truncate",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-xRwvIOMGrfOAnM1JYtqQImuaNtDEv9v6oIYAs4LIHwTiKee8uwvIi363igssOC0O5U04i4AlENs79LQLu9tEMw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/cli-truncate@5.2.0",
+      "type": "library",
+      "version": "5.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-truncate/node_modules/ansi-styles",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ansi-styles",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ansi-styles@6.2.3",
+      "type": "library",
+      "version": "6.2.3"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-truncate/node_modules/slice-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "slice-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-stxByr12oeeOyY2BlviTNQlYV5xOj47GirPr4yA1hE9JCtxfQN0+tVbkxwCtYDQWhEKWFHsEK48ORg5jrouCAg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/slice-ansi@8.0.0",
+      "type": "library",
+      "version": "8.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-truncate/node_modules/string-width",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "string-width",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/string-width@8.3.0",
+      "type": "library",
+      "version": "8.3.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/cli-truncate/node_modules/strip-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "strip-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/strip-ansi@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/code-excerpt",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "code-excerpt",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-xxodCmBen3iy2i0WtAK8FlFNrRzjUqjRsMfho58xT/wvZU1YTM3fCnRjcy1gJPMepaRlgm/0e6w8SpWHpn3/cA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/code-excerpt@4.0.0",
+      "type": "library",
+      "version": "4.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/convert-to-spaces",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "convert-to-spaces",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-rcQ1bsQO9799wq24uE5AM2tAILy4gXGIK/njFWcVQkGNZ96edlpY+A7bjwvzjYvLDyzmG1MmMLZhpcsb+klNMQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/convert-to-spaces@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/environment",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "environment",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-xUtoPkMggbz0MPyPiIWr1Kp4aeWJjDZ6SMvURhimjdZgsRuDplF5/s9hcgGhyXMhs+6vpnuoiZ2kFiu3FMnS8Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/environment@1.1.0",
+      "type": "library",
+      "version": "1.1.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/es-toolkit",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "es-toolkit",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/es-toolkit@1.54.0",
+      "type": "library",
+      "version": "1.54.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/esbuild",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "esbuild",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/esbuild@0.28.2",
+      "type": "library",
+      "version": "0.28.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/escape-string-regexp",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "escape-string-regexp",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-UpzcLCXolUWcNu5HtVMHYdXJjArjsF9C0aNnquZYY4uW/Vu0miy5YoWvbV345HauVvcAUnpRuhMMcqTcGOY2+w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/escape-string-regexp@2.0.0",
+      "type": "library",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/get-east-asian-width",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "get-east-asian-width",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/get-east-asian-width@1.7.0",
+      "type": "library",
+      "version": "1.7.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ink",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-QDt6FgJxgmSxAelcOvOHUvFxbIUjVpCH5bx+Slvc5m7IEcpGt3dYwbz/L+oRnqEGeRvwy1tineKK4ect3nW1vQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ink@6.6.0",
+      "type": "library",
+      "version": "6.6.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/@alcalzone/ansi-tokenize",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@alcalzone/ansi-tokenize",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-3NX/MpTdroi0aKz134A6RC2Gb2iXVECN4QaAXnvCIxxIm3C3AVB1mkUe8NaaiyvOpDfsrqWhYtj+Q6a62RrTsw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/%40alcalzone/ansi-tokenize@0.2.5",
+      "type": "library",
+      "version": "0.2.5"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/ansi-styles",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ansi-styles",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ansi-styles@6.2.3",
+      "type": "library",
+      "version": "6.2.3"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/chalk",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "chalk",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/chalk@5.6.2",
+      "type": "library",
+      "version": "5.6.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/cli-boxes",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "cli-boxes",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-/lzGpEWL/8PfI0BmBOPRwp0c/wFNX1RdUML3jK/RcSBA9T8mZDdQpqYBKtCFTOfQbwPqWEOpjqW+Fnayc0969g=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/cli-boxes@3.0.0",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/emoji-regex",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "emoji-regex",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/emoji-regex@10.6.0",
+      "type": "library",
+      "version": "10.6.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/indent-string",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "indent-string",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-m6FAo/spmsW2Ab2fU35JTYwtOKa2yAwXSwgjSv1TJzh4Mh7mC3lzAOVLBprb72XsTrgkEIsl7YrFNAiDiRhIGg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/indent-string@5.0.0",
+      "type": "library",
+      "version": "5.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/react-reconciler",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "react-reconciler",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-KetWRytFv1epdpJc3J4G75I4WrplZE5jOL7Yq0p34+OVOKF4Se7WrdIdVC45XsSSmUTlht2FM/fM1FZb1mfQeA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/react-reconciler@0.33.0",
+      "type": "library",
+      "version": "0.33.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/scheduler",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "scheduler",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/scheduler@0.27.0",
+      "type": "library",
+      "version": "0.27.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/signal-exit",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "name": "signal-exit",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/signal-exit@3.0.7",
+      "type": "library",
+      "version": "3.0.7"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/strip-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "strip-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/strip-ansi@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/type-fest",
+      "licenses": [
+        {
+          "expression": "(MIT OR CC0-1.0)"
+        }
+      ],
+      "name": "type-fest",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/type-fest@4.41.0",
+      "type": "library",
+      "version": "4.41.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/wrap-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "wrap-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/wrap-ansi@9.0.2",
+      "type": "library",
+      "version": "9.0.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ink/node_modules/wrap-ansi/node_modules/string-width",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "string-width",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/string-width@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/is-fullwidth-code-point",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "is-fullwidth-code-point",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-5XHYaSyiqADb4RnZ1Bdad6cPp8Toise4TzEjcOYDHZkTCbKgiUl7WTUCpNWHuxmDt91wnsZBc9xinNzopv3JMQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/is-fullwidth-code-point@5.1.0",
+      "type": "library",
+      "version": "5.1.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/is-in-ci",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "is-in-ci",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-cFeerHriAnhrQSbpAxL37W1wcJKUUX07HyLWZCW1URJT/ra3GyUTzBgUnh24TMVfNTV2Hij2HLxkPHFZfOZy5w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/is-in-ci@2.0.0",
+      "type": "library",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/marked",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "marked",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/marked@18.4.5",
+      "type": "library",
+      "version": "18.4.5"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/mimic-fn",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "mimic-fn",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/mimic-fn@2.1.0",
+      "type": "library",
+      "version": "2.1.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/onetime",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "onetime",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/onetime@5.1.2",
+      "type": "library",
+      "version": "5.1.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/patch-console",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "patch-console",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-0YNdUceMdaQwoKce1gatDScmMo5pu/tfABfnzEqeG0gtTmd7mh/WcwgUjtAeOU7N8nFFlbQBnFK2gXW5fGvmMA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/patch-console@2.0.0",
+      "type": "library",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/react",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "react",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/react@19.3.1",
+      "type": "library",
+      "version": "19.3.1"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/restore-cursor",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "restore-cursor",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-I9fPXU9geO9bHOt9pHHOhOkYerIMsmVaWB0rA2AI9ERh/+x/i7MV5HKBNrg+ljO5eoPVgCcnFuRjJ9uH6I/3eg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/restore-cursor@4.0.0",
+      "type": "library",
+      "version": "4.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/restore-cursor/node_modules/signal-exit",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "name": "signal-exit",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/signal-exit@3.0.7",
+      "type": "library",
+      "version": "3.0.7"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/slice-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "slice-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-iOBWFgUX7caIZiuutICxVgX1SdxwAVFFKwt1EvMYYec/NWO5meOJ6K5uQxhrYBdQJne4KxiqZc+KptFOWFSI9w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/slice-ansi@7.1.2",
+      "type": "library",
+      "version": "7.1.2"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/slice-ansi/node_modules/ansi-styles",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ansi-styles",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ansi-styles@6.2.3",
+      "type": "library",
+      "version": "6.2.3"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/stack-utils",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "stack-utils",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-XlkWvfIm6RmsWtNJx+uqtKLS8eqFbxUg0ZzLXqY0caEy9l7hruX8IpiDnjsLavoBgqCCR71TqWO8MaXYheJ3RQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/stack-utils@2.0.6",
+      "type": "library",
+      "version": "2.0.6"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/string-width",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "string-width",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-Kxl3KJGb/gxkaUMOjRsQ8IrXiGW75O4E3RPjFIINOVH8AMl2SQ/yWdTzWwF3FevIX9LcMAjJW+GRwAlAbTSXdg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/string-width@8.1.0",
+      "type": "library",
+      "version": "8.1.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/string-width/node_modules/strip-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "strip-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/strip-ansi@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/widest-line",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "widest-line",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-c9bZp7b5YtRj2wOe6dlj32MK+Bx/M/d+9VB2SHM1OtsUHR0aV0tdP6DWh/iMt0kWi1t5g1Iudu6hQRNd1A4PVA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/widest-line@5.0.0",
+      "type": "library",
+      "version": "5.0.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/widest-line/node_modules/emoji-regex",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "emoji-regex",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/emoji-regex@10.6.0",
+      "type": "library",
+      "version": "10.6.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/widest-line/node_modules/string-width",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "string-width",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/string-width@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/widest-line/node_modules/strip-ansi",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "strip-ansi",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/strip-ansi@7.2.0",
+      "type": "library",
+      "version": "7.2.0"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/ws",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ws",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/ws@8.23.4",
+      "type": "library",
+      "version": "8.23.4"
+    },
+    {
+      "bom-ref": "package-lock.json:node_modules/yoga-layout",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "yoga-layout",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-0LPOt3AxKqMdFBZA3HBAt/t/8vIKq7VaQYbuA8WxCgung+p9TVyKRYdpvCb80HcdTN2NkbIKbhNwKUfm3tQywQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "bundled"
+        }
+      ],
+      "purl": "pkg:npm/yoga-layout@3.2.1",
+      "type": "library",
+      "version": "3.2.1"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/@sparticuz/chromium",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@sparticuz/chromium",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-/vvplFwu1yDNt/Q1uwXQUwxmfZutU9K+WtzSYwptLWV8IeSdSF6vwW9hW11fZA8Gl9+2mytAGUe6/otgd2VeXA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40sparticuz/chromium@143.0.0",
+      "type": "library",
+      "version": "143.0.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/@xterm/xterm",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@xterm/xterm",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-hqJHYaQb5OptNunnyAnkHyM8aCjZ1MEIDTQu1iIbbTD/xops91NB5yq1ZK/dC2JDbVWtF23zUtl9JE2NqwT87A=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/%40xterm/xterm@5.5.0",
+      "type": "library",
+      "version": "5.5.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/b4a",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "b4a",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-wQ4kgHP47WD4hWCOU8O5F+uqRpalCJLHxWmuY8KSjg2TttSIe7UP/MRvXHQi7jiV5B6N0aVWnMEZed0rDYtGdg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/b4a@1.9.1",
+      "type": "library",
+      "version": "1.9.1"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-buffer",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-buffer",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-J7JAMtFcCrE9/5BtnexA+iyxoZB23YYmY0UHxtAyYMt531pex700+phkJ0ofqczoJAzBYVo10ZivEkKgq/7dSQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-buffer@3.7.4",
+      "type": "library",
+      "version": "3.7.4"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-events",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-events",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-FA6flBh37AHHzhKco3xneGIfGYaMiPw1D5mn7SlWkqV/QLLqi46ZOSzULnaiATntxshiB1OAdte+B1bHnIw38Q=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-events@2.10.3",
+      "type": "library",
+      "version": "2.10.3"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-fs",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-fs",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-ETg4YPgkd8qKr3cgtcMMTgz0+Fk2szCuRpCnyKSfHKx8KsRwJrwMBNXkq80OU6o80O4o9iFe7+TYsAhB3UlaVw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-fs@4.10.0",
+      "type": "library",
+      "version": "4.10.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-path",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-path",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-8r+FVU/o4zcFmpCDqbqAYhHHbtXPP+cyZKo7DRGRWc7OLlNs4TMaSQEpXL/sIdzyEG0M7RHw4B7xYMGrTc+qrg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-path@3.1.3",
+      "type": "library",
+      "version": "3.1.3"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-stream",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-stream",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-4g3JkMVUSXGdmWZrEtd41zp5ovce9hxTmvq9pX8UgwOQpy1CSRM83MUtWLeB6Y2AzPQE8nR1hLLurkFBcG18HQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-stream@2.13.5",
+      "type": "library",
+      "version": "2.13.5"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/bare-url",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "bare-url",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-48b3W9LRAceBrmsMr5IbSyC1MedLDfhOUOmpnBhCBNCPskfFf+2Ruo0uGn17BxfLTjBavg4bfAOZKRXWRAF1gg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/bare-url@2.7.0",
+      "type": "library",
+      "version": "2.7.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/end-of-stream",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "end-of-stream",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/end-of-stream@1.4.5",
+      "type": "library",
+      "version": "1.4.5"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/events-universal",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "events-universal",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/events-universal@1.0.1",
+      "type": "library",
+      "version": "1.0.1"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/fast-fifo",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "fast-fifo",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/fast-fifo@1.3.2",
+      "type": "library",
+      "version": "1.3.2"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/follow-redirects",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "follow-redirects",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/follow-redirects@1.16.3",
+      "type": "library",
+      "version": "1.16.3"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/once",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "name": "once",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/once@1.4.0",
+      "type": "library",
+      "version": "1.4.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/playwright-core",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "playwright-core",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-9bW6zvX/m0lEbgTKJ6YppOKx8H3VOPBMOCFh2irXFOT4BbHgrx5hPjwJYLT40Lu+4qtD36qKc/Hn56StUW57IA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/playwright-core@1.60.0",
+      "type": "library",
+      "version": "1.60.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/pump",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pump",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/pump@3.0.4",
+      "type": "library",
+      "version": "3.0.4"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/streamx",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "streamx",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-zEzXb0s5Cds7tqMH6rhZ05lcJydCWiQPEwiNngVqzsxCc962vLY4Uw+mW7od8kDH258k2Uz/JrOkdIAAhSh9VA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/streamx@2.28.1",
+      "type": "library",
+      "version": "2.28.1"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/tar-fs",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "tar-fs",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-EoQlWbm5TU2glM7XgYARTBHKSdT7uDhvTgFxA/W5zMwUWntlCmQ8PiciH0zfwKrdw/jhWbnxf8HliJPNBtR3wg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/tar-fs@3.1.5",
+      "type": "library",
+      "version": "3.1.5"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/tar-stream",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "tar-stream",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/tar-stream@3.3.0",
+      "type": "library",
+      "version": "3.3.0"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/teex",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "teex",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/teex@1.0.1",
+      "type": "library",
+      "version": "1.0.1"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/text-decoder",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "text-decoder",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/text-decoder@1.2.7",
+      "type": "library",
+      "version": "1.2.7"
+    },
+    {
+      "bom-ref": "tests/visual-renderer/package-lock.json:node_modules/wrappy",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "name": "wrappy",
+      "properties": [
+        {
+          "name": "vell:integrity",
+          "value": "sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ=="
+        },
+        {
+          "name": "vell:scope",
+          "value": "build-or-optional"
+        }
+      ],
+      "purl": "pkg:npm/wrappy@1.0.2",
+      "type": "library",
+      "version": "1.0.2"
+    },
+    {
+      "bom-ref": "vendor:js-tiktoken",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "js-tiktoken",
+      "properties": [
+        {
+          "name": "vell:scope",
+          "value": "vendored/analyzed adaptation"
+        }
+      ],
+      "purl": "pkg:npm/js-tiktoken@1.0.21",
+      "type": "library",
+      "version": "1.0.21"
+    },
+    {
+      "bom-ref": "vendor:base64-js",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "base64-js",
+      "properties": [
+        {
+          "name": "vell:scope",
+          "value": "vendored/analyzed adaptation"
+        }
+      ],
+      "purl": "pkg:npm/base64-js@1.5.1",
+      "type": "library",
+      "version": "1.5.1"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "name": "Vell",
+      "type": "application",
+      "version": "0.0.5"
+    }
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

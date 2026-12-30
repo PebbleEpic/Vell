@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "scheduler": "^0.27.0"
+  },
+  "integrity": "sha512-KetWRytFv1epdpJc3J4G75I4WrplZE5jOL7Yq0p34+OVOKF4Se7WrdIdVC45XsSSmUTlht2FM/fM1FZb1mfQeA==",
+  "license": "MIT",
+  "location": "node_modules/ink/node_modules/react-reconciler",
+  "lockfile": "package-lock.json",
+  "name": "react-reconciler",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/react-reconciler/-/react-reconciler-0.33.0.tgz",
+  "version": "0.33.0"
+}

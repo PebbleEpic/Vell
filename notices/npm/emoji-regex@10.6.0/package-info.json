@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==",
+  "license": "MIT",
+  "location": "node_modules/widest-line/node_modules/emoji-regex",
+  "lockfile": "package-lock.json",
+  "name": "emoji-regex",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz",
+  "version": "10.6.0"
+}

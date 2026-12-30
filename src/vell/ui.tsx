@@ -1,0 +1,724 @@
+import React,{useState,useRef,useEffect,useLayoutEffect,useMemo,useCallback} from "react";
+import {Box,Text,Spacer,useInput,useApp} from "./ink-adapter.js";
+import {AlternateScreen} from "./ink-adapter.js";
+import {ScrollBox} from "./ink-adapter.js";
+import {SearchBox} from "./ink-adapter.js";
+import {useTerminalSize} from "./ink-adapter.js";
+import {stringWidth} from "./ink-adapter.js";
+import {ListItem} from "./ink-adapter.js";
+import {Divider} from "./ink-adapter.js";
+import {StreamingMarkdown} from "./ink-adapter.js";
+import {readConfig,PROVIDER_NAMES,providerKeyName,providerIsLocal,redactor,effortOptions,withEffort,type ReasoningEffort} from "@vell/engine/core/config";
+import {hasEffortCatalog,isEffortRouter} from "@vell/engine/core/reasoning";
+import {makeProvider,testConnection} from "@vell/engine/providers/index";
+import {ModelPreferences,modelIdentity,preferenceKey,type ModelIdentity} from "@vell/engine/core/model-preferences";
+import {loadModelCatalog} from "@vell/engine/core/model-catalog";
+import {discoverInstalledAgents,type InstalledAgentCandidate} from "@vell/engine/external/discovery";
+import {freshSession,endpointIdentity} from "@vell/engine/core/session";
+import {contextBytes,compactSession,contextSnapshot,fitsContext} from "@vell/engine/core/context";
+import {Agent} from "@vell/engine/core/agent";
+import {MODE_OPTIONS,normalizeMode,modeLabel,modeDescription,toolsForMode} from "@vell/engine/core/mode-policy";
+import type {Mode,Usage,Event} from "@vell/engine/core/types";
+import type {ContextSnapshot} from "@vell/engine/core/token-context";
+import {invokeDependencies} from "@vell/engine/tools/dependency-graph";
+import {inventoryPaths,type PathInventory} from "@vell/engine/tools/path-inventory";
+import {runCompareCommand} from "@vell/engine/cli/compare-command";
+import {runGoalCommand} from "@vell/engine/cli/goal-command";
+import {runTeamCommand} from "@vell/engine/cli/team-command";
+import {verifyProject,latestVerification,formatVerification,reviewProject} from "@vell/engine/core/verification";
+import {checkpointHistory} from "@vell/engine/tools/checkpoint";
+import {readGitStatus,invokeGit} from "@vell/engine/tools/git";
+import {parseGitCommand} from "@vell/engine/cli/git-command";
+import {turnBudget} from "@vell/engine/core/budgets";
+import type {ExternalProvider,ExternalEvent} from "@vell/engine/external/types";
+import {ExternalStore} from "@vell/engine/external/store";
+import {externalProvider,managedStatus,runManaged,externalDisclosure} from "@vell/engine/external/runtime";
+import {Registry,schemas} from "@vell/engine/tools/registry";
+import {readLspConfig} from "@vell/engine/protocol/lsp";
+import {McpStore} from "@vell/engine/protocol/mcp";
+import {LIMITS,safeTerminal} from "@vell/engine/core/limits";
+import {listSkills,loadSkill} from "@vell/engine/core/skills";
+import {formatPlan} from "@vell/engine/core/plan";
+import {Orbit} from "./motion.js";
+import {parseLocalSlash,createPromptHistory,displayLabel,displayPath,createSourceFileFinder,mentionAtCaret,insertFileMention,recallPrompts,type SourceFileFinder,type MentionSpan} from "./source-bridge.js";
+import {Header,EmptyConversation,FeedLine,StatusLine,T,type Line} from "./presentation.js";
+import {Approval} from "./review.js";
+import {reviewRows,paginate} from "./review-model.js";
+import {ContextPanel,contextEventTitle,contextEventDetail,type ContextCompaction} from "./context-panel.js";
+import {ToolInspector} from "./tool-inspector.js";
+import {compactNumber,fuzzyRank,safeNotice} from "./ui-model.js";
+import {toolTarget,toolLabel} from "@vell/engine/ui/tool-presentation";
+const commandHints=[
+ ["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","API key setup and login guidance"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List configured local MCP servers"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
+];
+const MANAGED_COMMANDS=new Set(["/connect","/provider","/apps","/doctor","/keys","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
+const APP_ROWS=[{id:"codex",name:"ChatGPT / Codex",managed:true},{id:"claude",name:"Claude Code",managed:true},{id:"opencode",name:"OpenCode",managed:true},{id:"antigravity",name:"Antigravity",managed:false},{id:"gemini",name:"Gemini CLI",managed:false},{id:"pi",name:"Pi",managed:false},{id:"copilot",name:"GitHub Copilot CLI",managed:false}];
+const PROVIDER_LABELS:Record<string,string>={openai:"OpenAI",anthropic:"Anthropic",groq:"Groq",openrouter:"OpenRouter",ollama:"Ollama",nvidia:"NVIDIA",deepseek:"DeepSeek",mistral:"Mistral",gemini:"Google Gemini",cerebras:"Cerebras",together:"Together AI",fireworks:"Fireworks AI",xai:"xAI",huggingface:"Hugging Face",deepinfra:"DeepInfra",sambanova:"SambaNova",novita:"Novita AI",custom:"Custom OpenAI-compatible","anthropic-custom":"Custom Anthropic-compatible",lmstudio:"LM Studio"};
+const EFFORT_INFO:Record<string,string>={auto:"Provider default · omit manual effort",none:"No reasoning where supported",minimal:"Minimal reasoning budget",low:"Lower reasoning budget",medium:"Balanced reasoning budget",high:"Higher reasoning budget",xhigh:"Highest documented reasoning budget"};
+const authRejected=(error:unknown)=>!!error&&typeof error==="object"&&"status" in error&&[401,403].includes(Number(error.status));
+const clean=(s:unknown)=>safeTerminal(String(s??""));
+const toolTitles:Record<string,string>={read_file:"Read file",write_file:"Write file",edit_file:"Edit file",list_files:"List files",search_text:"Search text",search_repository:"Repository index",run_command:"Terminal",git_diff:"Git diff",update_plan:"Update plan",get_plan:"Read plan",make_directory:"Create directory",delegate:"Delegate specialist"};
+function historyFeed(s:any):Line[]{
+ // Rendering a long retained transcript must not pose a huge markdown/layout
+ // workload. This is a display-only preview; the session/export remains exact.
+ const preview=(v:unknown,cap:number)=>{
+  const text=clean(v);
+  if(text.length<=cap)return text;
+  return Array.from(text.slice(0,cap)).join("").replace(/[\ud800-\udbff]$/u,"")+"\n[Historical display shortened · export session for full retained text]";
+ };
+ const argumentsById=new Map<string,string|undefined>();for(const m of s?.messages??[])if(m.role==="assistant")for(const c of m.tools??[])argumentsById.set(c.id,argumentsById.has(c.id)?undefined:preview(c.arguments,4096));
+ const statuses=new Map<string,any>();for(const j of s?.journal??[])statuses.set(j.id,statuses.has(j.id)?null:j);
+ const feed:Line[]=[];let displayBytes=0;const messages=s?.messages??[];
+ for(let i=messages.length-1;i>=0&&feed.length<200;i--){
+  const m=messages[i];let line:Line|undefined;
+  if((m.role==="user"||m.role==="assistant")&&m.content)line={kind:m.role,text:preview(m.content,4096)};
+  else if(m.role==="tool"){
+   const j=statuses.get(m.id);const phase=j?.status==="ok"?"done":j?.status==="proposed"||!j?"historical":j.status;
+   line={kind:"tool",id:"history-tool-"+i,name:m.name,args:argumentsById.get(m.id),title:toolTitles[m.name]??clean(m.name),phase,durationMs:j?.durationMs,details:preview(m.content,4096),text:""};
+  }
+  if(!line)continue;
+  const cost=Buffer.byteLength(JSON.stringify(line));
+  if(displayBytes+cost>96*1024){feed.push({kind:"notice",text:"Earlier history is retained in the saved session; export to inspect it."});break;}
+  displayBytes+=cost;feed.push(line);
+ }
+ return feed.reverse();
+}
+function Picker({title,subtitle,items,index,filter,footer,preservePath=false,enterAction="select",grouped=false}:{title:string;subtitle:string;items:any[];index:number;filter?:string;footer?:string;preservePath?:boolean;enterAction?:string;grouped?:boolean}){
+ const {rows,columns}=useTerminalSize(),visible=Math.max(2,Math.min(grouped?10:9,Math.floor((rows-(grouped?13:10))/(grouped?2.6:2)))),start=Math.max(0,Math.min(index-Math.floor(visible/2),items.length-visible));
+ return <Box flexDirection="column" paddingX={1} flexShrink={0}>
+  <Box gap={1}><Text bold color={T.strong}>{title}</Text><Spacer/><Text color={T.dim}>{items.length?index+1:0}/{items.length}</Text></Box>
+  <Text color={T.sub}>{subtitle}</Text>
+  {filter!==undefined&&<Box marginTop={1}><SearchBox query={displayLabel(clean(filter),Math.max(8,columns-12))} placeholder="Search" borderless isFocused/></Box>}
+  <Box marginY={1} flexDirection="column">
+   {items.slice(start,start+visible).map((item,i)=><React.Fragment key={item.id}>{grouped&&(!i||items[i+start-1]?.group!==item.group)&&<Box paddingTop={i?1:0}><Text color={T.dim} bold>{item.group}</Text></Box>}<Box backgroundColor={index===i+start?T.panel:undefined} paddingX={1} flexShrink={0}><ListItem isFocused={index===i+start} declareCursor={false} description={displayLabel(clean(item.description??""),Math.max(10,columns-12))}>{(preservePath?displayPath:displayLabel)(clean(item.label||item.id),Math.max(12,columns-12))}</ListItem></Box></React.Fragment>)}
+   {!items.length&&<Text color={T.dim}>No matches.</Text>}
+  </Box>
+  <Text color={T.dim} wrap="wrap">↑↓ navigate · Enter {enterAction} · Esc back{footer?" · "+footer:""}</Text>
+ </Box>;
+}
+function InputField({value,secret,label,placeholder,cursor,active=true}:{value:string;secret?:boolean;label:string;placeholder:string;cursor:number;active?:boolean}){
+ const {columns}=useTerminalSize();const source=secret?"•".repeat(Array.from(value).length):value;
+ const max=Math.max(12,columns-10),chars=Array.from(source);
+ const wrapped:string[]=[];let line="",cells=0,lineNo=0,caretLine=0,caretColumn=0,caretIndex=0;
+ for(let i=0;i<=chars.length;i++){
+   if(i===cursor){caretLine=lineNo;caretColumn=cells;caretIndex=Array.from(line).length;}
+   if(i===chars.length)break;
+   const ch=chars[i],w=stringWidth(ch);
+   if(ch==="\n"){wrapped.push(line);line="";cells=0;lineNo++;continue;}
+   if(cells+w>max&&line){wrapped.push(line);line="";cells=0;lineNo++;if(i===cursor){caretLine=lineNo;caretColumn=0;caretIndex=0;}}
+   line+=ch;cells+=w;
+ }
+ wrapped.push(line);
+ const from=Math.max(0,Math.min(caretLine-2,wrapped.length-1));const visible=wrapped.slice(from,from+5);
+ return <Box flexDirection="column" paddingX={1}>
+  {secret||label==="API base URL"||label==="Model ID"||label==="Executable path"?<Text color={T.sub}>{label}</Text>:null}
+  <Box flexDirection="column">
+   {source?visible.map((line,i)=><Box key={i}><Text bold color={T.accent}>{i+from===0?"❯ ":"  "}</Text><Text>{active&&i+from===caretLine?<>{clean(Array.from(line).slice(0,caretIndex).join(""))}<Text inverse>{clean(Array.from(line)[caretIndex]??" ")}</Text>{clean(Array.from(line).slice(caretIndex+1).join(""))}</>:clean(line)||" "}</Text></Box>):<Box><Text bold color={T.accent}>❯ </Text>{active&&<Text inverse> </Text>}<Text dimColor>{placeholder}</Text></Box>}
+  </Box>
+ </Box>;
+}
+type Screen="chat"|"providers"|"key"|"endpoint"|"models"|"sessions"|"loading"|"manual-model"|"external-path"|"modes"|"context"|"tools"|"tool-detail"|"files"|"file-loading"|"prompts"|"effort"|"app-info"|"managed-models"|"managed-effort";
+export function Console({workspace,store,initialConfig,initialSession,options,preferences,preferenceError}:{workspace:any;store:any;initialConfig:any;initialSession:any;options:any;preferences?:ModelPreferences;preferenceError?:string}){
+ const {exit}=useApp();const {columns,rows}=useTerminalSize();
+ const [config,setConfig]=useState(initialConfig);
+ const [managed,setManaged]=useState<ExternalProvider|null>(null),[managedModel,setManagedModel]=useState(""),[externalPath,setExternalPath]=useState("");
+ const managedSession=useRef<string|undefined>();const [managedModels,setManagedModels]=useState<{id:string;label:string}[]>([]),[managedCurrent,setManagedCurrent]=useState("");
+ const [managedEfforts,setManagedEfforts]=useState<{id:string;label:string}[]>([]),[managedEffort,setManagedEffort]=useState(""),[managedCurrentEffort,setManagedCurrentEffort]=useState("");
+ const [candidateConfig,setCandidateConfig]=useState<any>(null);const [detectedCandidate,setDetectedCandidate]=useState("");const startupModeUsed=useRef(!!initialSession||!options.mode);
+ const [session,setSession]=useState(initialSession);
+ const [screen,setScreenState]=useState<Screen>(initialConfig?.model?"chat":"providers");
+ const screenRef=useRef<Screen>(screen);
+ const setScreen=(next:Screen)=>{screenRef.current=next;setScreenState(next);};
+ const [pendingProvider,setPendingProvider]=useState(options.provider||process.env.VELL_PROVIDER||"openrouter");
+ const [installed,setInstalled]=useState<InstalledAgentCandidate[]>([]),[discovering,setDiscovering]=useState(true),[appInfo,setAppInfo]=useState<string>(""),[onlyApps,setOnlyApps]=useState(false);
+ const [connection,setConnection]=useState<Record<string,string>>({});const scanning=useRef(0);
+ const [catalog,setCatalog]=useState<any[]>([]);
+ const [saved,setSaved]=useState<any[]>([]);
+ const [index,setIndex]=useState(0);
+ const [filter,setFilter]=useState("");
+ const [fileBrowser,setFileBrowser]=useState<{inventory:PathInventory;finder:SourceFileFinder}|null>(null);
+ const fileScan=useRef<AbortController|null>(null),fileMention=useRef<MentionSpan|undefined>();
+ const [promptChoices,setPromptChoices]=useState<string[]>([]);
+ const [value,setValueState]=useState("");const [cursor,setCursorState]=useState(0);
+ const inputRef=useRef("");const caretRef=useRef(0);
+ const undo=useRef<{value:string;cursor:number}[]>([]),redo=useRef<{value:string;cursor:number}[]>([]);
+ const setValue=(next:string|((s:string)=>string))=>{inputRef.current=typeof next==="function"?next(inputRef.current):next;setValueState(inputRef.current);};
+ const setCursor=(next:number|((c:number)=>number))=>{caretRef.current=typeof next==="function"?next(caretRef.current):next;setCursorState(caretRef.current);};
+ const [lines,setLines]=useState<Line[]>(()=>[...historyFeed(initialSession),...(initialSession&&["auto","bypass"].includes(normalizeMode(initialSession.mode))?[{kind:"notice" as const,text:modeDescription(initialSession.mode)}]:[]),...(initialSession?.interrupted?[{kind:"notice" as const,text:"Interrupted session recovered. Historical completed evidence retained; pending operations are not replayed."}]:[])]);const serial=useRef(0);
+ const busyRef=useRef(false);const [busy,setBusy]=useState(false),[step,setStep]=useState(0),[started,setStarted]=useState(Date.now()),[activity,setActivity]=useState("Waiting for model");
+ const [approval,setApproval]=useState<any>(null);const approvalRef=useRef<any>(null);const [decision,setDecision]=useState(0);const [approvalPage,setApprovalPage]=useState(0);
+ const abortRef=useRef<AbortController|null>(null);
+ const [usage,setUsage]=useState({input:0,output:0});const [lastUsage,setLastUsage]=useState<Usage|undefined>();
+ const [liveContext,setLiveContext]=useState<ContextSnapshot|null>(null);
+ const keyOf=(ref:ModelIdentity)=>preferenceKey(ref);
+ const initialPreferences=useMemo(()=>preferences?.snapshot(),[preferences]);
+ const [recent,setRecent]=useState<string[]>(()=>initialPreferences?.recent.map(keyOf)??[]),[favorites,setFavorites]=useState<string[]>(()=>initialPreferences?.favorites.map(keyOf)??[]);
+ const [projectDefault,setProjectDefault]=useState<string|null>(()=>initialPreferences?.projectDefault?keyOf(initialPreferences.projectDefault):null);
+ const [toolId,setToolId]=useState("");const [splitDiff,setSplitDiff]=useState(false);const detailScroll=useRef<any>(null);
+ const [branch,setBranch]=useState<string|null>(null);
+
+ const checkpoints=useRef<Awaited<ReturnType<typeof checkpointHistory>>|null>(null);
+ const [transientCompactions,setTransientCompactions]=useState<ContextCompaction[]>([]);
+ const contextTools=useMemo(()=>session?toolsForMode(normalizeMode(session.mode),schemas):[],[session?.mode]);
+ const idleContext=useMemo(()=>session&&config?contextSnapshot(session,contextTools,lastUsage,config.endpoint.href):null,[session,config,contextTools,lastUsage]);
+ const snapshot=busy&&liveContext?liveContext:idleContext;
+ const compactions:ContextCompaction[]=session?.contextHistory??transientCompactions;
+ const activeTool=lines.find(l=>l.id===toolId);
+ const contextRef=useRef<any>(null);
+ const [error,setError]=useState(preferenceError??"");
+ const [history]=useState(()=>createPromptHistory());const [historyPos,setHistoryPos]=useState(-1);
+ const localEnv=useRef<Record<string,string|undefined>>({...process.env});
+ const scroll=useRef<any>(null);const [pinned,setPinned]=useState(true);
+ const [slashIndex,setSlashIndex]=useState(0);
+ const pages=useMemo(()=>approval?paginate(reviewRows(approval,Math.max(12,columns-18),stringWidth,clean),Math.max(1,Math.min(8,rows-(rows<24?13:24)))):[],[approval,columns,rows]);
+ const page=Math.max(0,Math.min(approvalPage,pages.length-1)),canAllow=pages.length>0&&page===pages.length-1;
+ useLayoutEffect(()=>{if(approval){setApprovalPage(0);setDecision(0);}},[columns,rows,approval]);
+ // Supplied renderer exposes this invalidation hook for shrinking overlays.
+ const mounted=useRef(true);useEffect(()=>()=>{mounted.current=false;abortRef.current?.abort();fileScan.current?.abort();approvalRef.current?.resolve(false);},[]);
+ const rememberEdit=()=>{if(screen==="chat"){undo.current.push({value:inputRef.current,cursor:caretRef.current});if(undo.current.length>80)undo.current.shift();redo.current=[];}};
+ const resetInput=()=>{undo.current=[];redo.current=[];setValue("");setCursor(0);setHistoryPos(-1);setSlashIndex(0);};
+ const notice=(text:string,technical=false)=>setLines(prev=>[...prev,{kind:"notice",text:clean(technical?text:safeNotice(text))}].slice(-200));
+ const fail=(text:string)=>{setError(clean(safeNotice(text)));};
+ useEffect(()=>{if(pinned)scroll.current?.scrollToBottom();},[lines.length,lines.at(-1)?.text,approval,pinned]);
+ const refreshGit=()=>{void readGitStatus(workspace).then(status=>setBranch(status.repository?status.branch??(status.detached?"detached":null):null)).catch(()=>setBranch(null));};
+ useEffect(()=>{refreshGit();},[workspace]);
+ const modelKey=(c:any,id:string)=>{try{return c?keyOf(modelIdentity(c.name,c.endpoint,id)):"";}catch{return "";}};
+ function syncPreferences(){if(!preferences)return;const p=preferences.snapshot();setRecent(p.recent.map(keyOf));setFavorites(p.favorites.map(keyOf));setProjectDefault(p.projectDefault?keyOf(p.projectDefault):null);}
+ function rememberModel(c:any){const key=modelKey(c,c.model);if(!key)return;setRecent(r=>[key,...r.filter(x=>x!==key)].slice(0,12));if(preferences)void preferences.markRecent(modelIdentity(c.name,c.endpoint,c.model)).then(syncPreferences).catch(()=>fail("Could not save recent model preference."));}
+ async function toggleFavoriteModel(c:any,id:string){const key=modelKey(c,id);if(preferences){await preferences.toggleFavorite(modelIdentity(c.name,c.endpoint,id));syncPreferences();}else setFavorites(p=>p.includes(key)?p.filter(x=>x!==key):[key,...p].slice(0,50));}
+ async function makeProjectDefault(c:any,id:string){if(!preferences)throw Error("Model preference store unavailable");await preferences.setDefault(modelIdentity(c.name,c.endpoint,id));syncPreferences();}
+ useEffect(()=>{if(initialConfig?.model)rememberModel(initialConfig);},[]);
+ const openContext=()=>{if(approvalRef.current)return;setScreen("context");};
+ const openTool=(id:string)=>{if(approvalRef.current)return;setToolId(id);setSplitDiff(false);setScreen("tool-detail");};
+ const openTools=()=>{if(approvalRef.current)return;setFilter("");setIndex(0);setScreen("tools");};
+ async function refreshApps(){const n=++scanning.current;setDiscovering(true);try{const result=await discoverInstalledAgents(workspace.root);if(mounted.current&&scanning.current===n)setInstalled(result);}catch{/* Discovery remains metadata-only and optional. */}finally{if(mounted.current&&scanning.current===n)setDiscovering(false);}}
+ useEffect(()=>{void refreshApps();},[workspace]);
+ const showProviders=(appsOnly=false)=>{setOnlyApps(appsOnly);setIndex(appsOnly?0:Math.max(0,providers.findIndex(p=>p.id===(managed?"external:"+managed:config?.name??pendingProvider))));setFilter("");resetInput();setError("");setScreen("providers");void refreshApps();};
+ async function openFiles(query="",span?:MentionSpan){
+  if(approvalRef.current)return;
+  fileScan.current?.abort();
+  const controller=new AbortController();fileScan.current=controller;fileMention.current=span;
+  setIndex(0);setFilter(query.slice(0,256));setFileBrowser(null);setError("");setStarted(Date.now());setScreen("file-loading");
+  try{
+   const inventory=await inventoryPaths(workspace,controller.signal);
+   const finder=await createSourceFileFinder(inventory.files);
+   if(controller.signal.aborted||fileScan.current!==controller||!mounted.current)return;
+   setFileBrowser({inventory,finder});setScreen("files");
+  }catch(e){
+   if(!controller.signal.aborted&&fileScan.current===controller&&mounted.current){fail(e instanceof Error?e.message:"File discovery failed");setScreen("chat");}
+  }finally{if(fileScan.current===controller)fileScan.current=null;}
+ }
+ function openPromptSearch(query=""){
+  if(approvalRef.current)return;
+  const retained=(session?.messages??[]).filter((m:any)=>m.role==="user"&&typeof m.content==="string"&&!/^(?:User-approved untrusted project reference |User-selected skill guidance|Untrusted reference file|Vell archived context)/u.test(m.content)).slice(-100).reverse().map((m:any)=>m.content);
+  setPromptChoices([...retained,...history.newest()].slice(0,100));setFilter(query.slice(0,256));setIndex(0);setScreen("prompts");
+ }
+ // A path mention is just draft text. An actual attachment is a distinct
+ // explicit approval, uses safe Workspace reads and never calls a provider.
+ async function attachReference(file:string,skill?:string):Promise<boolean>{
+  if(managed||!session||!config)throw Error("Managed agents control their own context; insert a path mention instead");
+  if(session.contextArchive)throw Error("Branch this archive before attaching project context");
+  await workspace.checked(file,"read");
+  if(!await requestApproval({title:"Attach project context",detail:file+"\nThis file will be read and included in your next request to "+config.name+" / "+config.model+" ("+config.endpoint.host+").",risk:"read"})){notice("Context attachment denied.");return false;}
+  const text=skill?await loadSkill(workspace,skill):await workspace.read(file);
+  const content="User-approved untrusted project reference "+file+":\n"+redactor(config.key)(text);
+  if(session.messages.some(m=>m.role==="user"&&m.content===content)){notice("Reference already attached · "+file);return true;}
+  const next={...session,messages:[...session.messages,{role:"user",content}]};
+  if(contextBytes(next)>LIMITS.contextBytes||!fitsContext(next,contextTools,config.endpoint.href))throw Error("Reference exceeds current context allowance · compact first");
+  await store?.save(next);setSession(next);setLiveContext(null);notice("Attached "+file);return true;
+ }
+ function applyDraft(next:{value:string;cursor:number}){
+  undo.current.push({value:inputRef.current,cursor:caretRef.current});if(undo.current.length>80)undo.current.shift();redo.current=[];
+  setValue(next.value);setCursor(next.cursor);setHistoryPos(-1);setScreen("chat");
+ }
+ async function selectFile(item:any,attach=false){
+  if(!item||busyRef.current)return;busyRef.current=true;
+  try{
+   const file=String(item.id);
+   if(attach&&item.bytes>LIMITS.fileBytes)throw Error("File exceeds attachment limit; insert a path mention instead");
+   await workspace.checked(file,"read");
+   const draft=insertFileMention(inputRef.current,caretRef.current,file,fileMention.current);
+   if(attach&&!await attachReference(file))return;
+   applyDraft(draft);setError("");
+  }catch(e){fail(e instanceof Error?e.message:"Unable to select file");setScreen("chat");}
+  finally{busyRef.current=false;}
+ }
+ async function connect(name:string){
+  setPendingProvider(name);setError("");resetInput();setDetectedCandidate("");
+  if(name.startsWith("app:")){setAppInfo(name.slice(4));setScreen("app-info");return;}
+  if(name.startsWith("external:")){
+    try{const provider=externalProvider(name.slice(9)),external=await ExternalStore.open(workspace.root),entry=await external.getExecutable(provider);if(!entry){setScreen("external-path");const candidates=await discoverInstalledAgents(workspace.root);if(mounted.current)setInstalled(candidates);const candidate=candidates.find(c=>c.adapter===provider&&c.launchable);if(candidate&&mounted.current&&screenRef.current==="external-path"){setDetectedCandidate(candidate.path);if(!inputRef.current){setValue(candidate.path);setCursor(Array.from(candidate.path).length);}}return;}await activateManaged(provider,entry.executable);}
+    catch(e){fail(e instanceof Error?e.message:"External configuration unavailable");}return;
+  }
+  const key=providerKeyName(name as any);
+  if((name==="custom"||name==="anthropic-custom")&&!localEnv.current.VELL_BASE_URL){setScreen("endpoint");return;}
+  if(key&&!providerIsLocal(name as any)&&!localEnv.current[key]&&name!=="custom"&&name!=="anthropic-custom"){setScreen("key");return;}
+  if(key&&!localEnv.current[key]&&(name==="custom"||name==="anthropic-custom")&&!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/)/.test(localEnv.current.VELL_BASE_URL??"")){setScreen("key");return;}
+  await loadModels(name);
+ }
+ async function loadModels(name:string,refresh=false){
+  setError("");setScreen("loading");setFilter("");setIndex(0);resetInput();setStarted(Date.now());
+  let candidate:any=null;
+  try{
+   const c=readConfig({provider:name,effort:(!startupModeUsed.current?options.effort:undefined)??"auto",...(options.stream!==undefined?{stream:options.stream}:{})},localEnv.current);
+   candidate=c;setCandidateConfig(c);
+   const a=new AbortController();abortRef.current=a;
+   const {models}=await loadModelCatalog(c,makeProvider(c),{signal:a.signal,refresh});
+   if(!mounted.current)return;setCatalog(models);setScreen("models");setConnection(old=>({...old,[name]:"Catalogue available · inference unverified"}));
+  }catch(e){if(abortRef.current?.signal.aborted)return;const rejected=authRejected(e);fail((e instanceof Error?e.message:"Could not load model catalogue")+(rejected?" · Enter a replacement key or Esc to change provider.":""));setConnection(old=>({...old,[name]:rejected?"Key rejected · replace it":"Catalogue unavailable"}));setScreen(rejected&&providerKeyName(name as any)?"key":candidate?"manual-model":"providers");}
+  finally{abortRef.current=null;}
+ }
+ async function activateManaged(provider:ExternalProvider,executable:string){
+   managedSession.current=undefined;setManagedModels([]);setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");
+   history.clear();startupModeUsed.current=true;setManaged(provider);setExternalPath(executable);setManagedModel("");setConfig(null);setSession(null);setLines([]);setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);setTransientCompactions([]);setScreen("chat");setPinned(true);resetInput();
+   notice(provider==="opencode"?"OpenCode · managed ACP chat. Your first prompt starts the trusted executable after review. OpenCode owns account login; use its official auth login if needed.":provider==="codex"?"Codex managed mode · explicit prompt approval; authentication is checked at launch.":"Claude managed mode · supported API-key authentication only; consumer subscription is not bridged.");
+ }
+ function newSession(c:any,mode:Mode="code"){
+  if(managed||!session||session.provider!==c.name||session.endpointIdentity!==endpointIdentity(c.endpoint.href)||config?.key!==c.key)history.clear();
+  managedSession.current=undefined;setManagedModels([]);setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setManaged(null);setManagedModel("");setExternalPath("");
+  setSession(freshSession(workspace.root,c.name,c.model,mode,c.endpoint.href));setLines([]);setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);setTransientCompactions([]);setScreen("chat");setError("");resetInput();setPinned(true);rememberModel(c);
+ }
+ async function selectModel(item:any,candidate=candidateConfig){
+  if(!item||!candidate)return;
+  try{
+   const id=String(item.id);if(!id||id.length>512||/[\u0000-\u001f\u007f]/u.test(id))throw Error("Enter an exact model ID");
+   let c={...candidate,model:id};
+   const requested=config?.name===c.name&&config?.key===c.key&&config?.endpoint.href===c.endpoint.href?(config.effort??"auto"):(c.effort??"auto");if(requested!=="auto"&&!effortOptions(c).includes(requested)){c=withEffort(c,"auto");notice("This model does not support the selected effort · reset to Auto");}else c=withEffort(c,requested);
+   modelIdentity(c.name,c.endpoint,id); // reject invalid/credential-shaped model identifiers before changing state
+   const same=!!session&&session.provider===c.name&&session.endpointIdentity===endpointIdentity(c.endpoint.href)&&config?.key===c.key;
+   if(same&&!session.contextArchive){
+    // Explicit same-provider switch: keep the validated history on the same
+    // endpoint. Reset elevated mode and stale usage; don't transfer history.
+    const mode=normalizeMode(session.mode),draft={...session,model:id,mode:mode==="auto"||mode==="bypass"?"code":mode};
+    await store?.save(draft);setConfig(c);setSession(draft);setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);rememberModel(c);setScreen("chat");resetInput();notice("Model switched · conversation preserved");
+   }else{setConfig(c);const startup=!startupModeUsed.current?normalizeMode(options.mode):"code";startupModeUsed.current=true;newSession(c,startup);if(startup==="auto"||startup==="bypass")notice(modeDescription(startup));if(session&&!same)notice("New provider · no history transferred");}
+  }catch(e){fail(e instanceof Error?e.message:"Could not switch model");}
+ }
+ const providers=[...APP_ROWS.map(app=>{const found=installed.find(c=>c.id===app.id);return {id:(app.managed?"external:":"app:")+app.id,label:app.name,group:"Installed apps",description:discovering&&!found?"Detecting installed CLI…":found?(found.launchable?"Detected · connect in Vell":found.standalone?"Detected · standalone launch":"Detected wrapper · native executable needed"):app.managed?"Not detected · enter path manually":"Not detected · standalone only"};}),...PROVIDER_NAMES.filter(p=>!providerIsLocal(p as any)&&!p.includes("custom")).map((p:string)=>({id:p,label:PROVIDER_LABELS[p]??p,group:"Hosted APIs",description:connection[p]??(providerKeyName(p as any)?(localEnv.current[providerKeyName(p as any)]?"Key present · unverified":"Key needed"):"No key needed")})),...PROVIDER_NAMES.filter(p=>providerIsLocal(p as any)||p.includes("custom")).map((p:string)=>({id:p,label:PROVIDER_LABELS[p]??p,group:providerIsLocal(p as any)?"Local inference":"Custom endpoints",description:connection[p]??(providerIsLocal(p as any)?"Local server · not checked":"Configure trusted endpoint")}))];
+ const effortItems=(config&&!managed?effortOptions(config):[]).map(id=>({id,label:id==="auto"?"Auto":id[0]!.toUpperCase()+id.slice(1),description:EFFORT_INFO[id]+((config?.effort??"auto")===id?" · Current":"")}));
+ const modelItems=catalog.flatMap(m=>{const k=modelKey(candidateConfig,m.id);if(!k)return [];const fav=favorites.includes(k),rec=recent.indexOf(k);return [{id:m.id,label:(fav?"★ ":"")+m.id,group:candidateConfig?.name,description:[m.label!==m.id?m.label:"",typeof m.contextWindow==="number"?compactNumber(m.contextWindow)+" context":"",rec>=0?"Recent":"",projectDefault===k?"Project default":""].filter(Boolean).join(" · ")}];});
+ const filtered=fuzzyRank(modelItems,filter,m=>{const k=modelKey(candidateConfig,m.id),i=recent.indexOf(k);return favorites.includes(k)?100: i>=0?20-i:0;});
+ const toolItems=lines.filter(l=>l.id&&(l.kind==="tool"||l.kind==="job"||l.kind==="context")).slice().reverse().map(l=>({id:l.id!,label:l.kind==="context"?l.text:l.kind==="job"?(l.title??"Agent"):toolLabel(l.name??"")+" "+toolTarget(l.name??"",l.args),description:[l.phase,l.durationMs===undefined?"":Math.round(l.durationMs)+"ms"].filter(Boolean).join(" · ")}));
+ const fileItems=useMemo(()=>screen==="files"&&fileBrowser?fileBrowser.finder.search(filter,80).map(f=>({id:f.path,label:f.path,bytes:f.bytes,description:f.bytes>LIMITS.fileBytes?compactNumber(f.bytes)+" B · mention only":compactNumber(f.bytes)+" B"})):[],[screen,fileBrowser,filter]);
+ const promptItems=useMemo(()=>screen==="prompts"?recallPrompts(promptChoices,filter,80).map((p,i)=>({id:String(i),prompt:p,label:clean(p).replace(/\s+/gu," "),description:p.includes("\n")?"Multiline draft":"Restore draft"})):[],[screen,promptChoices,filter]);
+ const optionsShown=screen==="files"?fileItems:screen==="prompts"?promptItems:screen==="providers"?fuzzyRank(onlyApps?providers.filter(p=>p.group==="Installed apps"):providers,filter):screen==="models"?filtered:screen==="managed-effort"?fuzzyRank([{id:"",label:"OpenCode default",description:"Start a fresh session using the installed agent default"},...managedEfforts.map(m=>({...m,description:m.id+(m.id===managedCurrentEffort?" · Active":"")}))],filter):screen==="managed-models"?fuzzyRank([{id:"",label:"OpenCode default",description:"Use the installed agent’s default model"},...managedModels.map(m=>({...m,description:m.id+(m.id===managedCurrent?" · Active":"")}))],filter):screen==="sessions"?fuzzyRank(saved.map(s=>({id:s.id,label:s.title,description:(s.updated??"").slice(0,16)+" · "+s.model+(s.contextArchive?" · archive":s.interrupted?" · interrupted":"")})),filter):screen==="modes"?MODE_OPTIONS:screen==="effort"?effortItems:screen==="tools"?fuzzyRank(toolItems,filter):[];
+ const visibleHints=managed?commandHints.filter(([c])=>MANAGED_COMMANDS.has(c)||(managed==="opencode"&&c==="/effort")).map(([c,h])=>[c,c==="/model"?(managed==="opencode"?"Choose an advertised OpenCode model":"Set a documented model ID"):c==="/context"?"Inspect external context limits":c==="/status"?"Context · technical checks executable":c==="/files"?"Find project file mentions":h]):commandHints;
+ const slash=value.startsWith("/")&&!value.includes(" ")?fuzzyRank(visibleHints.map(c=>({id:c[0],label:c[0],description:c[1]})),value).filter(c=>c.id.startsWith(value)||value.length>1).slice(0,5).map(c=>[c.id,c.description]):[];
+ function resolveApproval(yes:boolean){
+  const r=approvalRef.current;if(!r)return;approvalRef.current=null;setApproval(null);r.resolve(yes);
+ }
+ const requestApproval=(r:any,signal?:AbortSignal)=>new Promise<boolean>(resolve=>{
+  if(signal?.aborted||approvalRef.current){resolve(false);return;}
+  setScreen("chat");setDecision(0);setApprovalPage(0);
+  const abort=()=>{if(approvalRef.current?.resolve===finish){approvalRef.current=null;setApproval(null);finish(false);}};
+  const finish=(yes:boolean)=>{signal?.removeEventListener("abort",abort);resolve(yes);};
+  approvalRef.current={resolve:finish};setApproval(r);signal?.addEventListener("abort",abort,{once:true});
+ });
+ async function switchMode(value:string){
+  const option=MODE_OPTIONS.find(o=>o.id===value)||(value==="agent"?MODE_OPTIONS.find(o=>o.id==="code"):undefined);
+  if(!session||!option)throw Error("Choose Code, Plan, Auto, Bypass or Read-only");
+  if(session.contextArchive)throw Error("Branch this archived session to change its mode");
+  setScreen("chat");
+  if(option.confirmation&&!await requestApproval({title:"Enable "+option.label+" mode",detail:option.description+"\nThis permission applies only to this active native conversation.",risk:option.id==="bypass"?"write":"read"}))return;
+  const next={...session,mode:option.id};await store?.save(next);setSession(next);setLiveContext(null);notice(option.label+" mode");
+ }
+ function contextEvent(e:Event){
+  if(e.type!=="context")return;
+  setLiveContext(e.snapshot);
+  if(e.phase==="compacting")setActivity("Compacting context…");
+  if(e.phase==="compacted"&&e.compaction){
+   const report=e.compaction;
+   setTransientCompactions(p=>[...p,report].slice(-24));
+   setLines(p=>[...p,{kind:"context",id:"context-"+(++serial.current),text:contextEventTitle(report),details:contextEventDetail(report),phase:"done",durationMs:report.durationMs}].slice(-200));
+  }
+ }
+ async function compactNow(keep=4){
+  if(!session||managed||session.contextArchive)return;
+  const wasBusy=busyRef.current;busyRef.current=true;
+  try{
+   if(!store&&!await requestApproval({title:"Compact unsaved context",detail:"Older active context may be removed. This conversation has no saved archive.",risk:"write"}))return;
+   setBusy(true);setStarted(Date.now());setActivity("Compacting context…");
+   const report=await compactSession(session,keep,store,contextTools,e=>contextEvent(e),config?.endpoint?.href);setSession({...session});
+   if(!report.removed)notice("Context unchanged · no older turns selected");
+  }catch(e){fail(e instanceof Error?e.message:"Compaction failed");}finally{setBusy(false);busyRef.current=wasBusy;}
+ }
+ async function checkpointJournal(){return checkpoints.current??(checkpoints.current=await checkpointHistory(workspace,store?.directory));}
+ async function runTurn(prompt:string){
+  if(!config||!session||busyRef.current)return;busyRef.current=true;setError("");setPinned(true);setLiveContext(null);resetInput();
+  history.add(prompt);setLines(prev=>[...prev,{kind:"user",text:clean(prompt)}].slice(-200));
+  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());setActivity("Waiting for model");let assistantId="";
+  let currentToolId="",currentToolName="";
+  const approve=(r:any,signal?:AbortSignal)=>{
+   // The approved structured preview is captured only for this exact tool
+   // operation. Never infer a full diff from text emitted by the model.
+   if(!r.change&&currentToolId&&currentToolName==="apply_patch"&&r.risk==="write"){
+    const id=currentToolId;setLines(p=>p.map(l=>l.id===id?{...l,proposal:clean(redactor(config.key)(r.detail))}:l));
+   }
+   return requestApproval(r,signal??a.signal);
+  };
+  try{
+   const registry=new Registry(workspace,approve,redactor(config.key),await checkpointJournal());
+   const emit=(e:any)=>{
+    if(e.type==="request"){assistantId="";setStep(e.step);setActivity("Waiting for model");}
+    else if(e.type==="text"){
+     setActivity("Streaming response");
+     if(!assistantId){assistantId="a"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}
+     else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:(x.text+clean(e.text)).slice(-65536)}:x));}
+    }
+    else if(e.type==="tool"){if(e.phase==="proposed"){currentToolId=e.id;currentToolName=e.name;}setActivity(e.phase==="running"?(e.name==="delegate"?e.detail:(toolTitles[e.name]??e.name)):e.phase==="proposed"?"Preparing tool":e.phase==="awaiting_approval"?"Awaiting approval":"Processing result");const id=e.id;setLines(p=>p.some(x=>x.kind==="tool"&&x.id===id)?p.map(x=>x.kind==="tool"&&x.id===id?{...x,phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}:x):[...p,{kind:"tool",text:"",id,title:toolTitles[e.name]??clean(e.name),phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}].slice(-200));}
+    else if(e.type==="job"){const id=e.batchId+":"+e.jobId;setLines(p=>p.some(x=>x.id===id)?p.map(x=>x.id===id?{...x,phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}:x):[...p,{kind:"job",text:"",id,title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}].slice(-200));}
+    else if(e.type==="usage"){setLastUsage(e.usage);setUsage(u=>({input:u.input+e.usage.input,output:u.output+e.usage.output}));}
+    else if(e.type==="context")contextEvent(e);
+    else if(e.type==="warning")notice(e.text);
+   };
+   const result=await new Agent(makeProvider(config),registry,session,store,emit).turn(redactor(config.key)(prompt),a.signal);
+   if(!result.ok){const reason=result.reason??"request incomplete";if(/HTTP (?:401|403)\b/u.test(reason)){setConnection(old=>({...old,[config.name]:"Authentication rejected · replace key"}));notice("Provider rejected this request. Use /key to replace the credential, /test-connection to check access, or /provider to switch. No automatic retry.");}notice("Stopped · "+reason);}
+  }catch(e){fail(e instanceof Error?e.message:"Turn failed");}
+  finally{resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);setSession({...session});refreshGit();}
+ }
+ async function runExternalTurn(prompt:string){
+  if(!managed||busyRef.current)return;const provider=managed,expected=externalPath;
+  if(Buffer.byteLength(prompt)>16384){fail("Managed prompt exceeds 16 KiB.");return;}
+  busyRef.current=true;setPinned(true);setLiveContext(null);setError("");resetInput();history.add(prompt);
+  setLines(prev=>[...prev,{kind:"user",text:clean(prompt)}].slice(-200));
+  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());setActivity("Review external launch");
+  let assistantId="",streamed=false;const toolKeys=new Map<string,string>();const pendingByName=new Map<string,string[]>();
+  try {
+   setDecision(0);setApprovalPage(0);
+   const yes=await new Promise<boolean>(resolve=>{const abort=()=>{if(approvalRef.current?.resolve===finish){approvalRef.current=null;setApproval(null);finish(false);}};const finish=(r:boolean)=>{a.signal.removeEventListener("abort",abort);resolve(r);};approvalRef.current={resolve:finish};setApproval({title:"Run installed "+provider,detail:expected+"\nProject: "+workspace.root+"\n"+externalDisclosure(provider)+(provider==="opencode"?"\nOpenCode may retain its own session even when Vell --no-save is enabled. Each ACP permission request is reviewed separately; OpenCode’s own policies also apply.":"")+"\nPrompt: "+prompt,risk:"execute"});a.signal.addEventListener("abort",abort,{once:true});});
+   if(!yes||a.signal.aborted){notice("External launch denied or cancelled.");return;}
+   const external=await ExternalStore.open(workspace.root);setActivity("Starting "+provider);
+   const result=await runManaged({store:external,cwd:workspace.root,provider,prompt,expectedExecutable:expected,...(managedModel?{model:managedModel}:{}),signal:a.signal,save:options.save,...(provider==="opencode"?{approve:(request:any,signal?:AbortSignal)=>requestApproval(request,signal??a.signal),...(managedSession.current?{sessionId:managedSession.current}:{}),...(managedEffort?{effort:managedEffort}:{})}:{}),onEvent:(e:ExternalEvent)=>{
+     if(e.type==="text"){streamed=true;setActivity("Streaming "+provider);if(!assistantId){assistantId="external"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:(x.text+clean(e.text)).slice(-65536)}:x));}}
+     else if(e.type==="status"){setActivity(clean(e.text).slice(0,100));}
+     else if(e.type==="models"&&provider==="opencode"){setManagedModels(e.models.map(m=>({id:m.id,label:clean(m.label||m.id)})));if(e.currentModel)setManagedCurrent(e.currentModel);setManagedEfforts((e.efforts??[]).map(m=>({id:m.id,label:clean(m.label||m.id)})));setManagedCurrentEffort(e.currentEffort??"");}
+     else if(e.type==="tool"){
+      const name=clean(e.name),phase=e.status==="completed"?"done":e.status==="failed"?"error":"running";
+      let id=e.id?toolKeys.get(e.id):undefined;const pending=pendingByName.get(name)??[];
+      if(!id&&!e.id&&e.status!=="started")id=pending.shift();
+      if(!id){id="external-tool-"+(++serial.current);if(e.id)toolKeys.set(e.id,id);else if(e.status==="started")pending.push(id);}
+      pendingByName.set(name,pending);setActivity(phase==="running"?name:"Processing "+provider+" result");
+      const entry:Line={kind:"tool",id,name,phase,text:"",...(e.detail?{details:clean(e.detail)}:{})};
+      setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,...entry}:l):[...p,entry].slice(-200));
+     }
+     else if(e.type==="usage")setUsage(u=>({input:u.input+e.usage.input,output:u.output+e.usage.output}));
+   }});
+   if(!streamed&&result.summary)setLines(p=>[...p,{kind:"assistant",text:clean(result.summary)}].slice(-200));
+   if(provider==="opencode"){
+    if(result.ok&&result.sessionId)managedSession.current=result.sessionId;
+    else if(!result.ok&&managedSession.current){managedSession.current=undefined;notice("OpenCode session continuation cleared after interrupted or failed turn.");}
+   }
+   if(!result.ok){notice("External response stopped · "+(result.reason??"unknown failure"));if(provider==="opencode"&&/auth|login|credential|unauthoriz|401|403/u.test((result.reason??"").toLowerCase()))notice("OpenCode needs its own account login. Run vell auth login opencode from your terminal (or opencode auth login), then retry here; Vell does not copy credentials.");}
+  }catch(e){fail(e instanceof Error?e.message:"External launch failed");}
+  finally{resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);}
+ }
+ type ForegroundUI={interactive:boolean;info:(text:string)=>void;approve:typeof requestApproval;event:(e:Event)=>void;setAbort:(c?:AbortController)=>void};
+ async function foreground(label:string,work:(ui:ForegroundUI,signal:AbortSignal)=>Promise<void>){
+  const controller=new AbortController();
+  abortRef.current=controller;setBusy(true);busyRef.current=true;setStarted(Date.now());setActivity(label);setPinned(true);setStep(0);setError("");
+  let assistantId="";
+  const actionEvent=(e:Event)=>{
+   if(e.type==="request"){assistantId="";setStep(e.step);setActivity(label+" · waiting for model");}
+   else if(e.type==="text"){
+    if(!assistantId){assistantId="action-"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}
+    else{const id=assistantId;setLines(p=>p.map(l=>l.id===id?{...l,text:(l.text+clean(e.text)).slice(-65536)}:l));}
+   }else if(e.type==="tool"){
+    setActivity(e.phase==="awaiting_approval"?"Awaiting approval":toolLabel(e.name));
+    const id=e.id;setLines(p=>p.some(x=>x.id===id)?p.map(x=>x.id===id?{...x,phase:e.phase,args:clean(e.arguments),details:clean(e.detail),durationMs:e.durationMs,...(e.change?{change:e.change}:{})}:x):[...p,{kind:"tool",id,text:"",name:e.name,phase:e.phase,args:clean(e.arguments),details:clean(e.detail),durationMs:e.durationMs,...(e.change?{change:e.change}:{})}].slice(-200));
+   }else if(e.type==="job"){
+    const id=e.batchId+":"+e.jobId;setLines(p=>p.some(x=>x.id===id)?p.map(x=>x.id===id?{...x,phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}:x):[...p,{kind:"job",id,text:"",title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}].slice(-200));
+   }else if(e.type==="warning")notice(e.text);
+   else if(e.type==="context"&&e.phase==="compacting")setActivity("Compacting workflow context…");
+   else if(e.type==="context"&&e.phase==="compacted"&&e.compaction)notice(contextEventTitle(e.compaction));
+  };
+  try{
+   await work({interactive:true,info:text=>{
+    if(text.startsWith("[team] ")){try{const e=JSON.parse(text.slice(7));if(e.type==="job"){const id="team-"+e.jobId;setActivity(clean(e.role+" · "+e.status));setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}:l):[...p,{kind:"job",id,title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason),text:""}].slice(-200));return;}if(e.type==="handoff"){notice("Team handoff · "+e.fromJobId+" → "+e.toJobId+" · "+e.status);return;}}catch{/* show bounded ordinary message */}}
+    notice(text,true);
+   },approve:requestApproval,event:actionEvent,setAbort:c=>{abortRef.current=c??controller;}},controller.signal);
+  }finally{resolveApproval(false);abortRef.current=null;setBusy(false);busyRef.current=false;refreshGit();}
+ }
+ function taskArgs(cmd:string,arg:string):string[]{
+  const actions=new Set(["list","create","start","import","show","run","resume","pause","cancel","retry","recover","export","progress","templates","template"]);
+  const [first,...parts]=arg.trim().split(/\s+/u),rest=parts.join(" ");
+  if(cmd==="/goal")return arg?["start",arg]:["list"];
+  if(cmd==="/progress"||cmd==="/tasks")return arg?["show",arg]:["list"];
+  if(cmd==="/pause"||cmd==="/resume"||cmd==="/cancel")return [cmd.slice(1),arg];
+  if(!arg)return ["list"];
+  if(cmd==="/workflow"&&!actions.has(first))return ["import",arg];
+  return first==="create"||first==="start"||first==="import"?[first,rest]:[first,...parts];
+ }
+ async function submit(){
+  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;resetInput();setError("");
+  if(!raw.startsWith("/")){if(managed)await runExternalTurn(raw);else await runTurn(raw);return;}
+  const parsed=parseLocalSlash(raw);if(!parsed){notice("Unknown command. Type /help.");return;}const {cmd,arg}=parsed;
+  busyRef.current=true;
+  try{
+   if(cmd==="/exit"){exit();return;}
+   if(cmd==="/apps"){showProviders(true);return;}
+   if(cmd==="/provider"||cmd==="/connect"){if(arg){const match=providers.find(p=>p.id===arg||p.id==="external:"+arg||p.id==="app:"+arg);if(!match){showProviders();setFilter(arg);return;}await connect(match.id);}else showProviders();return;}
+   if(cmd==="/doctor"){await foreground("Checking local app metadata",async(ui,signal)=>{const apps=await discoverInstalledAgents(workspace.root);if(signal.aborted)return;setInstalled(apps);ui.info(APP_ROWS.map(app=>{const found=apps.find(c=>c.id===app.id);return app.name+" · "+(found?.launchable?"Ready to configure (login unverified)":found?"Standalone only":"Not detected");}).join("\n")+"\n"+(managed?"Active: "+managed+" · official app owns authentication.":config?"Active: "+config.name+" / "+config.model+" · credentials not displayed. Use /test-connection.":"No active provider."));});return;}
+   if(cmd==="/keys"){if(managed){notice(managed==="opencode"?"OpenCode owns credentials. Run vell auth login opencode from your terminal (or opencode auth login), then return to Vell; Vell does not read tokens.":"The official "+managed+" app owns its credentials; Vell does not read tokens.");}else notice("Use /key to replace your current API key, /connect to switch accounts or providers, and /test-connection to check access. Keys are not shown.");return;}
+   if(cmd==="/commands") {notice(visibleHints.map(([c,h])=>c+" · "+h).join("\n"));return;}
+   if(cmd==="/effort"){
+    if(managed==="opencode"){
+     if(!managedEfforts.length){notice("OpenCode did not advertise manual effort choices. Send an approved prompt first, or use its own configuration.");return;}
+     if(arg){if(arg==="default"){setManagedEffort("");setManagedCurrentEffort("");managedSession.current=undefined;notice("OpenCode default effort · next request starts a fresh session.");return;}if(!managedEfforts.some(m=>m.id===arg)){notice("Choose one of the advertised efforts using /effort.");return;}setManagedEffort(arg);notice("Next OpenCode effort: "+arg);return;}setFilter("");setIndex(0);setScreen("managed-effort");return;
+    }
+    if(!config||managed){notice("Installed apps control their own reasoning effort. Use the app’s documented controls.");return;}
+    if(isEffortRouter(config)&&!hasEffortCatalog(config)){
+     await foreground("Checking model reasoning capabilities",async(ui,signal)=>{try{await loadModelCatalog(config,makeProvider(config),{signal,refresh:true});}catch(e){if(!signal.aborted)ui.info("Effort metadata unavailable · "+(e instanceof Error?e.message:"catalogue unavailable"));}});
+     if(!hasEffortCatalog(config))return;
+    }
+    const choices=effortOptions(config);if(choices.length<=1){notice("Manual effort is not documented for this model or endpoint · Auto only.");return;}
+    if(arg){const next=withEffort(config,arg as ReasoningEffort);setConfig(next);notice("Reasoning effort · "+(next.effort??"auto"));return;}
+    setScreen("effort");setFilter("");setIndex(Math.max(0,choices.indexOf(config.effort??"auto")));return;
+   }
+   if(cmd==="/key"){
+    if(!config||managed){notice("Installed apps handle their own authentication. Use /provider to choose a hosted API.");return;}
+    const name=providerKeyName(config.name);if(!name){notice("This provider does not use an API key.");return;}
+    setPendingProvider(config.name);setConnection(old=>({...old,[config.name]:"Replacement key not tested"}));setScreen("key");return;
+   }
+   if(cmd==="/test-connection"){
+    if(!config||managed){notice("Installed agent login is checked by its official CLI. Use /status technical.");return;}
+    await foreground("Testing provider connection",async(ui,signal)=>{const report=await testConnection(config,signal);if(signal.aborted)return;setConnection(old=>({...old,[config.name]:report.ok?(report.authentication==="verified"?"Credential verified":"Catalogue available · auth unverified"):report.status===401||report.status===403?"Credential rejected":"Connection check failed"}));ui.info(report.detail+(report.modelCount!==undefined?" · "+report.modelCount+" models":""));if(report.status===401||report.status===403)ui.info("Use /key to replace the credential. No inference request was sent.");});return;
+   }
+   if(cmd==="/files"){await openFiles(arg);return;}
+   if(cmd==="/prompts"){openPromptSearch(arg);return;}
+   if(managed){
+    if(cmd==="/new"){managedSession.current=undefined;setManagedModels([]);setManagedModel("");setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setLines([]);notice("New managed conversation · previous session is not transferred.");return;}
+    if(cmd==="/tools"){openTools();return;}
+    if(cmd==="/model"&&managed==="opencode"){if(arg){if(arg==="default"){setManagedModel("");setManagedEffort("");setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default model selected for a fresh session.");managedSession.current=undefined;return;}if(!managedModels.some(m=>m.id===arg)){notice("Choose a model advertised by OpenCode. Open /model after the first approved prompt.");return;}setManagedModel(arg);setManagedEffort("");notice("Next OpenCode request: "+arg);return;}if(!managedModels.length){notice("OpenCode supplies model choices after a successful ACP handshake. Send an approved prompt first; its own default is used until then.");return;}setFilter("");setIndex(0);setScreen("managed-models");return;}
+    if(cmd==="/model"){if(!arg||arg.length>512||/[\u0000-\u001f\u007f]/u.test(arg)){notice("Use /model <documented model ID>.");return;}setManagedModel(arg);notice("Model override: "+arg);return;}
+    if(cmd==="/context"||cmd==="/status"){if(arg==="technical"&&cmd==="/status"){const external=await ExternalStore.open(workspace.root);notice((await managedStatus(external,managed,workspace.root)).detail,true);}else if(!arg)openContext();else notice("Managed agents control their own context");return;}
+    if(cmd==="/help"){notice(visibleHints.map(([c,h])=>c+" · "+h).join("\n")+"\nCtrl+P files · Ctrl+R prompts · Ctrl+O tools · Ctrl+K context · Ctrl+C cancel");return;}
+    notice("Command is native-only in this release. Use /provider to switch; no implicit handoff.");return;
+   }
+   if(["/goal","/goals","/workflow","/workflows","/progress","/tasks","/pause","/resume","/cancel"].includes(cmd)){
+    await foreground("Goal workflow",async ui=>{await runGoalCommand(taskArgs(cmd,arg),ui,workspace,config,options.save);});return;
+   }
+   if(cmd==="/compare"){const parts=arg.trim().split(/\s+/u);const values=!arg?["list"]:["list","show","help"].includes(parts[0]!)?parts:["run","verify"].includes(parts[0]!)?[parts[0]!,parts.slice(1).join(" ")]:["run",arg];await foreground("Comparing isolated candidates",async ui=>{await runCompareCommand(values,ui,workspace,config,options.save);});return;}
+   if(cmd==="/team"){if(!arg)throw Error("Use /team <project-relative team JSON>");await foreground("Team workflow",async ui=>{await runTeamCommand(["run",arg],ui as any,workspace,options.save);});return;}
+   if(cmd==="/dependencies"||cmd==="/impact"){
+    if(!arg)throw Error("Provide a project-relative file path");
+    const call={id:"local-dep-"+(++serial.current),name:"repository_dependencies",arguments:JSON.stringify({path:arg,direction:cmd==="/impact"?"impact":"both",depth:2})};
+    // The user explicitly requested a local inspection. No result is sent to a provider.
+    const result=await invokeDependencies(workspace,call,async()=>true,redactor(config.key));
+    setLines(p=>[...p,{kind:"tool",id:call.id,name:call.name,args:call.arguments,title:cmd==="/impact"?"Dependency impact":"Dependencies",text:"",phase:result.status==="ok"?"done":result.status,details:result.content}].slice(-200));openTool(call.id);return;
+   }
+   if(cmd==="/verify"){
+    if(arg==="latest"){if(!options.save){notice("No-save mode · saved verification was not loaded");return;}const report=await latestVerification(workspace);notice(report?"Historical verification · "+report.finishedAt+"\n"+formatVerification(report):"No saved verification report");return;}
+    await foreground("Verifying project",async(ui,signal)=>{
+     const report=await verifyProject(workspace,ui.approve,{save:options.save,signal,redact:redactor(config.key),...(arg?{names:arg.split(/[,\s]+/u).filter(Boolean)}:{}),onEvent:e=>{
+       if(e.type==="output"){
+        const id="verify-"+e.checkId;setActivity("Verifying "+e.name);
+        setLines(p=>p.map(l=>l.id===id?{...l,details:((l.details??"")+clean(e.stream==="stderr"?"[stderr] ":"")+clean(e.text)).slice(-16384)}:l));
+       }else{
+        const c=e.check,id="verify-"+c.id,phase=e.phase==="finished"?(c.status==="passed"?"done":c.status==="denied"?"denied":c.status==="cancelled"?"cancelled":"error"):e.phase==="queued"?"proposed":e.phase;
+        setActivity("Verification · "+c.name+" · "+(e.phase==="finished"?c.status:e.phase));
+        const line:Line={kind:"tool",id,text:"",title:"Verify "+c.name,name:"run_command",phase,args:JSON.stringify({argv:c.argv}),...(e.phase==="finished"?{durationMs:c.durationMs,details:JSON.stringify({stdout:c.stdout,stderr:c.stderr,status:c.status,exitCode:c.exitCode,reason:c.reason,timedOut:c.timedOut,truncated:c.truncated})}:{})};
+        setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,...line}:l):[...p,line].slice(-200));
+       }
+     }});
+     notice(formatVerification(report),true);
+    });return;
+   }
+   if(cmd==="/review"){
+    await foreground("Independent reviewer",async(ui,signal)=>{
+     const report=await reviewProject(workspace,makeProvider(config),ui.approve,{save:options.save,signal,redact:redactor(config.key),...(arg?{task:arg}:{}),onEvent:e=>{setActivity(e.type==="request"?"Reviewer · model request "+e.step:"Reviewer · "+e.name+" "+e.phase);}});
+     notice("Independent reviewer · "+report.status);
+     if(report.summary.trim())setLines(p=>[...p,{kind:"assistant",text:clean(report.summary)}].slice(-200));
+     if(report.reason)notice(report.reason);
+    });return;
+   }
+   if(cmd==="/model-default"){if(arg==="clear"){await preferences?.setDefault(null);syncPreferences();notice("Project default cleared");}else{await makeProjectDefault(config,config.model);notice((options.save&&!preferenceError?"Project default saved":"Temporary project default")+" · "+config.model);}return;}
+   if(cmd==="/model"||cmd==="/pick"){if(arg&&cmd==="/model")await selectModel({id:arg},config);else await loadModels(config.name);return;}
+   if(cmd==="/new"){newSession(config);return;}
+   if(cmd==="/mode"){if(arg)await switchMode(arg);else{setIndex(Math.max(0,MODE_OPTIONS.findIndex(m=>m.id===normalizeMode(session.mode))));setScreen("modes");setFilter("");}return;}
+   if(cmd==="/help"){notice(commandHints.map(([c,h])=>c+"   "+h).join("\n")+"\nCtrl+P project files · Ctrl+R prompt search · Ctrl+U undo · Ctrl+Y redo · Tab path completion · Ctrl+O tool details");return;}
+   if(cmd==="/plan"){notice(formatPlan(session.plan));return;}
+   if(cmd==="/status"){if(arg==="technical"){const b=turnBudget();notice("Session "+session.id+"\n"+b.maxSteps+" requests · "+b.maxCalls+" calls · "+b.maxReportedTokens+" max reported tokens"+(session.contextArchiveId?"\nLatest archive "+session.contextArchiveId:""),true);}else openContext();return;}
+   if(cmd==="/context"&&!arg){openContext();return;}
+   if(cmd==="/git"||cmd==="/diff"||cmd==="/history"||cmd==="/commit"){
+    // A typed local read authorizes local display only. Git effects receive
+    // the standard paginated approval even in elevated coding modes.
+    const parts=cmd==="/git"?(arg?arg.split(/\s+/u):["status"]):cmd==="/commit"?["commit",arg]:cmd==="/diff"?["diff",...(arg?[arg]:[])]:["history",...(arg?arg.split(/\s+/u):[])];
+    if(parts[0]==="help"){notice("/git status · branches · history · show · blame · diff · stage · unstage · branch-create · branch-switch · commit · remotes");return;}
+    const call=parseGitCommand(parts);if(!call)return;
+    const modifying=["git_stage","git_unstage","git_branch_create","git_branch_switch","git_commit"].includes(call.name);
+    const r=await invokeGit(workspace,call,modifying?requestApproval:async()=>true,redactor(config.key));
+    const id="local-git-"+(++serial.current);setLines(p=>[...p,{kind:"tool",id,name:call.name,args:call.arguments,title:toolLabel(call.name),text:"",phase:r.status==="ok"?"done":r.status,details:r.content}].slice(-200));refreshGit();openTool(id);return;
+   }
+   if(cmd==="/checkpoints"){const journal=await checkpointJournal();const entries=await journal.list();notice(entries.length?entries.map((r:any)=>r.status+" · "+r.path).join("\n"):"No tracked file changes");return;}
+   if(cmd==="/undo"||cmd==="/redo"){const journal=await checkpointJournal();const result=await journal.restore(cmd==="/undo"?"undo":"redo",requestApproval);notice(result);refreshGit();return;}
+   if(cmd==="/mcp"){const entries=await (await McpStore.open(workspace.root)).list();notice(entries.length?entries.map(e=>e.name+" · "+e.command).join("\n"):"No MCP servers configured. Use vell mcp add.");return;}
+   if(cmd==="/lsp"){const c=readLspConfig();notice(c?"Configured local language server: "+c.executable+" · no launch":"No language server configured. Set VELL_LSP_SERVER and VELL_LSP_ARGS.");return;}
+   if(cmd==="/tools"){openTools();return;}
+   if(cmd==="/agents"){notice("Explorer · repository navigation\nReviewer · reliability, security and local Git review\nResearcher · bounded public web evidence\nTest planner · test design and coverage analysis\nSpecialists use the selected provider, independent read-only context, and normal read approval.");return;}
+   if(cmd==="/compact"){await compactNow(arg?Number(arg):4);return;}
+   if(cmd==="/skills"){const skills=await listSkills(workspace);notice(skills.length?skills.map(x=>x.name+" · "+x.path).join("\n"):"No local skills found.");return;}
+   if(cmd==="/sessions"){setSaved(await store?.list()??[]);setFilter("");setIndex(0);setScreen("sessions");return;}
+   if(cmd==="/session-name"){if(!store)throw Error("Session storage is disabled");await store.save(session);const renamed=await store.rename(session.id,arg);setSession(renamed);notice("Renamed session: "+renamed.title);return;}
+   if(cmd==="/branch"){if(!store)throw Error("Session storage is disabled");if(!session.contextArchive)await store.save(session);const branch=await store.branch(session.id,arg||undefined);setSession(branch);setLines(historyFeed(branch));notice("Conversation branched · no files restored or tools replayed");return;}
+   if(cmd==="/context"||cmd==="/skill"){
+    await attachReference(cmd==="/context"?arg:"skills/"+arg+"/SKILL.md",cmd==="/skill"?arg:undefined);return;
+   }
+   notice("Unknown command. Type /help.");
+  }catch(e){fail(e instanceof Error?e.message:"Command failed");}
+  finally{busyRef.current=false;}
+ }
+ async function chooseItem(item:any){
+  if(!item)return;
+  if(screen==="files"){await selectFile(item);return;}
+  if(screen==="prompts"){const draft=String(item.prompt??"");applyDraft({value:draft,cursor:Array.from(draft).length});return;}
+  if(screen==="tools"){openTool(item.id);return;}
+  if(screen==="effort"){try{const next=withEffort(config,item.id as ReasoningEffort);setConfig(next);setScreen("chat");notice("Reasoning effort · "+(next.effort??"auto"));}catch(e){fail(e instanceof Error?e.message:"Effort change rejected");}return;}
+  if(screen==="modes"){if(busyRef.current)return;busyRef.current=true;try{await switchMode(item.id);}catch(e){fail(e instanceof Error?e.message:"Mode change failed");}finally{busyRef.current=false;}return;}
+  if(screen==="managed-effort"){setManagedEffort(item.id);if(!item.id){managedSession.current=undefined;setManagedCurrentEffort("");notice("OpenCode default effort · next request starts a fresh session.");}else notice("Next OpenCode effort: "+item.id);setScreen("chat");return;}
+  if(screen==="managed-models"){setManagedModel(item.id);setManagedEffort("");if(!item.id){managedSession.current=undefined;setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default · next request starts a fresh session.");}else notice("Next OpenCode request: "+item.id);setScreen("chat");return;}
+  if(screen==="providers"||screen==="models"){if(busyRef.current)return;busyRef.current=true;try{if(screen==="providers")await connect(item.id);else await selectModel(item);}finally{busyRef.current=false;}return;}
+  if(screen==="sessions"){
+   const selected=saved.find(s=>s.id===item.id);if(!selected)return;
+   if(selected.provider!==config?.name||selected.endpointIdentity!==endpointIdentity(config.endpoint.href)){fail("Session provider or endpoint does not match.");return;}
+   // A persisted archive is readable, but new turns branch; elevated approval
+   // modes always require a fresh explicit confirmation after resume.
+   const mode=normalizeMode(selected.mode),next={...selected,mode:mode==="auto"||mode==="bypass"?"code":mode};
+   setSession(next);setConfig({...config,model:selected.model});setLines(historyFeed(next));setScreen("chat");setUsage({input:0,output:0});setLastUsage(undefined);setLiveContext(null);setTransientCompactions([]);setPinned(true);
+   if(next.contextArchive)notice("Context archive · next prompt branches into a new conversation");
+   if(selected.interrupted)notice("Interrupted session recovered. Pending operations are not replayed.");
+  }
+ }
+ useInput((input,key)=>{
+  if(key.ctrl&&input==="c"){
+   if(fileScan.current){fileScan.current.abort();fileScan.current=null;setScreen("chat");return;}
+   if(approvalRef.current){resolveApproval(false);if(!abortRef.current)return;}
+   if(abortRef.current){abortRef.current.abort();return;}
+   if(screen!=="chat"&&(config?.model||managed)){setScreen("chat");return;}
+   if(busyRef.current)return;if(inputRef.current){resetInput();return;}exit();return;
+  }
+  if(key.ctrl&&input==="d"&&!busyRef.current&&!busy&&!approval&&!inputRef.current){exit();return;}
+  if(rows<20||columns<40){if(approvalRef.current)resolveApproval(false);return;}
+  if(approvalRef.current&&!approval)return;
+  if(approval){
+   if(key.pageDown||key.rightArrow){setApprovalPage(p=>Math.min(pages.length-1,p+1));return;}
+   if(key.pageUp||key.leftArrow){setDecision(0);setApprovalPage(p=>Math.max(0,p-1));return;}
+   if(key.upArrow||key.downArrow){if(canAllow)setDecision(d=>1-d);return;}
+   if(input==="1"){setDecision(0);return;}
+   if(input==="2"){if(canAllow)setDecision(1);return;}
+   if(key.escape||input==="n"||input==="N"){resolveApproval(false);return;}
+   if(input==="y"||input==="Y"){if(canAllow)resolveApproval(true);return;}
+   if(key.return){if(decision===0)resolveApproval(false);else if(canAllow)resolveApproval(true);return;}return;
+  }
+  if(screen==="file-loading"){if(key.escape){fileScan.current?.abort();fileScan.current=null;setScreen("chat");}return;}
+  if(screen==="loading"){if(key.escape){abortRef.current?.abort();setScreen(config?.model||managed?"chat":"providers");}return;}
+  if(screen==="context"||screen==="tool-detail"){
+   const ref=screen==="context"?contextRef:detailScroll;
+   if(key.escape||(key.ctrl&&(input==="k"||input==="o"))){setScreen(screen==="tool-detail"?"tools":"chat");return;}
+   if(key.upArrow||key.downArrow||key.pageUp||key.pageDown){const up=key.upArrow||key.pageUp;ref.current?.scrollBy((up?-1:1)*(key.pageUp||key.pageDown?Math.max(3,rows-9):3));return;}
+   if(screen==="tool-detail"&&input.toLowerCase()==="v"&&columns>=90&&activeTool?.change){setSplitDiff(p=>!p);detailScroll.current?.scrollTo(0);return;}
+   if(screen==="context"&&input.toLowerCase()==="c"&&!key.ctrl&&!busyRef.current&&!managed&&!session?.contextArchive){void compactNow();return;}
+   return;
+  }
+  if(screen==="app-info"){if(key.escape||key.return){showProviders(onlyApps);}return;}
+  if(["providers","models","managed-models","managed-effort","sessions","modes","tools","files","prompts","effort"].includes(screen)){
+   if(key.escape||(key.ctrl&&input==="o")){setScreen(config?.model||managed?"chat":"providers");return;}
+   if(key.upArrow){setIndex(i=>Math.max(0,i-1));return;}
+   if(key.downArrow){setIndex(i=>Math.min(Math.max(0,optionsShown.length-1),i+1));return;}
+   if(key.pageUp||key.pageDown){setIndex(i=>Math.max(0,Math.min(optionsShown.length-1,i+(key.pageUp?-6:6))));return;}
+   if(screen==="providers"&&key.ctrl&&input==="r"){void refreshApps();return;}
+   if(key.return){void chooseItem(optionsShown[index]);return;}
+   if(screen==="files"&&key.tab){if(!managed)void selectFile(optionsShown[index],true);return;}
+   if(screen==="files"&&key.ctrl&&input==="r"){void openFiles(filter,fileMention.current);return;}
+   if(screen==="models"&&key.ctrl&&input==="r"){if(candidateConfig)void loadModels(candidateConfig.name,true);return;}
+   if(screen==="models"&&key.ctrl&&input==="f"){const item=optionsShown[index];if(item){void toggleFavoriteModel(candidateConfig,item.id).catch(e=>fail(e instanceof Error?e.message:"Preference update failed"));setIndex(0);}return;}
+   if(screen==="models"&&key.ctrl&&input==="g"){const item=optionsShown[index];if(item){void makeProjectDefault(candidateConfig,item.id).catch(e=>fail(e instanceof Error?e.message:"Default update failed"));}return;}
+   if(screen==="models"&&key.tab){setScreen("manual-model");resetInput();return;}
+   if(screen==="modes"||screen==="effort")return;
+   if(key.ctrl&&input==="u"){setFilter("");setIndex(0);return;}
+   if(key.backspace||key.delete||(key.ctrl&&input==="d")){setFilter(f=>Array.from(f).slice(0,-1).join(""));setIndex(0);return;}
+   if(input&&!key.ctrl&&!key.meta&&!key.escape){setFilter(f=>(f+clean(input)).slice(0,256));setIndex(0);}
+   return;
+  }
+  if(screen==="key"||screen==="endpoint"||screen==="manual-model"||screen==="external-path"){
+   if(key.ctrl&&input==="u"){resetInput();return;}
+   if(screen==="external-path"&&key.tab&&!inputRef.current&&detectedCandidate){setValue(detectedCandidate);setCursor(Array.from(detectedCandidate).length);return;}
+   if(key.escape){resetInput();showProviders();return;}
+   if(key.return){
+    if(screen==="external-path"){const exe=inputRef.current.trim();if(!exe){fail("Review and enter an executable path before connecting.");return;}void(async()=>{try{const p=externalProvider(pendingProvider.slice(9));const external=await ExternalStore.open(workspace.root);const entry=await external.setExecutable(p,exe);await activateManaged(p,entry.executable);}
+      catch(e){fail(e instanceof Error?e.message:"Invalid executable path");}})();return;}
+    if(screen==="manual-model"){try{const model=inputRef.current.trim();if(!model||model.length>512||/[\u0000-\u001f\u007f]/u.test(model))throw Error("Enter an exact model ID");if(!candidateConfig)throw Error("Select a provider first");selectModel({id:model});}catch(e){fail(e instanceof Error?e.message:"Invalid model");}return;}
+    if(screen==="key"){if(!inputRef.current.trim()){fail("API key required.");return;}const name=providerKeyName(pendingProvider as any);localEnv.current[name]=inputRef.current;setConnection(old=>({...old,[pendingProvider]:"Key present · unverified"}));resetInput();void loadModels(pendingProvider,true);}
+    else{localEnv.current.VELL_BASE_URL=inputRef.current.trim();resetInput();void connect(pendingProvider);}
+    return;
+   }
+  }
+  if(screen==="chat"){
+   if(key.ctrl&&(input==="u"||input==="y")&&!busyRef.current){const from=input==="u"?undo.current:redo.current,to=input==="u"?redo.current:undo.current;const snap=from.pop();if(snap){to.push({value:inputRef.current,cursor:caretRef.current});setValue(snap.value);setCursor(snap.cursor);}return;}
+   if(key.ctrl&&input==="o"){openTools();return;}
+   if(key.ctrl&&input==="k"){openContext();return;}
+   if(key.pageUp||key.pageDown){setPinned(false);scroll.current?.scrollBy((key.pageUp?-1:1)*(key.pageUp||key.pageDown?Math.max(3,rows-12):3));return;}
+   if(key.ctrl&&input==="e"&&!inputRef.current){setPinned(true);scroll.current?.scrollToBottom();return;}
+   if(busyRef.current)return;
+   if(key.ctrl&&input==="p"){const span=mentionAtCaret(inputRef.current,caretRef.current);void openFiles(span?.query??"",span);return;}
+   if(key.ctrl&&input==="r"){openPromptSearch();return;}
+   if(key.return){
+    if(key.shift){rememberEdit();const chars=Array.from(inputRef.current);chars.splice(caretRef.current,0,"\n");setValue(chars.join(""));setCursor(c=>c+1);return;}
+    if(slash.length&&(slashIndex>0||!commandHints.some(c=>c[0]===inputRef.current))){const v=slash[slashIndex]?.[0]??value;setValue(v+" ");setCursor(v.length+1);return;}
+    void submit();return;
+   }
+   if(key.tab&&slash.length){const v=slash[slashIndex]?.[0]??value;rememberEdit();setValue(v+" ");setCursor(v.length+1);return;}
+   if(key.tab){
+    const original=inputRef.current,caret=caretRef.current,span=mentionAtCaret(original,caret);
+    if(span){const partial=span.query,slashAt=partial.lastIndexOf("/"),dir=slashAt<0?".":partial.slice(0,slashAt),base=slashAt<0?partial:partial.slice(slashAt+1);
+     void(async()=>{
+      let hits:string[]=[];try{const result=await workspace.list(dir||".");if(!result.truncated)hits=result.files.filter((x:string)=>x.startsWith(base)&&!/[\s@]/u.test(x));}catch{/* arbitrary partial query → fuzzy picker, no unsafe path read */}
+      if(inputRef.current!==original||caretRef.current!==caret||busyRef.current||screenRef.current!=="chat")return;
+      if(hits.length===1){const selected=(slashAt<0?"":dir+"/")+hits[0];applyDraft(insertFileMention(original,caret,selected,span));}
+      else await openFiles(partial,span);
+     })().catch(e=>fail(e instanceof Error?e.message:"Path completion failed"));
+    }return;
+   }
+   if((key.upArrow||key.downArrow)&&slash.length){setSlashIndex(i=>(i+(key.downArrow?1:-1)+slash.length)%slash.length);return;}
+   if(key.upArrow||key.downArrow){
+    const next=key.upArrow?Math.min(history.length-1,historyPos+1):Math.max(-1,historyPos-1);setHistoryPos(next);const v=next<0?"":history.atOffset(next);setValue(v);setCursor(Array.from(v).length);return;
+   }
+  }
+  const chars=Array.from(inputRef.current);const caret=caretRef.current;
+  if(key.leftArrow){setCursor(c=>Math.max(0,c-1));return;}
+  if(key.rightArrow){setCursor(c=>Math.min(chars.length,c+1));return;}
+  if(key.home||(key.ctrl&&input==="a")){setCursor(0);return;}
+  if(key.end||(key.ctrl&&input==="e")){setCursor(chars.length);return;}
+  if(key.backspace){if(caret>0){rememberEdit();chars.splice(caret-1,1);setValue(chars.join(""));setCursor(c=>c-1);}return;}
+  if(key.delete||(key.ctrl&&input==="d")){if(caret<chars.length){rememberEdit();chars.splice(caret,1);setValue(chars.join(""));}return;}
+  if((input&&!key.ctrl&&!key.meta&&!key.escape&&!key.tab&&!key.return)||key.paste){const incoming=Array.from(screen==="chat"?clean(input):clean(input).replace(/[\r\n\t]/gu,""));const next=[...chars.slice(0,caret),...incoming,...chars.slice(caret)].join("");if(Buffer.byteLength(next)<=LIMITS.promptBytes){rememberEdit();setValue(next);setCursor(c=>c+incoming.length);setSlashIndex(0);}}
+ });
+ const selectedScreen=["providers","models","managed-models","managed-effort","sessions","modes","tools","files","prompts","effort"].includes(screen);
+ const currentApp=APP_ROWS.find(a=>a.id===appInfo),candidateApp=installed.find(a=>a.id===appInfo);
+ const standaloneCommand=candidateApp?.standalone?"vell external open "+candidateApp.id+" "+(process.platform==="win32"?"'"+candidateApp.path.replaceAll("'","''")+"'":"'"+candidateApp.path.replaceAll("'","'\\''")+"'"):undefined;
+ 
+ if(rows<20||columns<40)return <AlternateScreen><Box flexDirection="column"><Text bold>Vell</Text><Text>Resize terminal to at least 40 × 20.</Text><Text dimColor>Ctrl+C to quit.</Text></Box></AlternateScreen>;
+ return <AlternateScreen>
+  <Box flexDirection="column" width="100%" height={Math.max(12,rows)} paddingX={columns>65?1:0}>
+   <Header root={workspace.root} branch={branch}/>
+   {screen==="context"?<ContextPanel snapshot={snapshot} managed={managed} history={compactions} usage={usage} scrollRef={contextRef} busy={busy} activity={activity} started={started} archive={!!session?.contextArchive}/>:
+    screen==="tool-detail"?<ToolInspector line={activeTool} scrollRef={detailScroll} sideBySide={splitDiff}/>:
+    selectedScreen?<Picker grouped={screen==="providers"} title={screen==="providers"?"Connect a provider":screen==="models"||screen==="managed-models"?"Select a model":screen==="modes"?"Agent mode":screen==="effort"||screen==="managed-effort"?"Reasoning effort":screen==="tools"?"Tool activity":screen==="files"?"Find a file":screen==="prompts"?"Recall a prompt":"Resume a session"} subtitle={screen==="providers"?"Installed CLI apps · hosted APIs · local and custom endpoints":screen==="effort"?(config?.model??"Current model")+" · only documented choices":screen==="managed-models"?"OpenCode · advertised ACP models only":screen==="managed-effort"?"OpenCode · advertised ACP effort choices only":screen==="models"?"Catalogue · "+(candidateConfig?.name??"provider"):screen==="modes"?"Choose your approval policy":screen==="tools"?"Actual calls, results and changes":screen==="files"?((fileBrowser?.finder.count??0)+" indexed files"+(fileBrowser?.inventory.truncated?" · bounded scan":"")+" · filenames only"):screen==="prompts"?"Recent and retained prompts · never submits automatically":"Local history for this workspace"} items={screen==="modes"?MODE_OPTIONS.map(o=>({...o,description:o.description})):optionsShown} index={index} filter={screen==="modes"||screen==="effort"?undefined:filter} preservePath={screen==="files"} enterAction={screen==="files"?"mention":screen==="prompts"?"restore":"select"} footer={screen==="providers"?"PgUp/PgDn · Ctrl+R refresh discovery":screen==="models"?"Tab manual ID · Ctrl+F favorite · Ctrl+G default · Ctrl+R refresh":screen==="files"?(managed?"Ctrl+R refresh":"Tab attach with approval · Ctrl+R refresh"):screen==="prompts"?"No automatic submission":undefined}/>:
+    screen==="file-loading"?<Box flexDirection="column" paddingX={1}><Orbit step={0} started={started} label="Indexing filenames"/><Text dimColor>Reading project filenames only · Esc cancels</Text></Box>:
+    screen==="loading"?<Box flexDirection="column" paddingX={1}><Orbit step={0} started={started} label="Loading models"/><Text dimColor>Loading the provider catalogue… Esc cancels.</Text></Box>:
+    screen==="app-info"?<Box flexDirection="column" paddingX={1}><Text bold>{currentApp?.name??"Installed app"}</Text><Text color={T.sub}>Standalone integration · the official app owns login, tools and permissions.</Text>{candidateApp?<Text color={T.fg} wrap="wrap">Detected: {clean(candidateApp.path)}</Text>:<Text color={T.warn}>Not detected. Install the official app, then refresh discovery.</Text>}{standaloneCommand?<Box flexDirection="column" marginTop={1}><Text color={T.dim}>Exit Vell, then run this launcher ({process.platform==="win32"?"PowerShell":"shell"}):</Text><Text color={T.strong} wrap="wrap">{clean(standaloneCommand)}</Text></Box>:<Text color={T.dim}>Use the official installed CLI directly; Vell does not emulate its session.</Text>}<Text color={T.dim}>Enter / Esc back</Text></Box>:screen==="external-path"?<Box flexDirection="column" paddingX={1}><Text bold>Connect installed {pendingProvider.slice(9)}</Text><Text dimColor>{pendingProvider==="external:opencode"?"Review the detected native executable. OpenCode owns its login; first prompt starts ACP after approval.":"Choose the trusted absolute executable path. No process or login is started yet."}</Text><InputField label="Executable path" placeholder={detectedCandidate||"C:\\path\\to\\agent.exe"} value={value} cursor={cursor}/>{detectedCandidate&&<Text dimColor>Detected installation · review the path before Enter. Ctrl+U clear · Home/End · Backspace/Delete edit.</Text>}<Text dimColor>Enter trusts displayed executable · no launch yet · Esc back</Text></Box>:screen==="manual-model"?<Box flexDirection="column" paddingX={1}><Text bold>Manual model identifier</Text><Text dimColor>Use an exact documented ID; access and tool support are not verified.</Text><InputField label="Model ID" placeholder="provider model identifier" value={value} cursor={cursor}/><Text dimColor>Enter select · Esc back</Text></Box>:screen==="key"||screen==="endpoint"?<Box flexDirection="column" paddingX={1}><Text bold>{pendingProvider} setup</Text><Text dimColor>{screen==="key"?"API key remains in process memory; never saved or shown. Enter to load catalogue.":"Enter the trusted API base URL."}</Text><InputField label={screen==="key"?"API key":"API base URL"} placeholder={screen==="key"?"Type or paste your key":"https://provider.example/v1"} value={value} secret={screen==="key"} cursor={cursor}/><Text dimColor>Enter continue · Esc back · Ctrl+U clear · Home/End · Backspace/Delete</Text></Box>:
+    <>
+     <ScrollBox ref={scroll} flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="column" minHeight={1} stickyScroll={true}>
+      {lines.length?lines.map((l,i)=><FeedLine key={l.id??i} line={l} inspectable={!!l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")}/>):<EmptyConversation managed={managed} mode={session?.mode}/>}
+     </ScrollBox>
+     {approval?<Approval request={approval} decision={decision} page={page} pages={pages}/>:busy?<Box paddingX={1} marginBottom={1}><Orbit step={step} started={started} label={activity}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>:
+      <Box flexDirection="column" flexShrink={0}>
+       {slash.length>0&&<Box paddingX={1} flexDirection="column">{slash.map(([c,h],i)=><ListItem key={c} isFocused={i===slashIndex} declareCursor={false}>{c} <Text dimColor>{h}</Text></ListItem>)}<Text dimColor>↑↓ choose · Tab complete · Enter run exact command</Text></Box>}
+       <Text color={T.line}>{"─".repeat(Math.max(1,columns-4))}</Text>
+       <InputField label={modeLabel(session?.mode??"code")} placeholder="Ask Vell · / commands · @ path" value={value} cursor={cursor}/>
+      </Box>}
+     <StatusLine session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||"default"):managedModel} managedEffort={managed==="opencode"?managedCurrentEffort:undefined}/>
+    </>}
+   {error&&<Box paddingX={1}><Text color={T.bad}>! {error}</Text></Box>}
+  </Box>
+ </AlternateScreen>;
+}

@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-UpzcLCXolUWcNu5HtVMHYdXJjArjsF9C0aNnquZYY4uW/Vu0miy5YoWvbV345HauVvcAUnpRuhMMcqTcGOY2+w==",
+  "license": "MIT",
+  "location": "node_modules/escape-string-regexp",
+  "lockfile": "package-lock.json",
+  "name": "escape-string-regexp",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-2.0.0.tgz",
+  "version": "2.0.0"
+}

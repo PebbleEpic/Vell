@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g==",
+  "license": "MIT",
+  "location": "node_modules/ansi-regex",
+  "lockfile": "package-lock.json",
+  "name": "ansi-regex",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-6.6.0.tgz",
+  "version": "6.6.0"
+}

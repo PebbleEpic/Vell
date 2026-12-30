@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "Example: implement a focused fix",
+  "objective": "Investigate the reported authentication behavior, make a narrowly scoped repair and verify its regression test.",
+  "acceptance": [
+    "Existing behavior remains compatible.",
+    "The explicitly listed regression test passes.",
+    "Known gaps and actual changes are reviewed."
+  ],
+  "budget": {
+    "maxStageRuns": 8,
+    "maxReportedTokens": 250000,
+    "maxWallMs": 1800000
+  },
+  "stages": [
+    {
+      "id": "inspect",
+      "title": "Inspect relevant code",
+      "task": "Map the auth behavior and existing tests using approved local reads.",
+      "mode": "read-only"
+    },
+    {
+      "id": "plan",
+      "title": "Plan minimal repair",
+      "task": "Propose a precise fix and regression case from actual findings; do not edit files.",
+      "mode": "plan",
+      "dependsOn": ["inspect"]
+    },
+    {
+      "id": "fix",
+      "title": "Implement and verify",
+      "task": "Make the minimal reviewed change and regression test. Preserve unrelated behavior.",
+      "mode": "code",
+      "dependsOn": ["plan"],
+      "budget": {
+        "maxSteps": 16,
+        "maxCalls": 32,
+        "maxReportedTokens": 50000,
+        "maxWallMs": 300000
+      },
+      "verify": [
+        ["node", "--test", "tests/auth.test.mjs"]
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review evidence",
+      "task": "Review actual edits and declared verification evidence, identify unverified criteria and remaining risks.",
+      "mode": "read-only",
+      "dependsOn": ["fix"]
+    }
+  ]
+}

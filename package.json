@@ -1,0 +1,23 @@
+{
+  "name": "@vell/cli",
+  "version": "0.0.5",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node launch.mjs",
+    "test": "node --test engine/tests/*.test.mjs tests/*.test.mjs",
+    "test:tui": "python3 tests/tui-demo.py"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "ink": "6.6.0",
+    "marked": "18.4.5",
+    "react": "19.3.1",
+    "string-width": "8.1.0"
+  },
+  "license": "MIT"
+}

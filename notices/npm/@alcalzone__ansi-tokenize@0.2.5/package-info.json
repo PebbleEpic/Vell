@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "ansi-styles": "^6.2.1",
+    "is-fullwidth-code-point": "^5.0.0"
+  },
+  "integrity": "sha512-3NX/MpTdroi0aKz134A6RC2Gb2iXVECN4QaAXnvCIxxIm3C3AVB1mkUe8NaaiyvOpDfsrqWhYtj+Q6a62RrTsw==",
+  "license": "MIT",
+  "location": "node_modules/ink/node_modules/@alcalzone/ansi-tokenize",
+  "lockfile": "package-lock.json",
+  "name": "@alcalzone/ansi-tokenize",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/@alcalzone/ansi-tokenize/-/ansi-tokenize-0.2.5.tgz",
+  "version": "0.2.5"
+}

@@ -1,0 +1,49 @@
+name: Build distribution artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verified isolated runtime build
+        run: python scripts/production-release.py release --output "${{ runner.temp }}/vell-reviewed"
+      - name: Build platform and npm packages
+        shell: python
+        run: |
+          import hashlib, os, pathlib, subprocess, sys
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          runtime, = (root / "vell-reviewed").glob("Vell-*-Runtime.zip")
+          version = runtime.name.removeprefix("Vell-").removesuffix("-Runtime.zip")
+          output = root / "vell-artifacts"
+          output.mkdir()
+          digest = hashlib.sha256(runtime.read_bytes()).hexdigest()
+          subprocess.run([sys.executable, "scripts/npm-package.py", str(runtime), "--output", str(output)], check=True)
+          args = [sys.executable, "scripts/platform-installers.py", "--runtime", str(runtime), "--sha256", digest, "--output", str(output), "--format", "setup"]
+          if sys.platform == "linux": args += ["--format", "deb"]
+          if sys.platform == "darwin": args += ["--format", "pkg"]
+          subprocess.run(args, check=True)
+          import shutil
+          for archive in (root / "vell-reviewed").glob("*.zip"):
+              shutil.copy2(archive, output / archive.name)
+          (output / "SHA256SUMS.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in sorted(output.iterdir())), encoding="ascii")
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: vell-${{ matrix.os }}-distribution
+          path: ${{ runner.temp }}/vell-artifacts/
+          if-no-files-found: error
+          compression-level: 0

@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==",
+  "license": "MIT",
+  "location": "node_modules/get-east-asian-width",
+  "lockfile": "package-lock.json",
+  "name": "get-east-asian-width",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/get-east-asian-width/-/get-east-asian-width-1.7.0.tgz",
+  "version": "1.7.0"
+}

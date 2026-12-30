@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-cFeerHriAnhrQSbpAxL37W1wcJKUUX07HyLWZCW1URJT/ra3GyUTzBgUnh24TMVfNTV2Hij2HLxkPHFZfOZy5w==",
+  "license": "MIT",
+  "location": "node_modules/is-in-ci",
+  "lockfile": "package-lock.json",
+  "name": "is-in-ci",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/is-in-ci/-/is-in-ci-2.0.0.tgz",
+  "version": "2.0.0"
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Vell folded V">
+ <title>Vell folded monogram</title>
+ <rect width="512" height="512" rx="100" fill="#15171b"/>
+ <path fill="#b2b6c1" d="M64 116H168L288 400H224Z"/>
+ <path fill="#f0f1f3" d="M344 116H448L288 400H224L256 300Z"/>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "dependencies": {},
+  "integrity": "sha512-0YNdUceMdaQwoKce1gatDScmMo5pu/tfABfnzEqeG0gtTmd7mh/WcwgUjtAeOU7N8nFFlbQBnFK2gXW5fGvmMA==",
+  "license": "MIT",
+  "location": "node_modules/patch-console",
+  "lockfile": "package-lock.json",
+  "name": "patch-console",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/patch-console/-/patch-console-2.0.0.tgz",
+  "version": "2.0.0"
+}

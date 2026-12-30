@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "emoji-regex": "^10.3.0",
+    "get-east-asian-width": "^1.0.0",
+    "strip-ansi": "^7.1.0"
+  },
+  "integrity": "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ==",
+  "license": "MIT",
+  "location": "node_modules/widest-line/node_modules/string-width",
+  "lockfile": "package-lock.json",
+  "name": "string-width",
+  "optional": false,
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "peerDependenciesMeta": {},
+  "platformBound": false,
+  "url": "https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz",
+  "version": "7.2.0"
+}

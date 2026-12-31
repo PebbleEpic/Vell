@@ -1,5 +1,6 @@
 /**
- * User-declared, versioned read-only hybrid orchestration.
+ * User-declared, versioned hybrid orchestration with review-oriented roles.
+ * A role is not a sandbox: installed OpenCode retains its OS authority.
  * The scheduler never starts a CLI itself or discovers/executes repo configs.
  * The explicitly supplied executor callback selects the audited adapter.
  */
@@ -8,10 +9,10 @@ import {asObject,byteLength,safeTerminal} from "../core/limits.js";
 import {DELEGATE_ROLES,type DelegateRole} from "../core/delegation.js";
 import type {Usage} from "../core/types.js";
 
-export const TEAM_EXECUTORS=["native","codex","claude"] as const;
+export const TEAM_EXECUTORS=["native","codex","claude","opencode"] as const;
 export type TeamExecutor=typeof TEAM_EXECUTORS[number];
 export const TEAM_LIMITS=Object.freeze({
-  jobs:8, concurrency:3, taskBytes:4*1024, summaryJsonBytes:2*1024, predecessorJsonBytes:3584,
+  jobs:8, concurrency:8, taskBytes:4*1024, summaryJsonBytes:2*1024, predecessorJsonBytes:3584,
   defaultDeadlineMs:300_000, maximumDeadlineMs:3_600_000, defaultJobTimeoutMs:120_000, maximumJobTimeoutMs:300_000,
 });
 export type TeamJob={

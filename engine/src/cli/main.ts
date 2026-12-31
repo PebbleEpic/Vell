@@ -178,14 +178,14 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.2.1");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.2.2");return 0;}
     if(a.command==="update"){
       const install=a.values[0]==="install";
       if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
       const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
       const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
       try{
-        const result=await checkForUpdate("0.2.1",abort.signal);
+        const result=await checkForUpdate("0.2.2",abort.signal);
         ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
         if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
         if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}
@@ -232,7 +232,7 @@ async function main():Promise<number>{
       return 0;
     }
     if(a.command==="tools"){for(const t of schemas)ui.info(t.name+" · "+t.description);return 0;}
-    if(!isOperatorName(a.command)&&!["chat","run","plan","models","setup","sessions","resume","mcp","lsp","external","auth","teams","git","checkpoints","goals","goal","workflow","workflows","verify","review","dependencies","impact","compare"].includes(a.command)){ui.info(HELP);return 2;}
+    if(!isOperatorName(a.command)&&!["chat","run","plan","models","setup","sessions","resume","mcp","lsp","external","auth","teams","swarm","git","checkpoints","goals","goal","workflow","workflows","verify","review","dependencies","impact","compare"].includes(a.command)){ui.info(HELP);return 2;}
     if(["chat","setup","resume"].includes(a.command)&&!ui.interactive)throw Error("Interactive "+a.command+" requires a terminal and cannot use --json; use run or plan");
     const workspace=await Workspace.create(a.cwd??process.cwd());
     if(isOperatorName(a.command)){
@@ -251,6 +251,7 @@ async function main():Promise<number>{
       return await (await import("./compare-command.js")).runCompareCommand(a.values,ui,workspace,a.values[0]&&!["list","show","help"].includes(a.values[0])?await selectedConfig(a,workspace):undefined,a.save);
     }
     if(a.command==="teams")return await (await import("./team-command.js")).runTeamCommand(a.values,ui,workspace,a.save);
+    if(a.command==="swarm")return await (await import("./swarm-command.js")).runSwarmCommand(a.values,ui,workspace,a.save);
     if(["goals","goal","workflow","workflows"].includes(a.command)){
       const actions=new Set(["list","create","start","import","show","run","resume","pause","cancel","retry","export","progress","recover","templates","template"]);
       const values=(a.command==="goal"&&a.values.length&&!actions.has(a.values[0]!))?["start",a.values.join(" ")]:a.command==="workflow"&&a.values.length&&!actions.has(a.values[0]! )?["import",a.values.join(" ")]:a.values;

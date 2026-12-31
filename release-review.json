@@ -36,6 +36,10 @@
       "origin": "vell-independent",
       "sha256": "7fc6543389d16dddc733a8590eb91f84360b7489e6254857e4ffdac819ae7d78"
     },
+    ".github/workflows/publish-vell-0.2.1.yml": {
+      "origin": "vell-independent",
+      "sha256": "9bd51f3206fe6a0ebfb58c2fce77e2bf776eb2552daacad50bad8bd0d11e3c35"
+    },
     ".gitignore": {
       "origin": "vell-independent",
       "sha256": "6872144fa6104d4257bb6cd64514170f34fd20e29b9fc51cdd652f360c44c9d6"
@@ -46,7 +50,7 @@
     },
     "README.md": {
       "origin": "project-documentation",
-      "sha256": "002689a014cc3e2efdcb374fde5a3d2253f001a9d348da883654ec5bd499c1b4"
+      "sha256": "9a51ee51ba5bc05f0071b251dfd8331f14eaca00fe411fb31cb318088e149065"
     },
     "assets/vell-mark.ico": {
       "origin": "reviewed-generated-asset",
@@ -210,7 +214,7 @@
     },
     "docs/installation.md": {
       "origin": "project-documentation",
-      "sha256": "e2554668c798da322d3dd2bd6170efa352c584ff613c4e7b6eee19b450a4f590"
+      "sha256": "86575a858448beae7b7b3ab20a2b2b8a9babdf856758879f3da8aef535c5cae0"
     },
     "docs/installed-agents.md": {
       "origin": "project-documentation",
@@ -292,13 +296,17 @@
       "origin": "project-documentation",
       "sha256": "f1a9e8b6d390ead219df6e675e30309d3ef107037ae16a56ba5eaa60595a8b97"
     },
+    "docs/swarm.md": {
+      "origin": "project-documentation",
+      "sha256": "61a6bbe65aa07d71c4c42e7b9685f6d7703ec6c81b074c9ac5f1eac5e28f06a7"
+    },
     "docs/t3code-integration.md": {
       "origin": "project-documentation",
       "sha256": "8fe91f6e327766b3e969a8ae90970484a95bef22088334d31c2fe624816ffd45"
     },
     "docs/teams.md": {
       "origin": "project-documentation",
-      "sha256": "b1ea490423d2282c2c717b548c8aeab11ae73e1f4a8563a3d526909eac5c9d9e"
+      "sha256": "f98af03c03e47ae4e61592af965f1a83a2a113300b904f79f6b75ed9d97b81df"
     },
     "docs/token-context.md": {
       "origin": "project-documentation",
@@ -354,11 +362,11 @@
     },
     "engine/package-lock.json": {
       "origin": "vell-independent",
-      "sha256": "449df7abb5c2239a5d05bfb7502ab80a04790f4e87068bcb79f2f84c6f8ab245"
+      "sha256": "4e7fa6179aea7cefb9643993552e574ceac1f60c12664d1aae5e70f92787d6ab"
     },
     "engine/package.json": {
       "origin": "vell-independent",
-      "sha256": "ce7f73e0fccc9780dc452f8329b9e5a01838bb381467cf7fc37baa00021e99bb"
+      "sha256": "363cdac6e4f53385f75868c658c60badfc0b7ba5fc706ec9a5982638ab07f922"
     },
     "engine/scripts/verify-tokenizer-vendor.mjs": {
       "origin": "vell-independent",
@@ -402,7 +410,7 @@
     },
     "engine/src/cli/args.ts": {
       "origin": "vell-independent",
-      "sha256": "aa86ee778cc85d83f9bf028c59bc469a0fc0ef6fbede082d06f843ca5825dcfc"
+      "sha256": "17a89d1b7b9df2b5e283a8dc07b4eb20e9aad8136a372e36147fe996b1440707"
     },
     "engine/src/cli/automation-command.ts": {
       "origin": "vell-independent",
@@ -446,7 +454,7 @@
     },
     "engine/src/cli/main.ts": {
       "origin": "vell-independent",
-      "sha256": "9994e5b86c42bd3e7194c1766bd47328a8ea98c010e31bb54c81f6050a343613"
+      "sha256": "3eb475262b5c2e1a3c901d1eceaded4b460da53753f72e30c41ebd8bb3838aca"
     },
     "engine/src/cli/mcp-command.ts": {
       "origin": "vell-independent",
@@ -480,9 +488,13 @@
       "origin": "vell-independent",
       "sha256": "a0e6db847745e97b6b39ceb89a1c4d95cd842ccce6bff14a22552517ea8ee9f2"
     },
+    "engine/src/cli/swarm-command.ts": {
+      "origin": "vell-independent",
+      "sha256": "bc07faddb33627381ace5d3c23acc4dc73dccc705bc4312a0e2e5075e6639d0e"
+    },
     "engine/src/cli/team-command.ts": {
       "origin": "vell-independent",
-      "sha256": "f55f7c079bc1ead72d15ad5687b7c60d7e16010023be8a5f15ed550d17c5fd24"
+      "sha256": "b4ce993e2f5b09530e2649c4be9d5ba17c7e3cae09edfc8e7fc06a8fc83bc3af"
     },
     "engine/src/cli/verify-command.ts": {
       "origin": "vell-independent",
@@ -638,7 +650,7 @@
     },
     "engine/src/external/runtime.ts": {
       "origin": "vell-independent",
-      "sha256": "df385f0c33203fff658f67c06f74abb25d1f3372a163117e7655ed4f7ece07fd"
+      "sha256": "0d563edca9ab748056071996e3c92b82e12567658b955b75c5a0bdf9ca281f05"
     },
     "engine/src/external/standalone.ts": {
       "origin": "vell-independent",
@@ -646,7 +658,15 @@
     },
     "engine/src/external/store.ts": {
       "origin": "vell-independent",
-      "sha256": "0f08df62e7810a7ca1f353f97b1b9b078d28249df06eda10b2141d6d141fe921"
+      "sha256": "162735053240cb051c6033b5a7a474a2ad39d981d8b4b744aaedcb057ff1e136"
+    },
+    "engine/src/external/swarm-context.ts": {
+      "origin": "vell-independent",
+      "sha256": "013b5c88f8b7b94e8ada43f21ba8756edfd779b9c8ea95d1d47d96277b7c723c"
+    },
+    "engine/src/external/swarm-intent.ts": {
+      "origin": "vell-independent",
+      "sha256": "5dd5bfb1e699a4abb6b5696714278068fcec6e1af0cd3fd44bf70513994ed413"
     },
     "engine/src/external/t3-interop.ts": {
       "origin": "verified-public-dependency",
@@ -654,7 +674,7 @@
     },
     "engine/src/external/team.ts": {
       "origin": "vell-independent",
-      "sha256": "2041d8296fea508f0340784e5ba14857815ad0e8a708092303b182a749e9e3f5"
+      "sha256": "f7dff3473d267b896b6ab0ca093d7f37c5bb311a132f6d3a247449a3ae0dfb11"
     },
     "engine/src/external/types.ts": {
       "origin": "vell-independent",
@@ -898,7 +918,7 @@
     },
     "engine/src/ui/terminal.ts": {
       "origin": "vell-independent",
-      "sha256": "3a11e3f461aa947bbec4cf3a773f5e41c3916346afc7efaf5e84ae373123f9b3"
+      "sha256": "3213569fa26bda450fb3196ef1985676651eb0721bd875efdcb03f4fbba36f70"
     },
     "engine/src/ui/tool-presentation.ts": {
       "origin": "vell-independent",
@@ -1039,6 +1059,10 @@
     "engine/tests/fixtures/opencode-acp.cjs": {
       "origin": "verified-project-test",
       "sha256": "edbeca9a5f9369868e49a3dc88c086356bdcb594fd29d2dc0b7eb163c7f1458a"
+    },
+    "engine/tests/fixtures/team-worker.cjs": {
+      "origin": "verified-project-test",
+      "sha256": "d39ff6971acbafea075030e399b6d3c7fd38a575d3f88eb74cb27c9988f9936f"
     },
     "engine/tests/git.test.mjs": {
       "origin": "verified-project-test",
@@ -1240,13 +1264,25 @@
       "origin": "verified-project-test",
       "sha256": "36eb9f6d5ccb88ac74b7b75ebf0f278c8f97e44d119745218fc11bda00586c42"
     },
+    "engine/tests/swarm-context.test.mjs": {
+      "origin": "verified-project-test",
+      "sha256": "82e4c12ead4606b3ec89b892bd25d044c55a79d9838ecb4debf9fbd3ea9b0aee"
+    },
+    "engine/tests/swarm-intent.test.mjs": {
+      "origin": "verified-project-test",
+      "sha256": "35a34e85f619837ceb4b7c34a81a2540015cdfe9bb657cef96cc81d8f4543f55"
+    },
     "engine/tests/t3-interop.test.mjs": {
       "origin": "verified-project-test",
       "sha256": "542498d23766421033f7e942ed7d2d544b5ff69b6ef40f149faed8a98c6bbdc2"
     },
+    "engine/tests/team-workers.test.mjs": {
+      "origin": "verified-project-test",
+      "sha256": "990c04e8788ac705420e579945f00f71469cea9824d23cb11e33b9cbad71b722"
+    },
     "engine/tests/team.test.mjs": {
       "origin": "verified-project-test",
-      "sha256": "5b4b0a45d9453e2bc088b89dfe169807fada7731b9175f009685373ba50ccbc2"
+      "sha256": "5e4bbd48d85784725aff2bd810cae4befb5b5bcc33ca734adaa854313dd74cea"
     },
     "engine/tests/terminal.py": {
       "origin": "verified-project-test",
@@ -1346,7 +1382,7 @@
     },
     "launch.mjs": {
       "origin": "vell-independent",
-      "sha256": "9f3e7ea90e7dfa5247b2bfb693fd6850ffb24ff645a372bf0f76bde9c53fa233"
+      "sha256": "3c07e6ab7e0a40ea5ea85b324d9a8857fcf3db04b523270372f7ce5448bfa0a8"
     },
     "notices/public/yoga-layout-3.2.1-LICENSE.txt": {
       "origin": "verified-public-dependency",
@@ -1354,11 +1390,11 @@
     },
     "package-lock.json": {
       "origin": "vell-independent",
-      "sha256": "b679ed3c960736f7fbfedf55a7650756b9e651996268db2dd97e008d5b40c212"
+      "sha256": "44ed7a98200dee57344f1a38e86745c8e4637c78347812e11bd30a5d6585c288"
     },
     "package.json": {
       "origin": "vell-independent",
-      "sha256": "ba9ab5c934c416142fd1421ec4532d46f989762bf918d4df2f8dcf30047823f9"
+      "sha256": "4ede9b6c6ac96f9bd309d5b8c672bde8f0242c2d310113043227b800b338e04f"
     },
     "release/v0.0.7-notes.md": {
       "origin": "project-documentation",
@@ -1379,6 +1415,10 @@
     "release/v0.2.0-notes.md": {
       "origin": "project-documentation",
       "sha256": "2fead023eae488c2e6009124849113073945deedabdc29cc027e77ef7292cf08"
+    },
+    "release/v0.2.1-notes.md": {
+      "origin": "project-documentation",
+      "sha256": "8cfe0018540eb12ce04feaed8191fad47a4c12a2aeaedc534e9d1c4f8b653039"
     },
     "release/windows/Installer.cs": {
       "origin": "vell-independent",
@@ -1456,6 +1496,10 @@
       "origin": "project-documentation",
       "sha256": "9f426755fa887b97eb6a404515108a33c049d155bd0bf6a0484bec5874fa10e2"
     },
+    "reports/swarm-0.2.2.md": {
+      "origin": "project-documentation",
+      "sha256": "e5dc8ffe5d2dc9098ca6b879c4b72f84f7cb05777054943add21603d47395b06"
+    },
     "reports/tool-coverage.json": {
       "origin": "project-documentation",
       "sha256": "85c5da2968283f715ee5b67c1e8ec311e59d299effc1d5be67f25e38e1b4c2db"
@@ -1498,7 +1542,7 @@
     },
     "scripts/production-release.py": {
       "origin": "vell-independent",
-      "sha256": "558072d69de34e00d11446496c7a949b37726d428e5d5dbbcf49e67d29d4235c"
+      "sha256": "cffddcaeb101aa9ef89ac62a9113bbeef566b716468958d6cffb8c32dc3d9224"
     },
     "scripts/release-version.py": {
       "origin": "vell-independent",
@@ -1546,7 +1590,7 @@
     },
     "src/vell/main.tsx": {
       "origin": "vell-independent",
-      "sha256": "59a4f5cdfff77ea40b6419a39d28b633b803eb38a7cc3651f20d84226ce13af2"
+      "sha256": "3b1deebd1765ff31a84aa0dcad93d86c4dcbbaba40f13c34265d0083d41fa034"
     },
     "src/vell/markdown.tsx": {
       "origin": "vell-independent",
@@ -1558,7 +1602,7 @@
     },
     "src/vell/presentation.tsx": {
       "origin": "vell-independent",
-      "sha256": "c277555440defc1e78f7d7962fb469c779ee12141ad6744eac8a1a8efcb51728"
+      "sha256": "9237aae0f897623bc9e558529b11ccba49faf56cabf27bdaa002c9dc7c3cb4b9"
     },
     "src/vell/review-model.ts": {
       "origin": "vell-independent",
@@ -1590,7 +1634,7 @@
     },
     "src/vell/ui.tsx": {
       "origin": "vell-independent",
-      "sha256": "37b64344476ffd055216a1abc757125393d0ef78fdff5666d697b5847eff1038"
+      "sha256": "e6c00e416379bfd415436ebe9ca745ee0af5c0542b6c9168292a5f6b48d0e5df"
     },
     "tests/capture-motion.py": {
       "origin": "verified-project-test",
@@ -1692,6 +1736,10 @@
       "origin": "verified-project-test",
       "sha256": "cf74d381c4ab153c6dad8a1ab643cc5becb42a8055224e5326c66c813627d462"
     },
+    "tests/swarm-managed-tui.py": {
+      "origin": "verified-project-test",
+      "sha256": "8ce82a4fbf3fb226986e9bcb85c522932c7a9673866c37f3e722fcb4add710c8"
+    },
     "tests/team-tui.py": {
       "origin": "verified-project-test",
       "sha256": "3891fcffae9ea2fb83b4a8bdf4ff6840b6526c7b2d236c589c94ff6bfc80cc45"
@@ -1746,7 +1794,7 @@
     },
     "tests/visual-renderer/terminal.html": {
       "origin": "verified-project-test",
-      "sha256": "fd84ea1fab0724ffa5af3fb7e1b1ac4e9a448947ea6d02f95f44baf5adb1b1fd"
+      "sha256": "1c9fce2189596552d5b0011130c9279feb19bd3c83820cbbdd4b58cf76ffeac6"
     },
     "tests/visual-renderer/v08-locate.cjs": {
       "origin": "verified-project-test",
@@ -1765,7 +1813,7 @@
       "sha256": "669cc46261a6a2095fdb172dd40928089d2abf2d06330aaf6d0fde20f486c8de"
     }
   },
-  "review_note": "Verified 0.2.0 public source baseline and independently authored 0.2.1 range reading, MCP/LSP protocol compatibility, managed Codex continuity, user-reviewed local execution, fixtures and evidence. Prior reviewed public dependencies unchanged. No private source archive, authenticated account data or live provider output included.",
+  "review_note": "Verified public 0.2.1 source baseline plus independently authored 0.2.2 local natural-language swarm parser, mixed-provider team runtime, explicit shared evidence and one-time discovery, UI, subprocess fixtures and docs. Prior reviewed dependencies unchanged; no private archive or live account data.",
   "reviewer": "Vell project release review",
   "schema": 1,
   "status": "approved"

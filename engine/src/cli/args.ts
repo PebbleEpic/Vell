@@ -31,7 +31,7 @@ export function parseArgs(argv:string[]):Args{
   }
   if(help){a.values=command&&a.command!=="help"?[a.command]:a.command==="help"?a.values:[];a.command="help";}
   else if(version){a.command="version";a.values=[];}
-  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","goal","goals","workflow","workflows","compare","verify","update",...OPERATOR_NAMES].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
+  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","swarm","goal","goals","workflow","workflows","compare","verify","update",...OPERATOR_NAMES].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
   validateCommandArgs(a);
   return a;
 }
@@ -79,6 +79,7 @@ export function validateCommandArgs(a:Args):void{
       break;
     }
     case "teams":must(!act||optionalHelp()||act==="list"&&exact(0)||act==="run"&&exact(1));break;
+    case "swarm":must(!act||optionalHelp()||oneOf(["plan","run"])&&prompt(rest));break;
     case "goals":case "goal":case "workflow":case "workflows":{
       const verbs=["list","create","start","import","show","run","resume","pause","cancel","retry","export","progress","recover","templates","template","help"];
       if(a.command==="goal"&&act&&!verbs.includes(act)){must(prompt(v));break;}
@@ -92,7 +93,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.2.1
+export const HELP=`VELL / 0.2.2
 A native-assisted local coding agent.
 
 Usage:
@@ -118,6 +119,7 @@ Usage:
   vell auth status codex|claude|opencode    Probe official installed authentication
   vell auth login codex           Start official user-controlled Codex login
   vell teams run FILE             Execute explicit mixed-provider team with approvals
+  vell swarm plan|run 3 claude 2 opencode : OBJECTIVE
   vell goal OBJECTIVE              Create and run a reviewed durable coding goal
   vell goals list|create|show|run|resume|pause|cancel|import|export
   vell goals templates|template|retry|recover|progress
@@ -228,6 +230,7 @@ const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
   agents:{usage:"vell agents",detail:"List available read-only specialist roles."},
   external:{usage:"vell external [discover|open ID ABSOLUTE_EXE|list|add codex|claude|opencode ABSOLUTE_EXE|remove PROVIDER|status PROVIDER|run PROVIDER PROMPT|runs|inspect RUN_ID]",detail:"Configured official installed adapters are restricted; explicit trust required. Discovery includes common install paths without launching processes. Antigravity (agy), Gemini, Pi, Copilot, Cursor CLI, Aider, Amp, Qwen Code, and Kiro CLI can be opened as standalone terminal apps after exact-path review, not managed inference. OpenCode supports managed ACP, with explicit reviews and external account/configuration. External run may use '-' to read bounded stdin; --no-save does not retain run journals."},
   auth:{usage:"vell auth [status codex|claude|opencode|login codex [device]|login opencode]",detail:"Probe documented official installed authentication. Codex and OpenCode login require an interactive terminal; Vell does not capture account credentials. Claude consumer subscription relay is unsupported."},
+  swarm:{usage:"vell swarm [plan|run COUNT PROVIDER ... : OBJECTIVE]",detail:"Review or launch independent installed Claude, Codex and OpenCode workers. Plan launches nothing; run requires interactive approval."},
   teams:{usage:"vell teams [list|run PROJECT_RELATIVE_JSON]",detail:"Explicit reviewed mixed-provider DAG execution. Each native content read and cross-provider handoff needs approval; model calls may incur usage."},
   goal:{usage:"vell goal OBJECTIVE  (or goal <goals action>)",detail:"Create a durable goal and request interactive execution approval. Saving is required. See vell help goals."},
   goals:{usage:"vell goals [list|create OBJECTIVE|start OBJECTIVE|import FILE|show ID|run ID|resume ID|pause ID|cancel ID|retry ID STAGE|recover ID|export ID|progress ID|templates|template TEMPLATE OBJECTIVE]",detail:"Create and inspect durable local goal state. Imported workflows require approval to save; execution/retry/recovery require interactive review. No automatic replay of unknown effects."},

@@ -45,7 +45,7 @@ export class OpenCodeConnection {
  }
  async close():Promise<void>{this.binding=undefined;await this.session.close();}
 }
-export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;expectedBinding?:LaunchBinding;connection?:OpenCodeConnection;codexConversation?:CodexConversation;onEvent?:(event:ExternalEvent)=>void};
+export type ManagedOptions={store:ExternalStore;cwd:string;provider:ExternalProvider;prompt:string;model?:string;effort?:string;sessionId?:string;approve?:Approve;signal?:AbortSignal;timeoutMs?:number;save?:boolean;expectedExecutable?:string;expectedBinding?:LaunchBinding;oneTimeDetected?:boolean;connection?:OpenCodeConnection;codexConversation?:CodexConversation;onEvent?:(event:ExternalEvent)=>void};
 export async function runManaged(options:ManagedOptions):Promise<ExternalResult&{runId?:string}>{
  const {store,cwd,provider,signal}=options,prompt=options.prompt;
  if(!prompt.trim()||byteLength(prompt)>16*1024)throw Error("Managed prompt is empty or exceeds 16 KiB");
@@ -57,7 +57,8 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
  if(options.connection&&(provider!=="opencode"||!options.expectedBinding||store.workspace!==cwd))throw Error("Persistent OpenCode connection requires reviewed workspace binding");
  if(provider==="opencode"&&!options.approve)throw Error("OpenCode requires an interactive permission callback");
  if(provider!=="opencode"&&(options.sessionId||options.effort))throw Error("External continuation/effort unavailable for this adapter");
- const config=await store.getExecutable(provider).catch(async e=>{await options.connection?.close();options.codexConversation?.invalidate();throw e;});if(!config){await options.connection?.close();options.codexConversation?.invalidate();throw Error("Configure an explicit trusted executable before running "+provider);}
+ if(options.oneTimeDetected&&(!options.expectedBinding||!options.expectedExecutable||store.workspace!==cwd||options.connection||options.codexConversation||options.sessionId!==undefined||options.effort!==undefined))throw Error("One-time detected execution requires exact reviewed binding and a fresh independent turn");
+ const config=options.oneTimeDetected?{executable:options.expectedExecutable!}:await store.getExecutable(provider).catch(async e=>{await options.connection?.close();options.codexConversation?.invalidate();throw e;});if(!config){await options.connection?.close();options.codexConversation?.invalidate();throw Error("Configure an explicit trusted executable before running "+provider);}
  if(options.expectedExecutable!==undefined&&config.executable!==options.expectedExecutable){await options.connection?.close();options.codexConversation?.invalidate();throw Error("Configured executable changed after approval; review it again");}
  const record=options.save===false?undefined:await store.startRun(provider);
  let result:ExternalResult;
@@ -75,7 +76,7 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
  };
  try{
   if(record)await store.appendRun(record.id,{kind:"user",text:cleanField(prompt)});
-  if(options.expectedBinding&&!matchesLaunchBinding(options.expectedBinding,await store.managedBinding(provider,config.executable)))throw Error("Executable or workspace changed after launch review; reconnect");
+  if(options.expectedBinding&&!matchesLaunchBinding(options.expectedBinding,await (options.oneTimeDetected?store.unregisteredBinding(provider,config.executable):store.managedBinding(provider,config.executable))))throw Error("Executable or workspace changed after launch review; reconnect");
   const request={executable:config.executable,cwd,prompt,...(options.model?{model:options.model}:{}),...(options.effort?{effort:options.effort}:{}),...(options.sessionId?{sessionId:options.sessionId}:{}),...(options.approve?{approve:options.approve}:{}),...(signal?{signal}:{}),...(options.timeoutMs?{timeoutMs:options.timeoutMs}:{}),onEvent:(event:ExternalEvent)=>{
     if(event.type==="text"){
       lastId=event.id!==undefined&&cleanField(event.id)===event.id?event.id:undefined;

@@ -14,7 +14,36 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.2.1 — Connected Workspace
+## New in 0.2.2 — Agent Swarm
+
+Ask Vell directly, even inside a managed Codex chat:
+
+```text
+Launch 3 Claude sessions and 2 OpenCode sessions to review the project
+```
+
+Five fresh independent worker turns run concurrently after batch review.
+A request without an objective prepares a local draft, not an empty paid
+session. Use `/swarm 3 claude 2 opencode : objective` or
+`vell swarm plan|run 3 claude 2 opencode : objective`. The active chat
+stays separate, job states and observed public activity remain visible,
+and OpenCode permission requests are reviewed individually.
+`/swarm share` inserts a bounded report draft into the active composer;
+submitting is explicit, never automatic.
+
+For code/project objectives, Vell prepares a bounded local source brief
+for review once, then sends only the exact approved evidence. This is
+especially useful for restricted tool-less Claude workers. A compatible
+installed executable is discovered from PATH/common locations if not
+configured, visible in the review and used once without registration.
+No authentication credentials are copied or provider substituted.
+
+See [swarm usage and limits](docs/swarm.md). Claude supports the existing
+Console API-key bridge only; OpenCode uses its own account and OS
+permissions. Fresh workers are not resumable interactive tabs or a
+sandbox. No live account inference is claimed by local fixtures.
+
+## Previous: 0.2.1 — Connected Workspace
 
 Vell now supports targeted line-range reads for large source files, updated MCP stdio negotiation, more semantic language-server navigation, and opt-in native Codex thread continuity.
 
@@ -90,7 +119,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.2.1.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.2.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -99,7 +128,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.2.1-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.1_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.2-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.2_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

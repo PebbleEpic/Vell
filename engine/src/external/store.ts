@@ -290,6 +290,17 @@ export class ExternalStore{
       await this.configs.write(CONFIG_FILE,{version:1,executables:entries},EXTERNAL_STORE_LIMITS.configBytes,expected);return true;
     });
   }
+  /** A one-time discovery candidate is never a registered executable or
+   * remembered launch grant. The caller must review this exact binding.
+   * If a registration appears during review, fail rather than overriding it. */
+  async unregisteredBinding(provider:ExternalProvider,expected:string):Promise<LaunchBinding>{
+    const name=providerName(provider),executable=await verifyExecutable(expected,false);
+    if(inside(this.workspace,executable))throw Error("Detected executable must be outside the workspace");
+    if(await this.getExecutable(name))throw Error("Provider configuration changed; review the configured executable instead");
+    const [st,dir]=await Promise.all([lstat(executable,{bigint:true}),lstat(this.workspace,{bigint:true})]);
+    if(!st.isFile()||st.isSymbolicLink()||!dir.isDirectory()||dir.isSymbolicLink())throw Error("Detected executable or workspace changed");
+    return safeBinding({app:name,kind:"managed",executable,identity:[st.dev,st.ino,st.size,st.mtimeNs,st.ctimeNs,st.mode,"unregistered-one-time"].join(":"),workspaceIdentity:[dir.dev,dir.ino].join(":")});
+  }
   async managedBinding(provider:ExternalProvider,expected:string):Promise<LaunchBinding>{
     const config=await this.getExecutable(provider);
     if(!config||config.executable!==expected)throw Error("Configured executable changed; reconnect and review");

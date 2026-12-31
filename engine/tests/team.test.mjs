@@ -17,12 +17,12 @@ test("strict versioned team config validates DAG, routes, bounded deadlines/conc
   assert.equal(value.version,1);assert.equal(value.concurrency,2);assert.equal(value.deadlineMs,TEAM_LIMITS.defaultDeadlineMs);
   assert.deepEqual(value.jobs[0].dependsOn,[]);
   assert.equal(value.jobs[0].timeoutMs,TEAM_LIMITS.defaultJobTimeoutMs);
-  assert.deepEqual(TEAM_EXECUTORS,["native","codex","claude"]);
+  assert.deepEqual(TEAM_EXECUTORS,["native","codex","claude","opencode"]);
   const invalid=[
     null,{},config([]),config([job("x")],{version:2}),
-    config([job("x")],{command:"node evil.js"}),config([job("x")],{concurrency:4}),config([job("x")],{deadlineMs:999}),
+    config([job("x")],{command:"node evil.js"}),config([job("x")],{concurrency:9}),config([job("x")],{deadlineMs:999}),
     config(Array.from({length:9},(_,i)=>job("j"+i))),
-    config([job("x"),job("x")]),config([job("bad\n")]),config([job("x",{executor:"opencode"})]),
+    config([job("x"),job("x")]),config([job("bad\n")]),config([job("x",{executor:"not-an-adapter"})]),
     config([job("x",{executor:"./fake-cli"})]),config([job("x",{provider:"--dangerous"})]),
     config([job("x",{provider:"https://example.org?token=secret"})]),config([job("x",{model:"--dangerous"})]),
     config([job("x",{role:"writer"})]),config([job("x",{task:"a\u001bb"})]),config([job("x",{task:""}),job("y")]),

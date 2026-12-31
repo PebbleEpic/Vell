@@ -27,7 +27,11 @@ import {inventoryPaths,type PathInventory} from "@vell/engine/tools/path-invento
 import {OPERATOR_MENU,isOperatorName,parseOperatorArguments,type OperatorName} from "@vell/engine/cli/operator-grammar";
 import {runCompareCommand} from "@vell/engine/cli/compare-command";
 import {runGoalCommand} from "@vell/engine/cli/goal-command";
-import {runTeamCommand} from "@vell/engine/cli/team-command";
+import {runTeamCommand,runTeamConfig} from "@vell/engine/cli/team-command";
+import {parseSwarmRequest,buildSwarmConfig,swarmLabel,swarmHandoffDraft,validateSwarmObjective,type SwarmRequest} from "@vell/engine/external/swarm-intent";
+import type {TeamRunReport,TeamJobResult} from "@vell/engine/external/team";
+import {prepareSwarmEvidence} from "@vell/engine/external/swarm-context";
+import {redactExternal} from "@vell/engine/external/runtime";
 import {verifyProject,latestVerification,formatVerification,reviewProject} from "@vell/engine/core/verification";
 import {checkpointHistory} from "@vell/engine/tools/checkpoint";
 import {readGitStatus,invokeGit} from "@vell/engine/tools/git";
@@ -57,9 +61,9 @@ import {installUpdate} from "@vell/engine/update/install";
 import {toolTarget,toolLabel} from "@vell/engine/ui/tool-presentation";
 const commandHints=[
  ["/workspace","Open local operator workspace · Ctrl+W"],["/memory","Save, search and explicitly recall project memory"],["/brief","Repository inventory and evidence-based context"],["/skillpack","Manage reviewed versioned skill references"],["/worktree","Create and inspect isolated Git worktrees"],["/route","Configure and explicitly run model routes"],["/automation","Inspect durable schedules and reviewed due jobs"],["/eval","Run reproducible offline agent evaluations"],["/policy","Inspect additional project restrictions"],["/changes","Inspect multi-file change journal"],
- ["/runs","Browse completed and interrupted installed-agent turns"],["/run","Inspect a numbered local installed-agent turn"],["/trust","Review or revoke installed app launch trust"],["/disconnect","Revoke the active app and return to setup"],["/codex-session","Opt in to native saved Codex conversation"],["/clear","Clear the visible conversation (history preserved)"],["/pwd","Show the current workspace path"],["/version","Show the Vell version"],["/launch","Connect or launch an installed app"],["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","Manage API credentials and connections"],["/connections","Provider connection settings"],["/update","Check or install a verified update"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List or call reviewed local MCP tools"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
+ ["/runs","Browse completed and interrupted installed-agent turns"],["/run","Inspect a numbered local installed-agent turn"],["/trust","Review or revoke installed app launch trust"],["/disconnect","Revoke the active app and return to setup"],["/codex-session","Opt in to native saved Codex conversation"],["/clear","Clear the visible conversation (history preserved)"],["/pwd","Show the current workspace path"],["/version","Show the Vell version"],["/launch","Connect or launch an installed app"],["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","Manage API credentials and connections"],["/connections","Provider connection settings"],["/update","Check or install a verified update"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/swarm","Launch independent installed-agent workers"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List or call reviewed local MCP tools"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
 ];
-const MANAGED_COMMANDS=new Set(["/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/sessions","/runs","/run","/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/connections","/key","/test-connection","/update","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
+const MANAGED_COMMANDS=new Set(["/swarm","/team","/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/sessions","/runs","/run","/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/connections","/key","/test-connection","/update","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
 const APP_ROWS=INSTALLED_AGENT_ROWS;
 const PROVIDER_LABELS:Record<string,string>={openai:"OpenAI",anthropic:"Anthropic",groq:"Groq",openrouter:"OpenRouter",ollama:"Ollama",nvidia:"NVIDIA",deepseek:"DeepSeek",mistral:"Mistral",gemini:"Google Gemini",cerebras:"Cerebras",together:"Together AI",fireworks:"Fireworks AI",xai:"xAI",huggingface:"Hugging Face",deepinfra:"DeepInfra",sambanova:"SambaNova",novita:"Novita AI",custom:"Custom OpenAI-compatible","anthropic-custom":"Custom Anthropic-compatible",lmstudio:"LM Studio",siliconflow:"SiliconFlow",perplexity:"Perplexity Orchestrator","vercel-gateway":"Vercel AI Gateway"};
 const EFFORT_INFO:Record<string,string>={auto:"Provider default · omit manual effort",none:"No reasoning where supported",minimal:"Minimal reasoning budget",low:"Lower reasoning budget",medium:"Balanced reasoning budget",high:"Higher reasoning budget",xhigh:"Highest documented reasoning budget"};
@@ -192,6 +196,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const localEnv=useRef<Record<string,string|undefined>>({...process.env});
  const credentials=useRef(new SessionCredentials()),managedConnection=useMemo(()=>new OpenCodeConnection(),[]),codexConversation=useMemo(()=>new CodexConversation(),[]);
  const [codexSessionEnabled,setCodexSessionEnabled]=useState(false);
+ const [pendingSwarm,setPendingSwarm]=useState<SwarmRequest|null>(null),lastSwarmReport=useRef<TeamRunReport|null>(null);
  const settingsEntry=useRef(false);const [connectionFeedback,setConnectionFeedback]=useState("");const [updateCheck,setUpdateCheck]=useState<UpdateCheck>();
  const scroll=useRef<any>(null);const toolRows=useRef(new Map<string,DOMElement>());const pressedTool=useRef<{id:string;x:number;y:number}|null>(null);const [pinned,setPinned]=useState(true);
  const [slashIndex,setSlashIndex]=useState(0);
@@ -200,7 +205,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  useLayoutEffect(()=>{if(approval){setApprovalPage(0);setDecision(0);}},[columns,rows,approval]);
  // Supplied renderer exposes this invalidation hook for shrinking overlays.
  const mounted=useRef(true);useEffect(()=>()=>{mounted.current=false;abortRef.current?.abort();fileScan.current?.abort();approvalRef.current?.resolve(false);credentials.current.clear();void managedConnection.close().catch(()=>{});void codexConversation.close().catch(()=>{});},[]);
- useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.2.1",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
+ useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.2.2",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
  const rememberEdit=()=>{if(screen==="chat"){undo.current.push({value:inputRef.current,cursor:caretRef.current});if(undo.current.length>80)undo.current.shift();redo.current=[];}};
  const resetInput=()=>{undo.current=[];redo.current=[];setValue("");setCursor(0);setHistoryPos(-1);setSlashIndex(0);};
  const notice=(text:string,technical=false)=>setLines(prev=>[...prev,{kind:"notice",text:clean(technical?text:safeNotice(text))}].slice(-200));
@@ -347,7 +352,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   finally{abortRef.current=null;}
  }
  async function activateManaged(provider:ExternalProvider,executable:string){
-   blockedDraft.current="";
+   setPendingSwarm(null);blockedDraft.current="";
    await managedConnection.close();await codexConversation.close();setCodexSessionEnabled(false);
    let recovery:RecoveredConversation|undefined;
    if(provider==="opencode"&&options.save)try{const external=await ExternalStore.open(workspace.root);recovery=await external.recoverConversation(await external.managedBinding(provider,executable));}catch{recovery={state:"blocked",runs:[],reason:"Saved OpenCode continuation could not be validated. Use /new."};}
@@ -357,12 +362,12 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    notice(provider==="opencode"?"OpenCode · managed ACP chat. Trust the launch once for this project; each received tool permission stays separate. OpenCode owns its login.":provider==="codex"?"Codex managed mode · ephemeral by default. Use /codex-session on for reviewed native conversation continuity.":"Claude managed mode · supported API-key authentication only; consumer subscription is not bridged.");
  }
  async function clearManagedContinuation(){
-  await managedConnection.close();await codexConversation.close();
+  setPendingSwarm(null);await managedConnection.close();await codexConversation.close();
   if(managed==="opencode"&&options.save)await (await ExternalStore.open(workspace.root)).resetConversation();
   managedSession.current=undefined;setManagedBlocked(false);
  }
  function newSession(c:any,mode:Mode="code"){
-  blockedDraft.current="";
+  setPendingSwarm(null);blockedDraft.current="";
   void managedConnection.close().catch(()=>{});void codexConversation.close().catch(()=>{});setCodexSessionEnabled(false);
   if(managed&&options.save)void ExternalStore.open(workspace.root).then(x=>x.clearPreferredManaged()).catch(()=>{});
   if(managed||!session||session.provider!==c.name||session.endpointIdentity!==endpointIdentity(c.endpoint.href)||config?.key!==c.key)history.clear();
@@ -539,11 +544,11 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   }catch(e){if(provider==="codex"&&codexSessionEnabled&&launched){setManagedBlocked(codexConversation.state==="blocked");managedSession.current=undefined;}if(provider==="opencode"&&launched){setManagedBlocked(true);managedSession.current=undefined;notice("OpenCode turn not verified · /new starts fresh; /runs inspects history.");}fail(e instanceof Error?e.message:"External launch failed");}
   finally{if(continuation&&externalStore){try{await externalStore.finishConversation(continuation);}catch{/* lease/checkpoint fails closed */}setManagedBlocked(true);managedSession.current=undefined;}resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);stopLive();}
  }
- type ForegroundUI={interactive:boolean;info:(text:string)=>void;approve:typeof requestApproval;event:(e:Event)=>void;setAbort:(c?:AbortController)=>void};
+ type ForegroundUI={interactive:boolean;info:(text:string)=>void;approve:typeof requestApproval;event:(e:Event)=>void;setAbort:(c?:AbortController)=>void;workerEvent?:(jobId:string,event:ExternalEvent)=>void;workerResult?:(job:TeamJobResult)=>void};
  async function foreground(label:string,work:(ui:ForegroundUI,signal:AbortSignal)=>Promise<void>){
   const controller=new AbortController();
   abortRef.current=controller;setBusy(true);busyRef.current=true;setStarted(Date.now());setActivity(label);setPinned(true);setStep(0);setError("");
-  let assistantId="";
+  let assistantId="";const teamBatchPrefix="team-"+(++serial.current)+"-",teamStates=new Map<string,string>();
   const actionEvent=(e:Event)=>{
    if(e.type==="request"){assistantId="";setStep(e.step);setActivity(label+" · waiting for model");}
    else if(e.type==="stream"){setActivity(streamActivityLabel(e));}
@@ -561,9 +566,22 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   };
   try{
    await work({interactive:true,info:text=>{
-    if(text.startsWith("[team] ")){try{const e=JSON.parse(text.slice(7));if(e.type==="job"){const id="team-"+e.jobId;setActivity(clean(e.role+" · "+e.status));setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}:l):[...p,{kind:"job",id,title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason),text:""}].slice(-200));return;}if(e.type==="handoff"){notice("Team handoff · "+e.fromJobId+" → "+e.toJobId+" · "+e.status);return;}}catch{/* show bounded ordinary message */}}
+    if(text.startsWith("[team] ")){try{const e=JSON.parse(text.slice(7));if(e.type==="job"){const id=teamBatchPrefix+e.jobId;teamStates.set(e.jobId,e.status);const states=[...teamStates.values()];setActivity("Team · "+states.filter(x=>x==="running").length+" active · "+states.filter(x=>x==="completed").length+"/"+states.length+" complete");setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,phase:e.status,durationMs:e.durationMs,...(e.reason?{details:clean(e.reason)}:{})}:l):[...p,{kind:"job",id,title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason),text:""}].slice(-200));return;}if(e.type==="handoff"){notice("Team handoff · "+e.fromJobId+" → "+e.toJobId+" · "+e.status);return;}}catch{/* show bounded ordinary message */}}
     notice(text,true);
-   },approve:requestApproval,event:actionEvent,setAbort:c=>{abortRef.current=c??controller;}},controller.signal);
+   },approve:requestApproval,event:actionEvent,setAbort:c=>{abortRef.current=c??controller;},workerEvent:(jobId,event)=>{
+    if(controller.signal.aborted||!teamStates.has(jobId))return;
+    const id=teamBatchPrefix+jobId;
+    if(event.type==="text"){
+     const delta=clean(event.text);if(!delta)return;
+     setLines(prev=>prev.map(l=>l.id===id?{...l,details:appendPublicText(l.details??"",delta).slice(-8192),text:clean(delta).replace(/\s+/gu," ").slice(0,100)}:l));
+    }else if(event.type==="status"||event.type==="tool"){
+     const label=event.type==="status"?clean(event.text):clean(event.name)+" · "+event.status;
+     setLines(prev=>prev.map(l=>l.id===id?{...l,text:label.replace(/\s+/gu," ").slice(0,100)}:l));
+    }
+   },workerResult:job=>{
+    const id=teamBatchPrefix+job.jobId,details=[job.summary,job.reason].filter(Boolean).join("\n\n"),preview=clean(job.summary??job.reason??"").replace(/\s+/gu," ").slice(0,100);
+    setLines(prev=>prev.map(l=>l.id===id?{...l,phase:job.status,durationMs:job.durationMs,text:preview,details:clean(details)}:l));
+   }},controller.signal);
   }finally{resolveApproval(false);abortRef.current=null;setBusy(false);busyRef.current=false;refreshGit();}
  }
  function taskArgs(cmd:string,arg:string):string[]{
@@ -616,13 +634,53 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(code!==0)ui.info("Action ended without verified completion · exit "+code);
   });
  }
+ async function startSwarm(request:SwarmRequest,submitted:string){
+  setLines(prev=>[...prev,{kind:"user",text:clean(submitted)}].slice(-200));setPinned(true);
+  if(!request.objective){
+   setPendingSwarm(request);notice("Swarm prepared · "+swarmLabel(request.counts)+". What should they work on? No worker started. /swarm cancel to discard.");return;
+  }
+  setPendingSwarm(null);
+  const redact=(value:string)=>redactExternal(config?.key?redactor(config.key)(value):value);
+  const safeRequest={counts:request.counts,objective:redact(request.objective)};const cfg=buildSwarmConfig(safeRequest);
+  notice("Swarm · "+swarmLabel(request.counts)+" · "+cfg.concurrency+" active slots. Parent chat remains separate.");
+  await foreground("Review mixed-provider swarm",async(ui,signal)=>{
+   const evidence=await prepareSwarmEvidence(workspace,safeRequest.objective,signal,redact);
+   const result=await runTeamConfig(cfg,ui as any,workspace,options.save,signal,evidence);
+   if(result.report){
+    lastSwarmReport.current=result.report;
+    const done=result.report.jobs.filter(j=>j.status==="completed").length;
+    const total=result.report.jobs.length;
+    notice("Swarm finished · "+done+"/"+total+" completed. /swarm share drafts the bounded worker reports for your active chat; nothing is sent automatically.");
+   }else notice("Swarm was not launched. No parent prompt sent.");
+  });
+ }
  async function submit(){
-  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;if(!raw.startsWith("/")&&(managed==="opencode"||managed==="codex"&&codexSessionEnabled)&&managedBlocked){blockedDraft.current=inputRef.current;fail("Previous "+(managed==="codex"?"Codex":"OpenCode")+" turn incomplete. Draft retained · Ctrl+C then /new; /runs inspects history.");return;}resetInput();setError("");
-  if(!raw.startsWith("/")){if(managed)await runExternalTurn(raw);else await runTurn(raw);return;}
+  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;
+  if(!raw.startsWith("/")){
+   let request:SwarmRequest|null=null;
+   try{
+    request=parseSwarmRequest(raw);
+    if(!request&&pendingSwarm)request={counts:pendingSwarm.counts,objective:validateSwarmObjective(raw)};
+   }catch(e){fail(e instanceof Error?e.message:"Invalid swarm request");return;}
+   if(request){resetInput();setError("");busyRef.current=true;try{await startSwarm(request,raw);}catch(e){fail(e instanceof Error?e.message:"Swarm failed");}finally{busyRef.current=false;}return;}
+   if((managed==="opencode"||managed==="codex"&&codexSessionEnabled)&&managedBlocked){blockedDraft.current=inputRef.current;fail("Previous "+(managed==="codex"?"Codex":"OpenCode")+" turn incomplete. Draft retained · Ctrl+C then /new; /runs inspects history.");return;}
+   resetInput();setError("");if(managed)await runExternalTurn(raw);else await runTurn(raw);return;
+  }
+  resetInput();setError("");
   const parsed=parseLocalSlash(raw);if(!parsed){notice("Unknown command. Type /help.");return;}const {cmd,arg}=parsed;
   busyRef.current=true;
   try{
    if(cmd==="/exit"){exit();return;}
+   if(cmd==="/swarm"){
+    if(!arg||arg==="status"){notice(pendingSwarm?"Swarm draft · "+swarmLabel(pendingSwarm.counts)+" · waiting for objective":lastSwarmReport.current?"Last swarm: "+lastSwarmReport.current.jobs.filter(j=>j.status==="completed").length+"/"+lastSwarmReport.current.jobs.length+" completed. /swarm share or /swarm 3 claude 2 opencode : task":"Use /swarm 3 claude 2 opencode : task, or simply ask to launch sessions.");return;}
+    if(arg==="cancel"){setPendingSwarm(null);notice("Swarm draft discarded. No worker started.");return;}
+    if(arg==="share"){
+     if(!lastSwarmReport.current){notice("No swarm report available in this Vell process.");return;}
+     setPendingSwarm(null);const draft=swarmHandoffDraft(lastSwarmReport.current.jobs);setValue(draft);setCursor(Array.from(draft).length);notice("Report draft inserted. Review and submit manually to the active provider.");return;
+    }
+    const request=parseSwarmRequest(arg,true);if(request)await startSwarm(request,raw);return;
+   }
+   if(cmd==="/team"){if(!arg)throw Error("Use /team <project-relative team JSON>");await foreground("Team workflow",async ui=>{await runTeamCommand(["run",arg],ui as any,workspace,options.save);});return;}
    if(cmd==="/workspace"){openOperatorWorkspace();return;}
    const operator=cmd.slice(1);
    if(isOperatorName(operator)){await operatorAction(operator,parseOperatorArguments(arg));return;}
@@ -647,24 +705,24 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
     if(recovery.state!=="ready"){setManagedBlocked(true);notice(recovery.reason??"Previous turn interrupted; use /new.");return;}
     await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setLines(recoveredLines(recovery));return;
    }
-   if(cmd==="/version"){notice("Vell 0.2.1");return;}
+   if(cmd==="/version"){notice("Vell 0.2.2");return;}
    if(cmd==="/clear"){setLines([]);notice("Visible conversation cleared. Saved history and active external session were not deleted.");return;}
    if(cmd==="/launch"){if(!arg){showProviders(true);return;}const row=APP_ROWS.find(a=>a.id===arg);if(!row){notice("Choose a supported installed app with /apps.");return;}await connect((row.managed?"external:":"app:")+arg);return;}
    if(cmd==="/trust"||cmd==="/disconnect"){
     const external=await ExternalStore.open(workspace.root);
-    if(cmd==="/disconnect"){if(!managed){notice("No managed installed app is active.");showProviders();return;}await managedConnection.close();await codexConversation.close();setCodexSessionEnabled(false);setManagedBlocked(false);managedSession.current=undefined;await external.revokeLaunch(managed);rememberedLaunch.current=rememberedLaunch.current.filter(b=>b.app!==managed);managedSession.current=undefined;setManaged(null);setExternalPath("");setLines([]);showProviders();return;}
+    if(cmd==="/disconnect"){setPendingSwarm(null);if(!managed){notice("No managed installed app is active.");showProviders();return;}await managedConnection.close();await codexConversation.close();setCodexSessionEnabled(false);setManagedBlocked(false);managedSession.current=undefined;await external.revokeLaunch(managed);rememberedLaunch.current=rememberedLaunch.current.filter(b=>b.app!==managed);managedSession.current=undefined;setManaged(null);setExternalPath("");setLines([]);showProviders();return;}
     if(arg.startsWith("revoke")&&(arg==="revoke"||arg.startsWith("revoke "))){const which=arg.slice(6).trim()||managed;if(!which){notice("Use /trust revoke all or /trust revoke APP.");return;}await managedConnection.close();await codexConversation.close();setCodexSessionEnabled(false);setManagedBlocked(false);managedSession.current=undefined;await external.revokeLaunch(which==="all"?undefined:which);rememberedLaunch.current=which==="all"?[]:rememberedLaunch.current.filter(b=>b.app!==which);notice("Launch trust revoked. The next launch will require review.");return;}
     if(arg&&arg!=="status"){notice("Use /trust status, /trust revoke APP, or /trust revoke all.");return;}
     if(!managed){notice("Choose an installed app to check its launch trust. /trust revoke all removes saved choices.");return;}
     const b=await external.managedBinding(managed,externalPath);notice(managed+" · "+(rememberedLaunch.current.some(x=>matchesLaunchBinding(x,b))?"Trusted for this chat":await external.launchTrusted(b)?"Trusted for this project":"Review required before launch")+" · /trust revoke to reset.");return;
    }
    if(cmd==="/apps"){showProviders(true);return;}
-   if(cmd==="/provider"||cmd==="/connect"){if(arg){const match=providers.find(p=>p.id===arg||p.id==="external:"+arg||p.id==="app:"+arg);if(!match){showProviders();setFilter(arg);return;}await connect(match.id);}else showProviders();return;}
+   if(cmd==="/provider"||cmd==="/connect"){setPendingSwarm(null);if(arg){const match=providers.find(p=>p.id===arg||p.id==="external:"+arg||p.id==="app:"+arg);if(!match){showProviders();setFilter(arg);return;}await connect(match.id);}else showProviders();return;}
    if(cmd==="/doctor"){await foreground("Checking local app metadata",async(ui,signal)=>{const apps=await discoverInstalledAgents(workspace.root);if(signal.aborted)return;setInstalled(apps);ui.info(APP_ROWS.map(app=>{const found=apps.find(c=>c.id===app.id);return app.name+" · "+(found?.launchable?"Ready to configure (login unverified)":found?"Standalone only":"Not detected");}).join("\n")+"\n"+(managed?"Active: "+managed+" · official app owns authentication.":config?"Active: "+config.name+" / "+config.model+" · credentials not displayed. Use /test-connection.":"No active provider."));});return;}
    if(cmd==="/keys"||cmd==="/connections"){openConnections(arg||undefined);return;}
-   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.2.1",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.2.1",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
+   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.2.2",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.2.2",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
    if(cmd==="/commands") {
-    const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/codex-session","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/runs","/run","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
+    const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/codex-session","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/runs","/run","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/swarm","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
     if(arg&&!Object.hasOwn(categories,arg)){notice("Use /commands connect, /commands chat, or /commands project.");return;}
     const groups=Object.entries(categories).filter(([group])=>!arg||arg===group).map(([group,ids])=>({group,rows:visibleHints.filter(([c])=>ids.includes(c))})).filter(x=>x.rows.length);
     notice(groups.length?groups.map(({group,rows})=>group.toUpperCase()+"\n"+rows.map(([c,h])=>c+" · "+h).join("\n")).join("\n\n")+"\n/commands connect · /commands chat · /commands project":"No supported commands in this category for the selected app.");return;
@@ -711,7 +769,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
     await foreground("Goal workflow",async ui=>{await runGoalCommand(taskArgs(cmd,arg),ui,workspace,config,options.save);});return;
    }
    if(cmd==="/compare"){const parts=arg.trim().split(/\s+/u);const values=!arg?["list"]:["list","show","help"].includes(parts[0]!)?parts:["run","verify"].includes(parts[0]!)?[parts[0]!,parts.slice(1).join(" ")]:["run",arg];await foreground("Comparing isolated candidates",async ui=>{await runCompareCommand(values,ui,workspace,config,options.save);});return;}
-   if(cmd==="/team"){if(!arg)throw Error("Use /team <project-relative team JSON>");await foreground("Team workflow",async ui=>{await runTeamCommand(["run",arg],ui as any,workspace,options.save);});return;}
+
    if(cmd==="/dependencies"||cmd==="/impact"){
     if(!arg)throw Error("Provide a project-relative file path");
     const call={id:"local-dep-"+(++serial.current),name:"repository_dependencies",arguments:JSON.stringify({path:arg,direction:cmd==="/impact"?"impact":"both",depth:2})};
@@ -990,7 +1048,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
       <Box flexDirection="column" flexShrink={0}>
        {slash.length>0&&<Box paddingX={1} flexDirection="column">{slash.map(([c,h],i)=><ListItem key={c} isFocused={i===slashIndex} declareCursor={false}>{c} <Text dimColor>{h}</Text></ListItem>)}<Text dimColor>↑↓ choose · Tab complete · Enter run exact command</Text></Box>}
        {toolItems.length>0&&<Box paddingX={1}><Text color={T.dim}>{mouseEnabled()?"Tool details · click › or Ctrl+O":"Tool details · Ctrl+O"}</Text></Box>}<Text color={T.line}>{"─".repeat(Math.max(1,columns-4))}</Text>
-       <InputField label={modeLabel(session?.mode??"code")} placeholder="Ask Vell · / commands · @ path" value={value} cursor={cursor}/>
+       <InputField label={modeLabel(session?.mode??"code")} placeholder={pendingSwarm?"Describe the swarm objective · /swarm cancel":"Ask Vell · / commands · @ path"} value={value} cursor={cursor}/>
       </Box>}
      <StatusLine session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"default")):managedModel} managedEffort={managed==="opencode"?(managedCurrentEffort||(managedEffort?managedEffort+" (requested)":"")):undefined}/>
     </>}

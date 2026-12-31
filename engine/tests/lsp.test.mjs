@@ -35,7 +35,7 @@ function handle(m) {
       if(mode==="oversize") { process.stdout.write("Content-Length: 2000000\r\n\r\n"); return; }
       if(mode==="bad-header") { process.stdout.write("Content-Length: 1\r\nContent-Length: 2\r\n\r\nxx");return; }
       if(mode==="bad-encoding") { send({id:m.id,result:{capabilities:{positionEncoding:"utf-8"}}});return; }
-      const capabilities={positionEncoding:"utf-16",textDocumentSync:{openClose:true,change:1},documentSymbolProvider:mode!=="unsupported",definitionProvider:true,hoverProvider:true,...(mode==="pull"?{diagnosticProvider:{interFileDependencies:false,workspaceDiagnostics:false}}:{})};
+      const capabilities={positionEncoding:"utf-16",textDocumentSync:{openClose:true,change:1},documentSymbolProvider:mode!=="unsupported",definitionProvider:true,hoverProvider:true,referencesProvider:mode!=="unsupported",implementationProvider:true,typeDefinitionProvider:true,workspaceSymbolProvider:mode!=="unsupported",...(mode==="pull"?{diagnosticProvider:{interFileDependencies:false,workspaceDiagnostics:false}}:{})};
       const buf=frame({id:m.id,result:{capabilities,serverInfo:{name:"fixture"}}});
       process.stdout.write(buf.subarray(0,11));
       setTimeout(()=>process.stdout.write(buf.subarray(11)),5);
@@ -62,6 +62,26 @@ function handle(m) {
       respond(m.id,symbols);
       break;
     }
+    case "workspace/symbol": {
+      const location = {uri:pathToFileURL(path.join(process.cwd(),"src/other.ts")).href,range:range(0,0,3)};
+      const symbol={name:m.params.query,kind:12,location,containerName:"Fixture",data:{private:"omit"}};
+      if(mode==="malformed"){respond(m.id,{});break;}
+      if(mode==="empty"){respond(m.id,null);break;}
+      if(mode==="many"){respond(m.id,Array.from({length:120},(_,i)=>({...symbol,name:"sym"+i})));break;}
+      respond(m.id,[symbol,{...symbol,location:{uri:location.uri}}, {...symbol,kind:999},
+        {...symbol,location:{...location,uri:"file:///outside.ts"}},
+        {...symbol,location:{...location,uri:pathToFileURL(path.join(process.cwd(),".env")).href}},
+        {...symbol,location:{...location,uri:"https://example.invalid/private"}}]);break;
+    }
+    case "textDocument/references":{
+      if(mode==="malformed"){respond(m.id,{});break;}
+      if(mode==="empty"){respond(m.id,null);break;}
+      const ref={uri:pathToFileURL(path.join(process.cwd(),"src/other.ts")).href,range:range(0,1,2)};
+      respond(m.id,[...(m.params.context.includeDeclaration?[{uri:opened.uri,range:range(0,9,14)}]:[]),
+        ref,{...ref,uri:"file:///outside.ts"},{targetUri:ref.uri,targetSelectionRange:ref.range}, {...ref,range:range(0,5,2)}]);break;
+    }
+    case "textDocument/typeDefinition":
+    case "textDocument/implementation":
     case "textDocument/definition": {
       const target=pathToFileURL(path.join(process.cwd(),"src/other.ts")).href;
       respond(m.id,[
@@ -257,4 +277,78 @@ test("registry LSP stalled request is an actual timeout and closes or terminates
  const result=await r.invoke({id:"stall",name:"lsp_query",arguments:JSON.stringify({action:"symbols",path:"src/main.ts"})});
  assert.equal(result.status,"error",result.content);assert.match(result.content,/timed out|timeout/iu);
  const requests=(await f.messages()).filter(x=>x.method==="textDocument/documentSymbol");assert.equal(requests.length,1);
+});
+
+
+test("references sends exact context flag and keeps only file locations within workspace",async t=>{
+  const f=await fixture(t);
+  for(const includeDeclaration of [undefined,true,false]){
+    const r=await runLsp(f.workspace,f.config,{action:"references",path:"src/main.ts",position:{line:0,character:10},includeDeclaration});
+    assert.deepEqual(r.result.map(x=>x.path),includeDeclaration===false?["src/other.ts"]:["src/main.ts","src/other.ts"]);
+    assert.equal(r.shutdown,"graceful");assert.equal(r.truncated,true);
+    assert.deepEqual((await f.messages()).filter(x=>x.method==="textDocument/references").at(-1).params.context,{includeDeclaration:includeDeclaration??true});
+  }
+});
+test("implementation and type definition share LocationLink filtering without raw paths",async t=>{
+  const f=await fixture(t);
+  for(const [action,method] of [["implementation","implementation"],["type-definition","typeDefinition"]]){
+    const r=await runLsp(f.workspace,f.config,{action,path:"src/main.ts",position:{line:0,character:10}});
+    assert.deepEqual(r.result.map(x=>x.path),["src/other.ts","src/other.ts"]);
+    assert.equal(r.truncated,true);assert.equal(r.shutdown,"graceful");
+    assert.ok((await f.messages()).some(x=>x.method==="textDocument/"+method));
+  }
+});
+test("workspace symbols drop unresolved, invalid and private locations without leaking server data",async t=>{
+  for(const anchor of [undefined,"src/main.ts"]){
+    const f=await fixture(t),r=await runLsp(f.workspace,f.config,{action:"workspace-symbols",query:"Widget",path:anchor});
+    assert.equal(r.truncated,true);assert.equal(r.result.length,1);
+    assert.deepEqual(Object.keys(r.result[0]).sort(),["name","kind","container","path","range"].sort());
+    assert.equal(r.result[0].name,"Widget");assert.equal(r.result[0].path,"src/other.ts");
+    const messages=await f.messages();
+    assert.equal(messages.filter(m=>m.method==="textDocument/didOpen").length,anchor?1:0);
+    assert.deepEqual(messages.find(m=>m.method==="workspace/symbol").params,{query:"Widget"});
+    assert.equal(r.shutdown,"graceful");
+  }
+});
+test("workspace symbol cap, null and malformed lists are explicit",async t=>{
+  for(const mode of ["many","empty","malformed"]){
+    const f=await fixture(t,mode),req={action:"workspace-symbols",query:"item"};
+    if(mode==="malformed")await assert.rejects(runLsp(f.workspace,f.config,req),/Malformed/);
+    else {const r=await runLsp(f.workspace,f.config,req);assert.equal(r.result.length,mode==="many"?100:0);assert.equal(r.truncated,mode==="many");}
+  }
+});
+test("reject unsupported navigation before any document text is sent",async t=>{
+  const f=await fixture(t,"unsupported");
+  for(const req of [{action:"references",path:"src/main.ts",position:{line:0,character:0}},{action:"workspace-symbols",query:"A",path:"src/main.ts"}]){
+    await assert.rejects(runLsp(f.workspace,f.config,req),/advertise/);
+    assert.ok(!(await f.messages()).some(m=>m.method==="textDocument/didOpen"||m.method==="workspace/symbol"));
+  }
+});
+test("check positions, anchor and query bounds before launching the server",async t=>{
+  const f=await fixture(t);
+  for(const query of ["", "   ", "a".repeat(513), "a\n"]){
+    await assert.rejects(runLsp(f.workspace,f.config,{action:"workspace-symbols",query}),/query/);
+  }
+  await assert.rejects(runLsp(f.workspace,f.config,{action:"workspace-symbols",query:"widget",path:".env"}),/Unsafe/);
+  await assert.rejects(runLsp(f.workspace,f.config,{action:"references",path:"src/main.ts",position:{line:0,character:0},includeDeclaration:"yes"}),/boolean/);
+  await assert.rejects(stat(f.transcript),{code:"ENOENT"});
+});
+test("registry validates references options and preserves explicit execute approval",async t=>{
+  const {Registry}=await import("../dist/tools/registry.js"),f=await fixture(t);
+  for(const [k,v] of Object.entries({VELL_LSP_SERVER:f.config.executable,VELL_LSP_ARGS:JSON.stringify(f.config.args)})){
+    const before=process.env[k];process.env[k]=v;t.after(()=>{if(before===undefined)delete process.env[k];else process.env[k]=before;});
+  }
+  const invoke=(reg,args)=>reg.invoke({id:"test",name:"lsp_query",arguments:JSON.stringify(args)});
+  const base={action:"references",path:"src/main.ts",line:0,character:10};
+  const requests=[];let permit=false;
+  const r=new Registry(f.workspace,async req=>{requests.push(req);return permit},x=>x);r.setMode("bypass");
+  for(const args of [{...base,includeDeclaration:"no"},{...base,action:"implementation",includeDeclaration:false},{action:"workspace-symbols",path:"src/main.ts"}])
+    assert.equal((await invoke(r,args)).status,"error");
+  assert.equal(requests.length,0);
+  assert.equal((await invoke(r,base)).status,"denied");await assert.rejects(stat(f.transcript),{code:"ENOENT"});
+  permit=true;
+  const response=await invoke(r,{...base,includeDeclaration:false});
+  assert.equal(response.status,"ok",response.content);
+  assert.deepEqual(JSON.parse(response.content).result.map(x=>x.path),["src/other.ts"]);
+  assert.equal(requests.length,2);assert.equal(requests[1].risk,"execute");
 });

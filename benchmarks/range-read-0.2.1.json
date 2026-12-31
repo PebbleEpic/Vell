@@ -1,0 +1,635 @@
+{
+  "scope": "same-version local tool response, warm OS cache; no model calls",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "smallBytes": 20984,
+  "largeBytes": 5677790,
+  "summaries": {
+    "whole": {
+      "trials": 25,
+      "medianMs": 0.5543869999999913,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    "focus": {
+      "trials": 25,
+      "medianMs": 0.5371700000000033,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    "large-whole": {
+      "trials": 25,
+      "medianMs": 0.3754169999999988,
+      "bytes": 44,
+      "status": "error"
+    },
+    "large-focus": {
+      "trials": 25,
+      "medianMs": 3.4222859999999855,
+      "bytes": 1121,
+      "status": "ok"
+    }
+  },
+  "samples": [
+    {
+      "kind": "whole",
+      "elapsedMs": 0.8606689999999872,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.6403269999999992,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3528320000000065,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 11.541003000000003,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.6215979999999917,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5735650000000021,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3547449999999941,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 11.014578999999998,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.9913960000000088,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.8938600000000037,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.49490699999999777,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 7.482647000000014,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.604803000000004,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5798760000000129,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.7097119999999961,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.5873259999999902,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.6776529999999923,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5407260000000065,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.39522700000000555,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.754688999999985,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.6024089999999944,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5809569999999837,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.35116000000002145,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 4.174480999999986,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.619924999999995,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5112019999999973,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3754169999999988,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.515817999999996,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5261040000000037,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.4944160000000011,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.4258130000000051,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.448995999999994,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5331650000000252,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.6626310000000046,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.7186549999999841,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.1684529999999995,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.524121000000008,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.48728600000001165,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.40340899999998214,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.6258840000000134,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5614679999999908,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5601759999999842,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.40138600000000224,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.2844580000000008,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.532433999999995,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.4774710000000084,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3450210000000027,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.51622900000001,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5691989999999976,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5169199999999989,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.36836599999998043,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.252508999999975,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.49225299999997674,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5198249999999973,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.34222699999997985,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.346282000000002,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.502239000000003,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.7773839999999836,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.5235310000000197,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.4222859999999855,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.4981820000000141,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5371700000000033,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3650910000000067,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.4161770000000047,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5959900000000005,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5326040000000205,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.34349800000001096,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.437218999999999,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.6428200000000004,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5926849999999888,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3723420000000033,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.2345730000000117,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5343269999999904,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.499194000000017,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.5195240000000183,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 2.9715160000000083,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.8677800000000104,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5828200000000265,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.379683,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.408445999999998,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5543869999999913,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.4979419999999948,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.34961799999999243,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.239401000000015,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5121330000000057,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.5391340000000184,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3306090000000097,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.1426839999999743,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.5261440000000164,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.47427600000000325,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.38731500000000096,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 2.8862170000000162,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.47514699999999266,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.527497000000011,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.3511000000000024,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.4860330000000204,
+      "bytes": 1121,
+      "status": "ok"
+    },
+    {
+      "kind": "whole",
+      "elapsedMs": 0.539574999999985,
+      "bytes": 20984,
+      "status": "ok"
+    },
+    {
+      "kind": "focus",
+      "elapsedMs": 0.512283999999994,
+      "bytes": 1053,
+      "status": "ok"
+    },
+    {
+      "kind": "large-whole",
+      "elapsedMs": 0.588548000000003,
+      "bytes": 44,
+      "status": "error"
+    },
+    {
+      "kind": "large-focus",
+      "elapsedMs": 3.247682999999995,
+      "bytes": 1121,
+      "status": "ok"
+    }
+  ]
+}

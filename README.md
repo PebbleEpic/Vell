@@ -14,7 +14,19 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.2.0 — Adaptive Runtime
+## New in 0.2.1 — Connected Workspace
+
+Vell now supports targeted line-range reads for large source files, updated MCP stdio negotiation, more semantic language-server navigation, and opt-in native Codex thread continuity.
+
+- **Read only the relevant lines.** Native agents can return an inclusive line range with exact line endings, explicit pagination, and a bounded UTF-8 prefix scan for files up to 32 MiB. Full-file behavior and path approval rules are unchanged.
+- **MCP compatibility.** Modern 2026-07-28 stateless stdio and legacy handshake interoperability; `vell mcp call SERVER TOOL JSON` and `/mcp call` execute only after review. Unsupported interactions are not automatically replayed.
+- **Navigate actual code.** References, implementations, type definitions, and explicit workspace-symbol search, backed by your configured language server. Real TypeScript server smoke checks are documented.
+- **Codex continuity.** `/codex-session on` enables reviewed native thread reuse within the current Vell process. Explicit opt-in only, read-only restrictions reapplied, failures block continuation. No arbitrary session import or automatic replay.
+- **Public streaming safety.** Known configured credentials are screened across managed text chunks; no private reasoning text is surfaced.
+
+See [targeted context](docs/range-read.md), [MCP](docs/mcp.md), [LSP](docs/lsp.md), and [Codex](docs/codex-integration.md). Live account inference and native Windows behavior are not claimed by the local fixtures.
+
+## Previous: 0.2.0 — Adaptive Runtime
 
 Vell's second major release focuses on **less wasted context, faster local inspection, safer execution, and honest recovery**, not another layer of cosmetic features.
 
@@ -78,7 +90,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.2.0.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.1.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -87,7 +99,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.2.0-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.0_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.1-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.1_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

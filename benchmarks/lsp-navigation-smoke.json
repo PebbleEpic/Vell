@@ -1,0 +1,146 @@
+{
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v24.24.0",
+  "server": "typescript-language-server",
+  "serverVersion": "4.3.4",
+  "typescript": "5.9.3",
+  "scope": "Each query launches a new local server and validates a named source range; not a whole-project recall or speed benchmark.",
+  "cases": [
+    {
+      "args": [
+        "references",
+        "main.ts",
+        "2",
+        "22",
+        "--usages-only"
+      ],
+      "expected": [
+        "main.ts",
+        2,
+        21,
+        26
+      ],
+      "results": [
+        {
+          "path": "main.ts",
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 26
+            },
+            "end": {
+              "line": 0,
+              "character": 31
+            }
+          }
+        },
+        {
+          "path": "main.ts",
+          "range": {
+            "start": {
+              "line": 2,
+              "character": 21
+            },
+            "end": {
+              "line": 2,
+              "character": 26
+            }
+          }
+        }
+      ],
+      "shutdown": "graceful"
+    },
+    {
+      "args": [
+        "type-definition",
+        "main.ts",
+        "1",
+        "7"
+      ],
+      "expected": [
+        "lib.ts",
+        0,
+        17,
+        23
+      ],
+      "results": [
+        {
+          "path": "lib.ts",
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 17
+            },
+            "end": {
+              "line": 0,
+              "character": 23
+            }
+          }
+        }
+      ],
+      "shutdown": "graceful"
+    },
+    {
+      "args": [
+        "implementation",
+        "lib.ts",
+        "0",
+        "18"
+      ],
+      "expected": [
+        "lib.ts",
+        1,
+        13,
+        20
+      ],
+      "results": [
+        {
+          "path": "lib.ts",
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 13
+            },
+            "end": {
+              "line": 1,
+              "character": 20
+            }
+          }
+        }
+      ],
+      "shutdown": "graceful"
+    },
+    {
+      "args": [
+        "workspace-symbols",
+        "Receipt",
+        "main.ts"
+      ],
+      "expected": [
+        "main.ts",
+        0,
+        17,
+        24
+      ],
+      "results": [
+        {
+          "name": "Receipt",
+          "kind": 13,
+          "path": "main.ts",
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 17
+            },
+            "end": {
+              "line": 0,
+              "character": 24
+            }
+          }
+        }
+      ],
+      "shutdown": "graceful"
+    }
+  ]
+}

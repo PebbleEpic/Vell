@@ -3,6 +3,7 @@
  * configuration from the workspace and never installs a language server.
  * A trusted server remains an ordinary OS process, not a sandboxed plugin.
  */
+import { LspFrameReader } from "./lsp-framing.js";
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
@@ -23,9 +24,11 @@ type Range = Readonly<{ start: Position; end: Position }>;
 export type LspRequest =
   | Readonly<{ action: "inspect" }>
   | Readonly<{ action: "symbols" | "diagnostics"; path: string }>
-  | Readonly<{ action: "definition" | "hover"; path: string; position: Position }>;
+  | Readonly<{ action: "workspace-symbols"; query: string; path?: string }>
+  | Readonly<{ action: "references"; path: string; position: Position; includeDeclaration?: boolean }>
+  | Readonly<{ action: "definition" | "type-definition" | "implementation" | "hover"; path: string; position: Position }>;
 export type LspCapabilities = Readonly<{
-  symbols: boolean; definition: boolean; hover: boolean; pullDiagnostics: boolean;
+  symbols: boolean; workspaceSymbols: boolean; references: boolean; implementation: boolean; typeDefinition: boolean; definition: boolean; hover: boolean; pullDiagnostics: boolean;
   documentSync: "none" | "open-close"; positionEncoding: "utf-16";
 }>;
 export type LspResult = {
@@ -34,7 +37,7 @@ export type LspResult = {
   source: "language-server";
   result: unknown;
   truncated: boolean;
-  shutdown: "graceful" | "terminated";
+  shutdown: "graceful" | "terminated" | "unconfirmed";
 };
 
 type Obj = Record<string, unknown>;
@@ -126,8 +129,7 @@ async function relativeUri(workspace: Workspace, value: unknown): Promise<string
 
 class Wire {
   private child: ChildProcessWithoutNullStreams;
-  private buffer = Buffer.alloc(0);
-  private needed: number | undefined;
+  private reader = new LspFrameReader(LIMIT.header, LIMIT.frame);
   private nextId = 1;
   private pending = new Map<number, Pending>();
   private inputBytes = 0;
@@ -181,37 +183,12 @@ class Wire {
     if (this.fault) return;
     this.inputBytes += data.length;
     if (this.inputBytes > LIMIT.wireBytes) throw Error("LSP input limit");
-    this.buffer = Buffer.concat([this.buffer, data]);
-    while (true) {
-      if (this.needed === undefined) {
-        const at = this.buffer.indexOf("\r\n\r\n");
-        if (at < 0) {
-          if (this.buffer.length > LIMIT.header) throw Error("LSP header limit");
-          return;
-        }
-        if (at > LIMIT.header) throw Error("LSP header limit");
-        const header = this.buffer.subarray(0, at).toString("latin1");
-        const lines = header.split("\r\n");
-        if (lines.some(line => !/^[A-Za-z-]+:[^\r\n]*$/u.test(line))) throw Error("LSP malformed header");
-        const types = lines.filter(line => /^Content-Type:/iu.test(line));
-        if (types.length > 1) throw Error("Duplicate LSP Content-Type");
-        const charset = types[0]?.match(/(?:^|;)\s*charset\s*=\s*"?([^\s;"]+)"?/iu)?.[1];
-        if (charset !== undefined && !/^utf-?8$/iu.test(charset)) throw Error("Unsupported LSP charset");
-        const lengths = lines.filter(line => /^Content-Length:/iu.test(line));
-        if (lengths.length !== 1 || !/^Content-Length: *[0-9]+ *$/iu.test(lengths[0]!)) throw Error("LSP Content-Length");
-        this.needed = Number(lengths[0]!.split(":")[1]);
-        if (!isInt(this.needed) || this.needed < 1 || this.needed > LIMIT.frame) throw Error("LSP frame limit");
-        this.buffer = this.buffer.subarray(at + 4);
-      }
-      if (this.buffer.length < this.needed) return;
-      const body = this.buffer.subarray(0, this.needed);
-      this.buffer = this.buffer.subarray(this.needed);
-      this.needed = undefined;
+    this.reader.push(data, body => {
       if (++this.frames > LIMIT.frames) throw Error("LSP frame count");
       const message = object(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)));
       if (!message || message.jsonrpc !== "2.0") throw Error("LSP JSON-RPC");
       this.dispatch(message);
-    }
+    });
   }
   private dispatch(m: Obj): void {
     if (typeof m.method === "string") {
@@ -331,8 +308,10 @@ class Wire {
     // Kill a detached process group on POSIX. Windows descendant processes
     // are not guaranteed stopped by ordinary child termination.
     try {
-      if (process.platform !== "win32" && this.child.pid) process.kill(-this.child.pid, "SIGKILL");
-      else if (!this.ended) this.child.kill("SIGKILL");
+      if (!this.ended && this.child.exitCode === null && this.child.signalCode === null) {
+        if (process.platform !== "win32" && this.child.pid) process.kill(-this.child.pid, "SIGKILL");
+        else this.child.kill("SIGKILL");
+      }
     } catch { /* may have exited */ }
     this.child.stdin.destroy();
     this.child.stdout.destroy();
@@ -369,7 +348,7 @@ class Wire {
       }
       this.rejectPending(Error("Language server closed"));
     }
-    return graceful ? "graceful" : "terminated";
+    return graceful ? "graceful" : this.ended ? "terminated" : "unconfirmed";
   }
 }
 
@@ -386,6 +365,10 @@ function capabilities(raw: unknown): LspCapabilities {
   return {
     symbols: actionSupported(caps.documentSymbolProvider),
     definition: actionSupported(caps.definitionProvider),
+    references: actionSupported(caps.referencesProvider),
+    workspaceSymbols: actionSupported(caps.workspaceSymbolProvider),
+    implementation: actionSupported(caps.implementationProvider),
+    typeDefinition: actionSupported(caps.typeDefinitionProvider),
     hover: actionSupported(caps.hoverProvider),
     pullDiagnostics: actionSupported(caps.diagnosticProvider),
     documentSync: openClose ? "open-close" : "none",
@@ -437,19 +420,39 @@ async function normalizeSymbols(raw: unknown, workspace: Workspace, document: st
   }
   return out;
 }
-async function normalizeDefinitions(raw: unknown, workspace: Workspace, check: () => void): Promise<BoundedResults> {
+async function normalizeDefinitions(raw: unknown, workspace: Workspace, check: () => void, references = false): Promise<BoundedResults> {
   const out = new BoundedResults();
   if (raw === null) return out;
+  if (references && !Array.isArray(raw)) throw Error("Malformed references response");
   const values = Array.isArray(raw) ? raw : [raw];
   if (values.length > 500) out.truncated = true;
   for (const item of values.slice(0, 500)) {
     check();
     const obj = object(item);
-    if (!obj) { out.truncated = true; continue; }
+    if (!obj || (references && own(obj, "targetUri"))) { out.truncated = true; continue; }
     const target = await relativeUri(workspace, obj.targetUri ?? obj.uri);
     const range = checkedRange(obj.targetSelectionRange ?? obj.range);
     if (!target || !range) { out.truncated = true; continue; }
     if (!out.add({ path: target, range })) break;
+  }
+  return out;
+}
+async function workspaceSymbols(raw: unknown, workspace: Workspace, check: () => void): Promise<BoundedResults> {
+  const out = new BoundedResults();
+  if (raw === null) return out;
+  if (!Array.isArray(raw)) throw Error("Malformed workspace symbols response");
+  if (raw.length > 500) out.truncated = true;
+  for (const item of raw.slice(0, 500)) {
+    check();
+    const sym = object(item), loc = object(sym?.location), kind = sym?.kind;
+    const name = safeText(sym?.name, 256), range = checkedRange(loc?.range);
+    if (!name || !range || !isInt(kind) || kind < 1 || kind > 26) { out.truncated = true; continue; }
+    const target = await relativeUri(workspace, loc?.uri);
+    if (!target) { out.truncated = true; continue; }
+    const container = safeText(sym?.containerName, 256);
+    if ((typeof sym?.name === "string" && sym.name.length>256) ||
+        (typeof sym?.containerName === "string" && sym.containerName.length>256)) out.truncated=true;
+    if (!out.add({ name, kind, path: target, range, ...(container ? {container} : {}) })) break;
   }
   return out;
 }
@@ -496,16 +499,22 @@ function normalizeHover(raw: unknown): { result: unknown; truncated: boolean } {
 export async function runLsp(workspace: Workspace, config: LspConfig, request: LspRequest, signal?: AbortSignal): Promise<LspResult> {
   active(signal);
   validateConfig(config);
-  if (!["inspect", "symbols", "definition", "hover", "diagnostics"].includes(request.action)) throw Error("Invalid LSP action");
+  if (!["inspect", "symbols", "definition", "references", "type-definition", "implementation", "workspace-symbols", "hover", "diagnostics"].includes(request.action)) throw Error("Invalid LSP action");
   let document: { uri: string; relative: string; text: string; language: string; position?: Position } | undefined;
-  if (request.action !== "inspect") {
+  if (request.action === "workspace-symbols") {
+    if (typeof request.query !== "string" || !request.query.trim() || !safeArg(request.query) || byteLength(request.query) > 512)
+      throw Error("LSP workspace symbol query must be 1 to 512 bytes of nonempty text without controls");
+  }
+  if (request.action !== "inspect" && (request.action !== "workspace-symbols" || request.path !== undefined)) {
+    if (request.action === "references" && request.includeDeclaration !== undefined && typeof request.includeDeclaration !== "boolean")
+      throw Error("LSP includeDeclaration must be a boolean");
     if (typeof request.path !== "string") throw Error("LSP requires a workspace-relative path");
     const checked = await workspace.checked(request.path, "read");
     const text = await workspace.read(request.path);
     const language = config.language ?? LANGUAGES[path.extname(request.path).toLowerCase()];
     if (!language) throw Error("Unknown LSP language; configure VELL_LSP_LANGUAGE explicitly");
     const position = "position" in request ? inDocumentPosition(request.position, text) : undefined;
-    if ((request.action === "definition" || request.action === "hover") && !position) throw Error("LSP action requires position");
+    if ((["references", "definition", "implementation", "type-definition", "hover"].includes(request.action)) && !position) throw Error("LSP action requires position");
     document = { uri: pathToFileURL(checked.absolute).href, relative: request.path, text, language, ...(position ? {position} : {}) };
   }
   let executable: string;
@@ -525,10 +534,13 @@ export async function runLsp(workspace: Workspace, config: LspConfig, request: L
       workspaceFolders: [{ uri: root, name: "workspace" }],
       capabilities: {
         general: { positionEncodings: ["utf-16"] },
-        workspace: { applyEdit: false, configuration: false, workspaceFolders: true },
+        workspace: { applyEdit: false, configuration: false, workspaceFolders: true, symbol: { dynamicRegistration: false } },
         textDocument: {
           synchronization: { dynamicRegistration: false, willSave: false, didSave: false },
           documentSymbol: { dynamicRegistration: false, hierarchicalDocumentSymbolSupport: true },
+          references: { dynamicRegistration: false },
+          implementation: { dynamicRegistration: false, linkSupport: true },
+          typeDefinition: { dynamicRegistration: false, linkSupport: true },
           definition: { dynamicRegistration: false, linkSupport: true },
           hover: { dynamicRegistration: false, contentFormat: ["plaintext", "markdown"] },
           publishDiagnostics: { relatedInformation: false, versionSupport: true },
@@ -541,10 +553,24 @@ export async function runLsp(workspace: Workspace, config: LspConfig, request: L
     wire.notify("initialized", {});
     initialized = true;
     if (request.action === "inspect") result = { configured: true, readOnly: true };
-    else {
+    else if (request.action === "workspace-symbols") {
+      if (!caps.workspaceSymbols) throw Error("Language server does not advertise workspace symbols");
+      // Some servers index only projects containing an open document. Open
+      // exactly the optional user-selected anchor; never guess which files to send.
+      if (document && caps.documentSync === "open-close") {
+        wire.notify("textDocument/didOpen", {textDocument:{uri:document.uri,languageId:document.language,version:1,text:document.text}});
+        opened = document.uri;
+      }
+      const raw = await wire.request("workspace/symbol", {query: request.query});
+      const out = await workspaceSymbols(raw, workspace, () => wire.check());
+      result = out.items; truncated = out.truncated;
+    } else {
       if (!document) throw Error("Document not prepared");
       if ((request.action === "symbols" && !caps.symbols) ||
           (request.action === "definition" && !caps.definition) ||
+          (request.action === "references" && !caps.references) ||
+          (request.action === "type-definition" && !caps.typeDefinition) ||
+          (request.action === "implementation" && !caps.implementation) ||
           (request.action === "hover" && !caps.hover)) throw Error("Language server does not advertise this capability");
       const textDocument = { uri: document.uri };
       wire.trackDiagnostics(document.uri);
@@ -560,9 +586,14 @@ export async function runLsp(workspace: Workspace, config: LspConfig, request: L
           const out = await normalizeSymbols(raw, workspace, document.relative, () => wire.check());
           result = out.items; truncated = out.truncated; break;
         }
+        case "references":
+        case "type-definition":
+        case "implementation":
         case "definition": {
-          const raw = await wire.request("textDocument/definition", { textDocument, position: document.position });
-          const out = await normalizeDefinitions(raw, workspace, () => wire.check());
+          const method = request.action === "type-definition" ? "typeDefinition" : request.action;
+          const context = request.action === "references" ? {context:{includeDeclaration:request.includeDeclaration ?? true}} : {};
+          const raw = await wire.request("textDocument/" + method, { textDocument, position: document.position, ...context });
+          const out = await normalizeDefinitions(raw, workspace, () => wire.check(), request.action === "references");
           result = out.items; truncated = out.truncated; break;
         }
         case "hover": {

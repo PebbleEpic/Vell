@@ -50,7 +50,7 @@ function childSchemas(role:DelegateRole):ToolSchema[]{
   const path = {type:"string",description:"Project-relative path; use . for root."};
   const base:ToolSchema[]=[
     {name:"list_files",description:"List safe project files and directories.",parameters:{type:"object",properties:{path},required:["path"],additionalProperties:false}},
-    {name:"read_file",description:"Read bounded project text after user approval.",parameters:{type:"object",properties:{path},required:["path"],additionalProperties:false}},
+    {name:"read_file",description:"Read bounded project text after user approval; optionally specify inclusive one-based startLine/endLine (max 200).",parameters:{type:"object",properties:{path,startLine:{type:"integer",minimum:1,maximum:2000000},endLine:{type:"integer",minimum:1,maximum:2000000}},required:["path"],additionalProperties:false}},
     {name:"search_text",description:"Search literal project text after user approval.",parameters:{type:"object",properties:{path,query:{type:"string",description:"Nonempty literal search query."}},required:["path","query"],additionalProperties:false}},
   ];
   if(role==="researcher")base.push(...structuredClone(webSchemas),{name:"inspect_project",description:"Inspect root manifests with explicit approval; no execution.",parameters:{type:"object",properties:{},required:[],additionalProperties:false}});

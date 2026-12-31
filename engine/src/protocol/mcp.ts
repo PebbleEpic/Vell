@@ -7,6 +7,9 @@ import path from "node:path";
 import {minimalEnvironment} from "../tools/process.js";
 import {asObject} from "../core/limits.js";
 
+import {McpLineFramer} from "./mcp-framer.js";
+import {MCP_MODERN,requestMeta,modernComplete,modernDiscover,modernError} from "./mcp-modern.js";
+
 const FRAME_BYTES = 256 * 1024;
 const TRAFFIC_BYTES = 2 * 1024 * 1024;
 const CONFIG_BYTES = 256 * 1024;
@@ -26,7 +29,7 @@ const inside=(root:string,target:string)=>{const rel=path.relative(root,target);
 
 export type McpServerConfig = {name:string; command:string; args:string[]};
 export type McpTool = {name:string; description?:string; inputSchema:Record<string,unknown>};
-export type McpToolResult = {isError:boolean; content:{type:"text";text:string}[]; structuredContent?:Record<string,unknown>; omittedContent:number};
+export type McpToolResult = {isError:boolean; content:{type:"text";text:string}[]; structuredContent?:unknown; omittedContent:number};
 export type McpOptions = {timeoutMs?:number; signal?:AbortSignal};
 
 export function validateMcpConfig(value:unknown):McpServerConfig {
@@ -123,6 +126,7 @@ export class McpStore {
 }
 
 type Pending={id:number;method:string;resolve:(value:unknown)=>void;reject:(error:Error)=>void;timer:ReturnType<typeof setTimeout>;abort:()=>void};
+class ProbeTimeout extends Error {}
 class RpcError extends Error {constructor(readonly code:number){super("MCP server returned JSON-RPC error "+code);}}
 
 export class McpClient {
@@ -131,7 +135,9 @@ export class McpClient {
   private readonly signal:AbortSignal|undefined;
   private pending:Pending|undefined;
   private sequence=0;
-  private buffer=Buffer.alloc(0);
+  private readonly framer=new McpLineFramer(FRAME_BYTES);
+  private timedOutProbeId:number|undefined;
+  private era:"probe"|"legacy"|"modern"="probe";
   private bytes=0;
   private sentBytes=0;
   private messages=0;
@@ -163,7 +169,18 @@ export class McpClient {
   static async connect(config:McpServerConfig,cwd:string,opts:McpOptions={}):Promise<McpClient>{
     const client=new McpClient(config,cwd,opts);
     try{
-      const res=asObject(await client.request("initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"vell",version:"0.5"}}));
+      // One child per explicit launch. A silent pre-initialize legacy server is
+      // probed briefly on this same pipe; an effect is never sent twice.
+      try {
+        const res=await client.request("server/discover",{_meta:requestMeta()});
+        client.toolCapability=modernDiscover(res);
+        client.protocolVersion=MCP_MODERN; client.era="modern";
+        return client;
+      } catch(e) {
+        if (!(e instanceof ProbeTimeout) && !(e instanceof RpcError && !modernError(e.code))) throw e;
+      }
+      client.era="legacy";
+      const res=asObject(await client.request("initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"vell-mcp",version:"2"}}));
       if(typeof res.protocolVersion!=="string"||!VERSIONS.has(res.protocolVersion))throw Error("Unsupported MCP protocol version");
       const caps=asObject(res.capabilities), server=asObject(res.serverInfo);
       if(typeof server.name!=="string"||typeof server.version!=="string")throw Error("Invalid MCP server identity");
@@ -180,18 +197,13 @@ export class McpClient {
   }
   private consume(data:Buffer):void{
     if(this.closing||!this.count(data.length))return;
-    this.buffer=Buffer.concat([this.buffer,data]);
     try{
-      let newline:number;
-      while((newline=this.buffer.indexOf(10))>=0){
-        if(newline>FRAME_BYTES)throw Error("MCP frame exceeds byte limit");
-        const line=this.buffer.subarray(0,newline);this.buffer=this.buffer.subarray(newline+1);
+      this.framer.feed(data,line=>{
+        if(this.failure)throw this.failure;
         if(++this.messages>MAX_MESSAGES)throw Error("MCP message limit exceeded");
         const decoded=new TextDecoder("utf-8",{fatal:true}).decode(line);
         this.receive(asObject(JSON.parse(decoded)));
-        if(this.failure)return;
-      }
-      if(this.buffer.length>FRAME_BYTES)throw Error("MCP frame exceeds byte limit");
+      });
     }catch(e){this.fail(e instanceof Error&&e.message.startsWith("MCP ")?e:Error("Malformed MCP message"));}
   }
   private receive(msg:Record<string,unknown>):void{
@@ -199,6 +211,7 @@ export class McpClient {
     if(own(msg,"method")){
       if(typeof msg.method!=="string"||own(msg,"result")||own(msg,"error"))throw Error("MCP malformed request");
       if(own(msg,"id")){
+        if(this.era!=="legacy")throw Error("MCP server request forbidden without a legacy handshake");
         const id=msg.id;if(typeof id!=="string"&&typeof id!=="number")throw Error("MCP invalid server request ID");
         if(msg.method==="ping")this.write({jsonrpc:"2.0",id,result:{}});
         else this.write({jsonrpc:"2.0",id,error:{code:-32601,message:"Method not supported"}});
@@ -210,6 +223,15 @@ export class McpClient {
         }
       }
       return;
+    }
+    // A delayed legacy error for an expired discovery probe can race with
+    // initialize. Only drop that exact non-modern error, once. A late modern
+    // success or modern error invalidates the legacy assumption: stop.
+    if(this.timedOutProbeId!==undefined && msg.id===this.timedOutProbeId){
+      this.timedOutProbeId=undefined;
+      const e=own(msg,"error") && !own(msg,"result") ? asObject(msg.error) : undefined;
+      if(e && Number.isSafeInteger(e.code) && typeof e.message==="string" && !modernError(e.code as number))return;
+      throw Error("MCP late discovery response conflicts with legacy negotiation");
     }
     if(!this.pending||msg.id!==this.pending.id||own(msg,"result")===own(msg,"error"))throw Error("MCP unexpected or malformed response");
     if(own(msg,"error")){
@@ -247,6 +269,11 @@ export class McpClient {
       const id=++this.sequence;
       const stop=(reason:string)=>{
         if(!this.pending||this.pending.id!==id)return;
+        if(method==="server/discover" && reason==="request timed out"){
+          this.timedOutProbeId=id;
+          this.settle(undefined,new ProbeTimeout("MCP discovery timed out"));
+          return;
+        }
         if(method!=="initialize"){
           try{this.write({jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:id,reason}});}catch{}
         }
@@ -255,10 +282,10 @@ export class McpClient {
         this.failure=Error("MCP "+reason);
       };
       const abort=()=>stop("request cancelled");
-      const timer=setTimeout(()=>stop("request timed out"),this.timeoutMs);
+      const timer=setTimeout(()=>stop("request timed out"),method==="server/discover"?Math.min(1500,this.timeoutMs):this.timeoutMs);
       this.pending={id,method,resolve,reject,timer,abort};
       this.signal?.addEventListener("abort",abort,{once:true});
-      try{this.write({jsonrpc:"2.0",id,method,params});}catch(e){this.fail(e instanceof Error?e:Error("MCP write failed"));}
+      try{this.write({jsonrpc:"2.0",id,method,params:this.era==="modern"?{...params,_meta:requestMeta()}:params});}catch(e){this.fail(e instanceof Error?e:Error("MCP write failed"));}
     });
   }
   async listTools():Promise<McpTool[]>{
@@ -268,6 +295,7 @@ export class McpClient {
     this.catalogueChanged=false;this.knownTools.clear();
     for(let page=0;page<MAX_PAGES;page++){
       const result=asObject(await this.request("tools/list",cursor!==undefined?{cursor}:{}));
+      if(this.era==="modern")modernComplete(result,true);
       if(!Array.isArray(result.tools))throw Error("Invalid MCP tool catalogue");
       for(const raw of result.tools){
         const t=asObject(raw),schema=asObject(t.inputSchema);
@@ -290,6 +318,7 @@ export class McpClient {
     asObject(args);
     if(Buffer.byteLength(JSON.stringify(args))>32*1024)throw Error("MCP arguments exceed byte limit");
     const result=asObject(await this.request("tools/call",{name,arguments:args}));
+    if(this.era==="modern")modernComplete(result,false);
     if(!Array.isArray(result.content)||result.content.length>128||(result.isError!==undefined&&typeof result.isError!=="boolean"))throw Error("Malformed MCP tool result");
     const content:McpToolResult["content"]=[];let omittedContent=0;
     for(const raw of result.content){
@@ -298,7 +327,7 @@ export class McpClient {
       else if(typeof block.type==="string")omittedContent++;
       else throw Error("Malformed MCP content block");
     }
-    return {isError:result.isError===true,content,omittedContent,...(result.structuredContent!==undefined?{structuredContent:asObject(result.structuredContent)}:{})};
+    return {isError:result.isError===true,content,omittedContent,...(result.structuredContent!==undefined?{structuredContent:this.era==="modern"?result.structuredContent:asObject(result.structuredContent)}:{})};
   }
   async close():Promise<void>{
     if(this.closing)return;this.closing=true;

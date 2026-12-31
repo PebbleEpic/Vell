@@ -7,6 +7,10 @@ import {minimalEnvironment,runProcess} from "../tools/process.js";
 import {asObject,safeTerminal,byteLength} from "../core/limits.js";
 import type {ExternalRequest,ExternalResult,ExternalStatus,ExternalUsage,ExternalEvent} from "./types.js";
 
+import {matchesLaunchBinding,type LaunchBinding} from "./store.js";
+
+const NATIVE_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+type NativeTurn={cwd:string;resume?:string};
 const MAX_STREAM=2*1024*1024, MAX_FRAME=256*1024, MAX_EVENTS=1024, MAX_TEXT=64*1024;
 const CONTROL=/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 const MODEL=/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$/u;
@@ -26,11 +30,19 @@ async function checked(executable:string,cwd:string):Promise<{executable:string;
 }
 
 /** Fixed documented exec flags. No caller-controlled switches, extra shell, trust, or elevation. */
-export function codexExecArgs(model?:string):string[]{
+export function codexExecArgs(model?:string,native?:NativeTurn):string[]{
   if(model!==undefined&&!MODEL.test(model))throw Error("Invalid Codex model identifier");
-  return ["exec","--json","--sandbox","read-only","--ephemeral","--ignore-user-config",
-    "--no-subagents","--web-search","disabled","--disable","hooks","--disable","apps","--disable","plugins","--disable","multi_agent_v2",
-    "-c",'approval_policy="never"',"--skip-git-repo-check",...(model?["--model",model]:[]),"-"];
+  // Use documented TOML/feature overrides. Some genuine CLIs reject the
+  // historical --no-subagents and --web-search flags during argument parsing.
+  const fixed=["--json","--ignore-user-config","--disable","multi_agent","--disable","multi_agent_v2",
+    "--disable","hooks","--disable","apps","--disable","plugins","-c",'web_search="disabled"',
+    "-c",'approval_policy="never"',"--skip-git-repo-check",...(model?["--model",model]:[])];
+  if(native?.resume!==undefined){
+    if(!NATIVE_ID.test(native.resume))throw Error("Invalid Codex continuation UUID");
+    // Codex documents cwd and sandbox as *parent* options on resume.
+    return ["exec","--sandbox","read-only","-C",native.cwd,"resume",...fixed,native.resume,"-"];
+  }
+  return ["exec","--sandbox","read-only",...(native?["-C",native.cwd]:["--ephemeral"]),...fixed,"-"];
 }
 /** Only for explicit user invocation; Vell never reads or supplies login credentials. */
 export function codexLoginArgs(deviceAuth=false):string[]{return deviceAuth?["login","--device-auth"]:["login"];}
@@ -156,6 +168,10 @@ function consumeEvent(raw:unknown,state:ParserState,emit:(event:ExternalEvent)=>
 }
 
 export async function runCodex(request:ExternalRequest):Promise<ExternalResult>{
+  if(request.sessionId!==undefined)return {ok:false,summary:"",exitCode:null,reason:"Unbound Codex resume is not permitted"};
+  return execute(request);
+}
+async function execute(request:ExternalRequest,native?:NativeTurn):Promise<ExternalResult>{
   const result:ExternalResult={ok:false,summary:"",exitCode:null};
   if(request.signal?.aborted)return {...result,cancelled:true,reason:"Codex request cancelled"};
   let config:{executable:string;cwd:string},args:string[];
@@ -163,7 +179,7 @@ export async function runCodex(request:ExternalRequest):Promise<ExternalResult>{
   try{
     if(typeof request.prompt!=="string"||!request.prompt.trim()||byteLength(request.prompt)>MAX_TEXT||request.prompt.includes("\0"))throw Error("Invalid Codex prompt");
     timeout=managedGenerationLimit(request.timeoutMs);if(timeout<100)throw Error("Invalid Codex timeout");
-    args=codexExecArgs(request.model);
+    args=codexExecArgs(request.model,native);
     config=await checked(request.executable,request.cwd);
   }catch(e){return {...result,reason:e instanceof Error&&/^(?:Invalid Codex|Use the installed|Codex requires|Codex executable)/u.test(e.message)?e.message:"Codex executable or workspace unavailable"};}
   if(request.signal?.aborted)return {...result,cancelled:true,reason:"Codex request cancelled"};
@@ -187,7 +203,12 @@ export async function runCodex(request:ExternalRequest):Promise<ExternalResult>{
       if(line.length>MAX_FRAME)throw new CodexProtocolError("Codex JSON line exceeds byte limit");
       if(line.length===0)throw new CodexProtocolError("Empty Codex JSON line");
       const text=new TextDecoder("utf-8",{fatal:true}).decode(line);
-      consumeEvent(JSON.parse(text),state,emit);
+      const frame=asObject(JSON.parse(text));
+      if(native&&frame.type==="thread.started"&&(typeof frame.thread_id!=="string"||
+          !NATIVE_ID.test(frame.thread_id)||(native.resume!==undefined&&frame.thread_id!==native.resume))){
+        throw new CodexProtocolError("Codex returned an unexpected native thread identity; continuation blocked");
+      }
+      consumeEvent(frame,state,emit);
     };
     child.stdout.on("data",(data:Buffer)=>{
       if(!bounded(data.length))return;
@@ -211,4 +232,60 @@ export async function runCodex(request:ExternalRequest):Promise<ExternalResult>{
     });
     child.stdin.end(request.prompt,"utf8");
   });
+}
+
+
+/**
+ * Explicit per-chat opt-in to provider-owned persisted threads. We deliberately
+ * retain only a UUID and the reviewed binding in memory; no scanning logs,
+ * account stores, --last resolution or cross-process recovery. Each approved
+ * message launches one read-only exec process; this is not a daemon.
+ */
+export class CodexConversation {
+  private binding:LaunchBinding|undefined;
+  private workspace:string|undefined;
+  private id:string|undefined;
+  private model:string|undefined;
+  private count=0;
+  private blocked=false;
+  private active:AbortController|undefined;
+  private epoch=0;
+  get state():"busy"|"blocked"|"ready"|"new" {
+    return this.active?"busy":this.blocked?"blocked":this.id?"ready":"new";
+  }
+  /** Used when launch review is invalidated outside the adapter. A new
+   * explicit review and close/reset are required before another native turn. */
+  invalidate():void{
+    ++this.epoch;this.active?.abort();this.id=undefined;this.blocked=true;
+  }
+  async close():Promise<void>{
+    ++this.epoch;this.active?.abort();this.binding=undefined;this.workspace=undefined;this.id=undefined;
+    this.model=undefined;this.blocked=false;this.count=0;
+  }
+  async run(req:ExternalRequest,binding:LaunchBinding):Promise<ExternalResult>{
+    const refuse=(reason:string):ExternalResult=>({ok:false,summary:"",exitCode:null,reason});
+    if(this.active)return refuse("Codex conversation already has a pending turn");
+    if(this.blocked)return refuse("Codex conversation blocked after an uncertain outcome; start a new conversation explicitly");
+    if(req.sessionId!==undefined||req.effort!==undefined)return refuse("Unreviewed Codex continuation arguments");
+    if(binding.app!=="codex"||binding.kind!=="managed"||binding.executable!==req.executable||
+      (this.binding&&(!matchesLaunchBinding(this.binding,binding)||this.workspace!==req.cwd||this.model!==req.model))){
+      this.blocked=true;return refuse("Codex launch binding or model changed; start a new conversation explicitly");
+    }
+    if(this.count>=64)return refuse("Codex conversation reached its 64-turn limit; start a new conversation explicitly");
+    if(req.signal?.aborted)return {...refuse("Codex request cancelled before launch"),cancelled:true};
+    const epoch=this.epoch,ctl=new AbortController();
+    const abort=()=>ctl.abort();
+    this.active=ctl;this.binding={...binding};this.workspace=req.cwd;this.model=req.model;
+    req.signal?.addEventListener("abort",abort,{once:true});
+    try{
+      const result=await execute({...req,signal:ctl.signal},{cwd:req.cwd,...(this.id?{resume:this.id}:{})});
+      if(epoch!==this.epoch)return {...refuse("Codex conversation closed; result not retained"),cancelled:true};
+      if(!result.ok||!result.sessionId||!NATIVE_ID.test(result.sessionId)){
+        this.blocked=true;return {...result,ok:false,reason:result.reason??"Codex did not confirm a reusable thread; continuation blocked"};
+      }
+      this.id=result.sessionId;this.count++;
+      return result;
+    }catch(e){if(epoch===this.epoch)this.blocked=true;throw e;}
+    finally{req.signal?.removeEventListener("abort",abort);this.active=undefined;}
+  }
 }

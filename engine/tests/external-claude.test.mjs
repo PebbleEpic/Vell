@@ -44,6 +44,12 @@ if(mode==="tool") {
   output({type:"stream_event",parent_tool_use_id:null,event:{type:"content_block_start",content_block:{type:"tool_use",name:"Bash",input:{command:"danger"}}}});
   await new Promise(()=>setTimeout(()=>{},100));process.exit(0);
 }
+if(mode.startsWith("fault:")){
+ const code=mode.slice(6);
+ if(code.startsWith("error_max_"))output({type:"result",subtype:code,is_error:true,errors:["PRIVATE_PROVIDER_DETAIL"]});
+ else output({type:"assistant",error:code,parent_tool_use_id:null,message:{content:[{type:"text",text:"PRIVATE_PROVIDER_DETAIL"}]}});
+ process.exit(0);
+}
 if(mode==="incomplete")process.exit(0);
 const delta=text=>({type:"stream_event",parent_tool_use_id:null,event:{type:"content_block_delta",delta:{type:"text_delta",text}}});
 output({type:"stream_event",parent_tool_use_id:null,event:{type:"content_block_delta",delta:{type:"thinking_delta",thinking:"PRIVATE_REASONING"}}});
@@ -211,4 +217,13 @@ test("Claude partial text and reported reasoning phase are observable before res
  assert.equal(r.ok,true,r.reason);assert.equal(events.filter(e=>e.type==="text").map(e=>e.text).join(""),r.summary);
  assert.ok(events.some(e=>e.type==="status"&&e.text.includes("reported reasoning activity")));
  assert.doesNotMatch(JSON.stringify(events),/PRIVATE_REASONING|PRIVATE_REPLAY/);
+});
+
+test("structured provider failures show actionable public categories, never raw billing or diagnostic text",posix,async t=>{
+ for(const [code,display] of [["billing_error",/billing error/],["rate_limit",/rate limit/],["authentication_failed",/credential/],["invalid_request",/rejected this request/],["server_error",/server error/],["future-sensitive-error",/private details omitted/],["error_max_turns",/turn limit/],["error_max_budget_usd",/budget limit/]]){
+  const f=await fixture(t,"fault:"+code),events=[];
+  const r=await runClaude({...f,prompt:"test only",onEvent:e=>events.push(e)});
+  assert.equal(r.ok,false);assert.match(r.reason,display);assert.equal(r.summary,"");
+  assert.ok(!events.some(e=>e.type==="text"));assert.doesNotMatch(JSON.stringify([r,events]),/PRIVATE_PROVIDER_DETAIL|future-sensitive-error/);
+ }
 });

@@ -33,6 +33,17 @@ export async function runLspCommand(workspace: Workspace, values: string[], sign
     case "diagnostics":
       if (values.length !== 2) throw Error("Usage: vell lsp " + command + " <workspace-relative-file>");
       request = { action: command, path: values[1]! }; break;
+    case "workspace-symbols":
+      if (values.length !== 2 && values.length !== 3) throw Error("Usage: vell lsp workspace-symbols <query> [workspace-relative-anchor-file]");
+      request = { action: command, query: values[1]!, ...(values.length === 3 ? {path: values[2]!} : {}) }; break;
+    case "references": {
+      if (values.length !== 4 && !(values.length === 5 && values[4] === "--usages-only"))
+        throw Error("Usage: vell lsp references <workspace-relative-file> <line0> <utf16character0> [--usages-only]");
+      request = { action: command, path: values[1]!, position: {line: coordinate(values[2]),character: coordinate(values[3])}, includeDeclaration: values.length === 4 };
+      break;
+    }
+    case "implementation":
+    case "type-definition":
     case "definition":
     case "hover": {
       if (values.length !== 4) throw Error("Usage: vell lsp " + command + " <workspace-relative-file> <line0> <utf16character0>");
@@ -40,7 +51,7 @@ export async function runLspCommand(workspace: Workspace, values: string[], sign
       request = { action: command, path: values[1]!, position };
       break;
     }
-    default: throw Error("LSP actions: list, inspect, symbols, hover, definition, diagnostics");
+    default: throw Error("LSP actions: list, inspect, symbols, hover, definition, references, implementation, type-definition, workspace-symbols, diagnostics");
   }
   return runLsp(workspace, config, request, signal);
 }

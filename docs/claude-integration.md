@@ -71,3 +71,9 @@ tool inputs are not relayed. API-key-only restricted mode and tool prevention
 are unchanged. Delayed subprocess tests verify pre-completion text delivery,
 exact final text, and suppressed private content. See the official
 [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).
+
+### Failure categories without leaking provider output
+
+When the installed CLI emits a typed assistant failure, Vell reports sign-in, billing, rate limiting, an invalid request or a provider server error, as applicable. A run that reaches its own spending or turn limit is labeled separately: neither means the account has run out of credit. Vell suppresses the raw assistant error body and unknown error names and does not replay the failed prompt automatically. Plain exit codes or unstructured stderr are not evidence for a specific billing, network or account diagnosis. This integration does not add subscription support.
+
+The typed fields come from Anthropic's [Agent SDK message definitions](https://github.com/anthropics/claude-agent-sdk-python/blob/main/src/claude_agent_sdk/types.py) and [parser](https://github.com/anthropics/claude-agent-sdk-python/blob/main/src/claude_agent_sdk/_internal/message_parser.py). The Linux tests exercise eight synthetic failure cases using local executable fixtures, not a live Claude account.

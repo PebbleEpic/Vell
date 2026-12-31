@@ -25,13 +25,13 @@ export const schemas:ToolSchema[]=[
   schema("apply_patch","Apply several unique non-overlapping exact replacements to one existing file after complete review.",{path:S("Project-relative file"),hunks:{type:"array",minItems:1,maxItems:16,items:{type:"object",properties:{old:S("Exact original fragment"),new:S("Replacement text")},required:["old","new"],additionalProperties:false}}},["path","hunks"]),
   schema("mcp_list","List tools on an explicitly user-configured local MCP server. Launches an approved executable with OS permissions.",{server:S("Configured server name")},["server"]),
   schema("mcp_call","Call a discovered tool on a user-configured local MCP server. Explicit execution permission required.",{server:S("Configured server"),tool:S("Discovered tool name"),arguments:{type:"object"}},["server","tool","arguments"]),
-  schema("lsp_query","Request symbols, definition, hover or diagnostics from explicitly configured local language server. Requires approval to launch executable.",{path:S("Project-relative file"),action:{type:"string",enum:["symbols","definition","hover","diagnostics"]},line:{type:"integer",minimum:0},character:{type:"integer",minimum:0}},["path","action"]),
+  schema("lsp_query","Inspect symbols, locations, references, implementation, type definition, hover or diagnostics using an explicitly configured local language server. Requires launch approval.",{path:S("Project-relative file"),action:{type:"string",enum:["symbols","definition","type-definition","implementation","references","hover","diagnostics"]},line:{type:"integer",minimum:0},character:{type:"integer",minimum:0},includeDeclaration:{type:"boolean",description:"References only; default true. False requests usages only."}},["path","action"]),
   schema("search_repository","Find file paths and heuristic declaration hints; refreshes bounded incremental index after user approval.",{query:S("Nonempty search"),directory:S("Project-relative directory or ."),kind:{type:"string",enum:["file","symbol","all"]}},["query","directory","kind"]),
   schema("get_plan","Read the current agent-reported plan.",{},[]),
   schema("project_brief","Retrieve task-relevant bounded project evidence after read approval, including scoped guidance as untrusted reference data. Exact excerpts are not executed.",{query:S("Focused project question or file path")},["query"]),
   schema("inspect_project","Inspect bounded root manifests, declared dependencies and candidate verification commands after read approval. Does not execute anything.",{},[]),
   schema("list_files","List safe project files and folders.",{path:S("Project-relative directory or .")},["path"]),
-  schema("read_file","Read bounded UTF-8 project file with approval.",{path:S("Project-relative file")},["path"]),
+  schema("read_file","Read bounded UTF-8 project file with approval. For large files or targeted context, supply inclusive one-based startLine and endLine (max 200 lines).",{path:S("Project-relative file"),startLine:{type:"integer",minimum:1,maximum:2000000},endLine:{type:"integer",minimum:1,maximum:2000000}},["path"]),
   schema("search_text","Search literal text in bounded project tree with approval.",{path:S("Directory or ."),query:S("Literal search query")},["path","query"]),
   schema("edit_file","Replace one unique exact text fragment with approval.",{path:S("File"),old:S("Exact old text"),new:S("Replacement")},["path","old","new"]),
   schema("write_file","Create or replace a bounded UTF-8 file with approval.",{path:S("File"),content:S("Full replacement text")},["path","content"]),
@@ -214,6 +214,16 @@ export class Registry{
         }
         case "read_file":{
           const p=stringField(a,"path",1024);await this.workspace.checked(p,"read");
+          const ranged=a.startLine!==undefined||a.endLine!==undefined;
+          if(ranged){
+            const {parseRange,readLineRange}=await import("./range-read.js");
+            const range=parseRange(a.startLine,a.endLine);
+            if(!await permit("Read file lines",p+" · lines "+range.startLine+"–"+range.endLine+"\nOnly the selected lines are returned to your configured model. Bounded UTF-8 prefix scan; no edits.","read"))return denied();
+            const result=await readLineRange(this.workspace,p,range,signal);
+            // A custom redactor can expand text, so never let generic row
+            // truncation silently invalidate pagination metadata.
+            return json(result);
+          }
           if(!await permit("Read file",p+"\nContent will be sent to your configured model.","read"))return denied();
           return text(await this.workspace.read(p,LIMITS.fileBytes,signal));
         }
@@ -261,8 +271,9 @@ export class Registry{
           const config=readLspConfig();if(!config)throw Error("No explicit local language server configured");
           const path=stringField(a,"path",1024),action=a.action;await this.workspace.checked(path,"read");
           let request:LspRequest;
+          if(a.includeDeclaration!==undefined&&(action!=="references"||typeof a.includeDeclaration!=="boolean"))throw Error("includeDeclaration is a boolean for references only");
           if((action==="symbols"||action==="diagnostics")&&a.line===undefined&&a.character===undefined)request={action,path};
-          else if((action==="definition"||action==="hover")&&typeof a.line==="number"&&Number.isSafeInteger(a.line)&&a.line>=0&&a.line<=1_000_000&&typeof a.character==="number"&&Number.isSafeInteger(a.character)&&a.character>=0&&a.character<=1_000_000)request={action,path,position:{line:a.line,character:a.character}};
+          else if((action==="definition"||action==="implementation"||action==="type-definition"||action==="references"||action==="hover")&&typeof a.line==="number"&&Number.isSafeInteger(a.line)&&a.line>=0&&a.line<=1_000_000&&typeof a.character==="number"&&Number.isSafeInteger(a.character)&&a.character>=0&&a.character<=1_000_000)request={action,path,position:{line:a.line,character:a.character},...(action==="references"&&typeof a.includeDeclaration==="boolean"?{includeDeclaration:a.includeDeclaration}:{})};
           else throw Error("Invalid LSP action or position");
           const preview=JSON.stringify({cwd:this.workspace.root,executable:config.executable,args:config.args,request});
           if(byteLength(preview)>32*1024||!reviewable(preview))throw Error("LSP request too large to review");

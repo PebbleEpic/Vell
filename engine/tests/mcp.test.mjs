@@ -22,7 +22,8 @@ process.stderr.write("diagnostic unrelated to protocol\n");
 rl.on("line",line=>{
  const x=JSON.parse(line);
  fs.appendFileSync(marker,(x.method??"response:"+x.id)+"\n");
- if(x.method==="initialize"){
+ if(x.method==="server/discover"){process.stdout.write(JSON.stringify({jsonrpc:"2.0",id:x.id,error:{code:-32601,message:"unknown"}})+"\n");}
+ else if(x.method==="initialize"){
    if(mode==="invalid"){process.stdout.write("not-json\n");return;}
    if(mode==="huge"){process.stdout.write("a".repeat(300000));return;}
    if(mode==="stall")return;

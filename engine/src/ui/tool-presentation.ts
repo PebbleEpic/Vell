@@ -13,7 +13,8 @@ export function toolTarget(name:string,args:string|undefined):string{
  if(name==="delegate")return str(a.role);
  if(name==="delegate_parallel"&&Array.isArray(a.jobs))return plural(a.jobs.length,"specialist");
  if(name.startsWith("mcp_"))return [str(a.server),str(a.tool)].filter(Boolean).join(" / ");
- if(name==="lsp_query")return [str(a.path),str(a.operation??a.method)].filter(Boolean).join(" · ");
+ if(name==="read_file"&&count(a.startLine)!==undefined&&count(a.endLine)!==undefined)return tidy(str(a.path)+" · "+a.startLine+"–"+a.endLine);
+ if(name==="lsp_query")return [str(a.path),str(a.action??a.operation??a.method)].filter(Boolean).join(" · ");
  return str(a.path);
 }
 export function toolSummary(name:string,phase:string|undefined,detail:string|undefined):string{
@@ -33,6 +34,7 @@ export function toolSummary(name:string,phase:string|undefined,detail:string|und
  if(phase==="error")return r?"failed · details available":tidy(text,140)||"failed";
  if((name==="search_text"||name==="search_repository")&&Array.isArray(r?.hits))return plural(r.hits.length,"match")+(r.truncated===true?" · limited":"");
  if(name==="list_files"&&Array.isArray(r?.files))return plural(r.files.length,"entry")+(r.truncated===true?" · limited":"");
+ if(name==="read_file"&&r?.kind==="line-range"&&Array.isArray(r.lines))return plural(r.lines.length,"line")+(r.limited===true?" · limited":"");
  if(name==="read_file"&&text)return plural(text.split(/\r?\n/u).length,"displayed line");
  if(name==="delegate"&&r&&count(r.steps)!==undefined)return plural(Number(r.steps),"request")+(r.ok===true?" · report ready":"");
  if(name==="delegate_parallel"&&Array.isArray(r?.jobs))return plural(r.jobs.filter(j=>j&&j.status==="completed").length,"completed job")+" / "+r.jobs.length;

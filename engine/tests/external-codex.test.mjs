@@ -80,7 +80,7 @@ test("fixed Codex argv uses documented read-only/ephemeral stdin request and saf
  const args=codexExecArgs("fixture-model");
  assert.equal(args[0],"exec");assert.equal(args.at(-1),"-");
  assert.ok(args.includes("--json"));assert.deepEqual(args.slice(args.indexOf("--sandbox"),args.indexOf("--sandbox")+2),["--sandbox","read-only"]);
- assert.ok(args.includes("--ignore-user-config"));assert.ok(args.includes("--ephemeral"));assert.ok(args.includes("--no-subagents"));
+ assert.ok(args.includes("--ignore-user-config"));assert.ok(args.includes("--ephemeral"));assert.ok(args.includes("multi_agent"));assert.ok(args.includes("multi_agent_v2"));assert.ok(args.includes('web_search="disabled"'));
  assert.ok(!args.includes("--trust")&&!args.includes("--dangerously-bypass-approvals-and-sandbox")&&!args.includes("--ignore-rules"));
  assert.throws(()=>codexExecArgs("--danger-full-access"),/Invalid/);
  assert.deepEqual(codexLoginArgs(),["login"]);assert.deepEqual(codexLoginArgs(true),["login","--device-auth"]);

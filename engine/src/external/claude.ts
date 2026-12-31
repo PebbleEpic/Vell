@@ -130,6 +130,19 @@ function readUsage(raw:unknown):ExternalUsage|undefined {
   return {input:usage.input_tokens,output:usage.output_tokens,...(integer(usage.cache_read_input_tokens)?{cachedInput:usage.cache_read_input_tokens}:{})};
 }
 
+/** Only typed, public SDK failure identifiers are interpreted. Never show
+ * raw provider error text (which can include a request, account or key). */
+function assistantFailure(code:unknown):string{
+  switch(code){
+    case "authentication_failed":return "Claude Code rejected the credential; review the account in the official CLI";
+    case "billing_error":return "Claude Code reported a billing error; check billing with your provider";
+    case "rate_limit":return "Claude Code reported a rate limit; Vell did not replay this request";
+    case "invalid_request":return "Claude Code rejected this request; verify the chosen model and input";
+    case "server_error":return "Claude Code reported a provider server error; Vell did not replay this request";
+    default:return "Claude Code reported an assistant error; private details omitted";
+  }
+}
+
 class StreamParser {
   private buffer = Buffer.alloc(0);
   private wireBytes = 0;
@@ -229,6 +242,8 @@ class StreamParser {
         throw Error("Claude Code attempted unexpected tool or subagent activity; stopped");
       }
       if(m.type==="assistant"&&!this.initialized)throw Error("Unexpected assistant message before initialization");
+      if(m.type==="assistant"&&m.error!==null&&m.error!==undefined)throw Error(assistantFailure(m.error));
+      if(m.type==="assistant"&&this.resultSeen)throw Error("Unexpected Claude Code assistant message after result");
       if(m.type==="assistant"&&Array.isArray(content)&&!this.streamed){
         const publicText=content.filter(v=>object(v)?.type==="text").map(v=>object(v)?.text).filter((v):v is string=>typeof v==="string").join("");
         const clean=safeTerminal(publicText);
@@ -244,6 +259,8 @@ class StreamParser {
           integer(m.num_turns)&&m.num_turns>1 ||
           m.stop_reason==="max_tokens" || m.stop_reason==="tool_use" || m.stop_reason==="pause_turn") {
         // SDK result text/errors can contain authentication or billing details.
+        if(m.subtype==="error_max_turns")throw Error("Claude Code reached the configured turn limit; the turn is incomplete");
+        if(m.subtype==="error_max_budget_usd")throw Error("Claude Code reached this run’s budget limit; this is not an account balance");
         throw Error("Claude Code reported an unsuccessful or incomplete turn");
       }
       if (byteLength(m.result)>LIMIT.answer) throw Error("Claude Code answer exceeded limit");

@@ -18,6 +18,7 @@ export function parseArgs(argv:string[]):Args{
         case "--no-stream":a.stream=false;continue;
         case "--stream":a.stream=true;continue;
         case "--json":a.json=true;continue;
+        case "--usages-only":if(a.command!=="lsp"||a.values[0]!=="references")throw Error("--usages-only is an LSP references option");a.values.push(s);continue;
         case "--staged":if(a.command!=="git")throw Error("--staged is a Git option");a.values.push(s);continue;
         case "--cwd":case "--provider":case "--model":case "--mode":case "--effort":{
           const v=argv[++i];if(v===undefined||v.startsWith("--"))throw Error("Missing value for "+s);
@@ -69,8 +70,14 @@ export function validateCommandArgs(a:Args):void{
     case "git":must(!act||optionalHelp()||oneOf(["status","branches","remotes"])&&exact(0)||act==="history"&&n<=2||act==="show"&&n>=1&&n<=2||act==="blame"&&n>=1&&n<=3||act==="diff"&&n<=2&&(n<2||rest[0]==="--staged")||oneOf(["stage","unstage","branch-create","branch-switch"])&&exact(1)||act==="commit"&&prompt(rest));break;
     case "external":must(!act||optionalHelp()||act==="open"&&exact(2)&&isStandaloneAgent(rest[0])||oneOf(["discover","list","runs"])&&exact(0)||act==="inspect"&&exact(1)||oneOf(["remove","status"])&&exact(1)&&["codex","claude","opencode"].includes(rest[0]!)||act==="add"&&exact(2)&&["codex","claude","opencode"].includes(rest[0]!)||act==="run"&&n>=2&&["codex","claude","opencode"].includes(rest[0]!)&&prompt(rest.slice(1)));break;
     case "auth":must(!act||optionalHelp()||act==="status"&&exact(1)&&["codex","claude","opencode"].includes(rest[0]!)||act==="login"&&n>=1&&n<=2&&["codex","claude","opencode"].includes(rest[0]!)&&(n===1||rest[0]==="codex"&&rest[1]==="device"));break;
-    case "mcp":must(!act||optionalHelp()||oneOf(["list","doctor"])&&exact(0)||act==="add"&&n>=2||oneOf(["remove","inspect"])&&exact(1));break;
-    case "lsp":must(!act||act==="list"&&exact(0)||act==="inspect"&&exact(0)||oneOf(["symbols","diagnostics"])&&exact(1)||oneOf(["definition","hover"])&&exact(3)&&rest.slice(1).every(x=>/^\d{1,7}$/u.test(x)&&Number(x)<=1_000_000));break;
+    case "mcp":must(!act||optionalHelp()||oneOf(["list","doctor"])&&exact(0)||act==="add"&&n>=2||oneOf(["remove","inspect"])&&exact(1)||act==="call"&&exact(3));break;
+    case "lsp":{
+      const coordinates = rest.slice(1,3).length===2 && rest.slice(1,3).every(x=>/^\d{1,7}$/u.test(x)&&Number(x)<=1_000_000);
+      must(!act||oneOf(["list","inspect"])&&exact(0)||oneOf(["symbols","diagnostics"])&&exact(1)||act==="workspace-symbols"&&(exact(1)||exact(2))
+        ||oneOf(["definition","hover","references","implementation","type-definition"])&&exact(3)&&coordinates
+        ||act==="references"&&exact(4)&&coordinates&&rest[3]==="--usages-only");
+      break;
+    }
     case "teams":must(!act||optionalHelp()||act==="list"&&exact(0)||act==="run"&&exact(1));break;
     case "goals":case "goal":case "workflow":case "workflows":{
       const verbs=["list","create","start","import","show","run","resume","pause","cancel","retry","export","progress","recover","templates","template","help"];
@@ -85,7 +92,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.2.0
+export const HELP=`VELL / 0.2.1
 A native-assisted local coding agent.
 
 Usage:
@@ -125,8 +132,8 @@ Usage:
   vell tools                      List registered agent tools
   vell git                        Git status/history/diff and approved local changes
   vell checkpoints list|undo|redo|resolve|forget  Review local edit checkpoints
-  vell mcp list|add|remove|inspect|doctor
-  vell lsp list|inspect|symbols|definition|hover|diagnostics
+  vell mcp list|add|remove|inspect|call|doctor
+  vell lsp list|inspect|symbols|workspace-symbols|definition|type-definition|implementation|references|hover|diagnostics
   vell policy [status|show|set|audit]   Restrictive project policy
   vell changes [list|show|plan|reconcile]  Multi-file change journal
   vell memory [list|search|add|recall]  Persistent local memory and session recall
@@ -234,8 +241,8 @@ const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
   tools:{usage:"vell tools",detail:"List registered native tools."},
   git:{usage:"vell git [status|branches|history [LIMIT] [FILE]|show COMMIT [FILE]|blame FILE [START] [END]|diff [--staged] [FILE]|stage FILE|unstage FILE|branch-create NAME|branch-switch NAME|commit MESSAGE|remotes]",detail:"Local Git inspection and reviewed local mutations only; no automatic fetch, push, branch deletion, or remote publishing."},
   checkpoints:{usage:"vell checkpoints [list|undo [ID]|redo [ID]|resolve ID|forget ID]",detail:"Bounded exact-text edit records, reviewed restoration and interrupted marker resolution. Does not undo arbitrary commands or restore all project files."},
-  mcp:{usage:"vell mcp [list|add NAME -- ABSOLUTE_EXECUTABLE [ARG ...]|remove NAME|inspect NAME|doctor]",detail:"Explicit local configuration outside the workspace. Only inspect launches the selected server; user-approved process runs with OS permissions."},
-  lsp:{usage:"vell lsp [list|inspect|symbols FILE|diagnostics FILE|definition FILE LINE0 UTF16CHAR0|hover FILE LINE0 UTF16CHAR0]",detail:"Explicit trusted absolute executable via VELL_LSP_SERVER. List does not launch; other supported actions start the configured local language server."},
+  mcp:{usage:"vell mcp [list|add NAME -- ABSOLUTE_EXECUTABLE [ARG ...]|remove NAME|inspect NAME|call NAME TOOL JSON|doctor]",detail:"Explicit local configuration outside the workspace. Inspect and approved calls launch the selected server with OS permissions."},
+  lsp:{usage:"vell lsp [list|inspect|symbols FILE|workspace-symbols QUERY [ANCHOR]|diagnostics FILE|definition FILE LINE0 UTF16CHAR0|type-definition FILE LINE0 UTF16CHAR0|implementation FILE LINE0 UTF16CHAR0|references FILE LINE0 UTF16CHAR0 [--usages-only]|hover FILE LINE0 UTF16CHAR0]",detail:"Explicit trusted absolute executable via VELL_LSP_SERVER. List does not launch; other supported actions start the configured local language server."},
   update:{usage:"vell update [check|install]",detail:"Check the fixed official GitHub release. Install requires interactive explicit approval, a verified SHA256 setup asset, and the current managed user installation. No silent installation or downgrade; other packages use their original install method."},
   doctor:{usage:"vell doctor",detail:"Local runtime, search backend and credential-presence inspection; no provider network calls."},
   version:{usage:"vell version",detail:"Show the installed CLI version."},

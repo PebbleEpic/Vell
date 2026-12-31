@@ -32,9 +32,13 @@ with tempfile.TemporaryDirectory(prefix="vell-recover-") as td:
  try:
   p.wait("previous turn did not complete cleanly");before=len(prompts())
   p.send(b"Do not auto resume\r","Previous OpenCode turn incomplete");assert len(prompts())==before
-  p.send(b"\x15");p.send(b"/new\r","New managed conversation");p.send(b"Fresh turn\r","OpenCode requests permission once");assert prompts()[-1]=="Fresh turn"
+  p.send(b"\r");p.send(b"\r");assert len(prompts())==before
+  raw=bytes(p.b);idx=raw.rfind(b"\x1b[2J\x1b[3J\x1b[H");assert raw[idx:].count(b"Previous OpenCode turn incomplete")==1,"repeated Enter duplicated recovery notices"
+  frames["blocked-draft"]=p.snapshot()
+  p.send(b"\x03");p.send(b"/new\r","Draft restored");assert len(prompts())==before
+  p.send(b"\x03");p.send(b"Fresh turn\r","OpenCode requests permission once");assert prompts()[-1]=="Fresh turn"
   p.send(b"n","Fixture permission rejected.");p.wait("Ask Vell")
  finally:p.close()
- print("PASS real PTY: completed history restores, no prompt replay, ACP session/load after restart, run inspection, interruption blocks automatic continuation, explicit /new launches fresh.")
+ print("PASS real PTY: completed history restores, no prompt replay, ACP session/load after restart, run inspection, interruption blocks automatic continuation, repeated blocked Enter leaves one notice, retained draft restored without replay, explicit /new launches fresh.")
 
 if (ROOT/"screenshots").is_dir():(ROOT/"screenshots"/"opencode-recovery-frames.json").write_text(json.dumps(frames))

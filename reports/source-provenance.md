@@ -33,3 +33,10 @@ persistent ACP changes are project-written code; T3 Code documentation served
 as interaction/protocol reference. The earlier private archive and its private
 inventory are not inputs to these updates. The original archive-window comparison
 above describes the earlier audit, not a new full archive comparison.
+
+### 0.0.9 follow-up
+
+The release starts from the reviewed 0.0.8 source and the exact subsequent
+public installer-smoke corrections. New live-event parsing, UI, deadlines and
+tests are independent project work using the linked official protocol references.
+No private archive modules or third-party implementations were imported.

@@ -2,7 +2,7 @@ import type { Config } from "../core/config.js";
 import {hasEffortCatalog,isEffortRouter,registerEffortCatalog,requestEffortParameters} from "../core/reasoning.js";
 import { asObject, LIMITS } from "../core/limits.js";
 import type { Emit, Message, ModelInfo, Provider, Reply, ToolCall, ToolSchema, Usage } from "../core/types.js";
-import { jsonBody, response, sse, ProviderError } from "./http.js";
+import { jsonBody, response, sse, ProviderError, isEventStream } from "./http.js";
 import {modelInfoFromCatalog,registerModelCatalog,modelContextLimit,outputTokenReserve} from "../core/token-context.js";
 export function wireMessages(messages: Message[]): unknown[] {
   return messages.map(m => m.role === "tool" ? { role:"tool", tool_call_id:m.id, content:m.content } :
@@ -31,6 +31,13 @@ export function openAIUsage(v: unknown): Usage | undefined {
   const cached=tokenCount(details.cached_tokens),written=tokenCount(details.cache_write_tokens);
   return {input,output,...(cached===undefined||cached>input?{}:{cachedInput:cached}),
     ...(written===undefined||written>input||(cached!==undefined&&cached<=input&&cached+written>input)?{}:{cacheWriteInput:written})};
+}
+// Presence only: the adapter must never emit hidden reasoning or signatures.
+function hasReasoning(delta:Record<string,unknown>):boolean{
+  return ["reasoning_content","reasoning","reasoning_details"].some(k=>typeof delta[k]==="string"&&delta[k]!==""||Array.isArray(delta[k])&&(delta[k] as unknown[]).length>0);
+}
+function accountingDelta(delta:Record<string,unknown>):boolean{
+  return Object.keys(delta).every(k=>k==="role"&&delta[k]==="assistant"||k==="content"&&(delta[k]===""||delta[k]===null));
 }
 function finish(v: unknown): Reply["finish"] { return v === "tool_calls" ? "tools" : v === "stop" ? "stop" : "incomplete"; }
 export class OpenAIProvider implements Provider {
@@ -77,33 +84,44 @@ export class OpenAIProvider implements Provider {
       req[router?"max_tokens":"max_completion_tokens"]=outputTokenReserve(this.name,this.model,this.endpoint);
     }
     const resp=await response(this.c,"/chat/completions","POST",req,signal);
-    if (!this.c.stream || !resp.headers.get("content-type")?.includes("text/event-stream")) {
+    if (!this.c.stream || !isEventStream(resp)) {
+      emit({type:"stream",phase:"buffered"});
       const data=asObject(await jsonBody(resp));
       const choices=data.choices; if(!Array.isArray(choices)||choices.length!==1||!choices[0]) throw new ProviderError("Provider returned no choices");
       const choice=asObject(choices[0]), m=asObject(choice.message);
       if(choice.index!==undefined&&choice.index!==0)throw new ProviderError("Unexpected choice index");
       const text=typeof m.content==="string"?m.content:"", calls=parseCalls(m.tool_calls);
-      if(calls.length&&((deepseek||router)&&typeof m.reasoning_content==="string"&&m.reasoning_content||router&&Array.isArray(m.reasoning_details)&&m.reasoning_details.length))
+      if(calls.length&&(deepseek||router)&&hasReasoning(m))
         throw new ProviderError("Provider returned unsupported reasoning metadata for tool calls; use a standard tool-compatible model.");
       const u=openAIUsage(data.usage); if(text) emit({type:"text",text});
       return {text,tools:calls,finish:finish(choice.finish_reason),...(u?{usage:u}:{})};
     }
+    emit({type:"stream",phase:"connected"});
     let text="", stop:Reply["finish"]="incomplete", done=false, finalized=false, reasoning=false, u:Usage|undefined;
+    let rawFinish:unknown,nativeFinish:unknown,accountingSeen=false;
     const calls=new Map<number,ToolCall>();
     for await (const e of sse(resp)) {
+      if(signal?.aborted)throw new ProviderError("Provider request cancelled or timed out");
       if(e.data==="[DONE]"){done=true;break;}
       let v:Record<string,unknown>; try {v=asObject(JSON.parse(e.data));}catch{throw new ProviderError("Invalid streaming event");}
       if(v.error) throw new ProviderError("Provider stream reported an error");
       const measured=openAIUsage(v.usage)??(groq&&v.x_groq&&typeof v.x_groq==="object"&&!Array.isArray(v.x_groq)?openAIUsage(asObject(v.x_groq).usage):undefined);
-      u=measured??u;
       if(!Array.isArray(v.choices))throw new ProviderError("Missing stream choices");
-      if(!v.choices.length) continue;
-      if(v.choices.length!==1||finalized)throw new ProviderError("Unexpected choices after finalization");
+      if(!v.choices.length){u=measured??u;continue;}
+      if(v.choices.length!==1)throw new ProviderError("Unexpected choices after finalization");
       const choice=asObject(v.choices[0]), d=asObject(choice.delta??{});
       if(choice.index!==undefined&&choice.index!==0)throw new ProviderError("Unexpected choice index");
-      if(typeof d.reasoning_content==="string"&&d.reasoning_content||Array.isArray(d.reasoning_details)&&d.reasoning_details.length)reasoning=true;
-      if(typeof d.content==="string"){text+=d.content;emit({type:"text",text:d.content});}
-      if(choice.finish_reason!=null){stop=finish(choice.finish_reason);finalized=true;}
+      if(finalized){
+        // OpenRouter intentionally repeats the last finish reason in its final
+        // accounting frame. Permit one exact content-free matching frame only.
+        if(!router||accountingSeen||!measured||choice.finish_reason!==rawFinish||choice.native_finish_reason!==nativeFinish||!accountingDelta(d))
+          throw new ProviderError("Unexpected choices after finalization");
+        accountingSeen=true;u=measured;continue;
+      }
+      u=measured??u;
+      if(hasReasoning(d)&&!reasoning){reasoning=true;emit({type:"stream",phase:"reasoning"});}
+      if(typeof d.content==="string"&&d.content){text+=d.content;emit({type:"text",text:d.content});}
+      const priorCalls=calls.size;
       if(Array.isArray(d.tool_calls))for(const x of d.tool_calls){
         const t=asObject(x),i=t.index;
         if(typeof i!=="number"||!Number.isInteger(i)||i<0||i>=LIMITS.maxToolCalls)throw new ProviderError("Invalid stream tool index");
@@ -115,7 +133,10 @@ export class OpenAIProvider implements Provider {
         if(typeof f.arguments==="string")c.arguments+=f.arguments;
         calls.set(i,c);
       }
+      if(calls.size>priorCalls)emit({type:"stream",phase:"tool_arguments",toolCount:calls.size});
+      if(choice.finish_reason!=null){rawFinish=choice.finish_reason;nativeFinish=choice.native_finish_reason;stop=finish(rawFinish);finalized=true;emit({type:"stream",phase:"awaiting_finish"});}
     }
+    if(signal?.aborted)throw new ProviderError("Provider request cancelled or timed out");
     if((deepseek||router)&&calls.size&&reasoning)throw new ProviderError("Provider returned unsupported reasoning metadata for tool calls; use a standard tool-compatible model.");
     // Refuse to execute tool calls unless stream termination was explicit.
     return {text,tools:done&&finalized&&stop==="tools"?parseCalls([...calls.entries()].sort((a,b)=>a[0]-b[0]).map(([,c])=>({id:c.id,function:{name:c.name,arguments:c.arguments}}))):[...calls.values()],finish:done&&finalized?stop:"incomplete",...(done&&u?{usage:u}:{})};

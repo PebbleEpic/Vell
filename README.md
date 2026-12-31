@@ -14,7 +14,15 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.0.8
+## New in 0.0.9
+
+- Live public assistant text and observed work activity across hosted APIs, local inference, OpenCode ACP, Claude Code stream-json and compatible Codex JSONL events.
+- Managed-turn default increased from two to fifteen minutes; bounded configurable deadline (up to one hour) and honest wait states when no public update arrives.
+- OpenRouter's final streaming usage frame handled without rejecting a valid response.
+- Interrupted OpenCode work retains the draft, shows one recovery notice, and never resubmits automatically. Partial public output is retained for failed-run inspection.
+- Providers that return buffered responses or completed-only messages are labeled accurately; standalone handoffs are not intercepted.
+
+### Previous: 0.0.8
 
 - Persistent OpenCode ACP: one live subprocess for consecutive prompts in a verified conversation, per-tool approvals retained. Codex and Claude remain one-shot adapters.
 - Session header and Ctrl+S: switch native sessions or inspect verified managed history.
@@ -39,7 +47,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.0.8.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.0.9.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -48,7 +56,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.0.8-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.8_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.0.9-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.9_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 
@@ -70,20 +78,11 @@ Run `vell setup` for the provider and model picker. API keys can be supplied usi
 | Connection | Providers |
 | --- | --- |
 | Hosted API | OpenAI, Anthropic, Groq, OpenRouter, NVIDIA, DeepSeek, Z.AI, Z.AI Coding, Moonshot, Mistral, Gemini |
-| Additional hosted APIs | Together, Fireworks, Cerebras, Hugging Face, DeepInfra, SambaNova, Novita |
+| Additional hosted APIs | Together, Fireworks, Cerebras, xAI, Hugging Face, DeepInfra, SambaNova, Novita, SiliconFlow, Perplexity Orchestrator, Vercel AI Gateway |
 | Local inference | Ollama, LM Studio |
 | Custom | Explicit OpenAI-compatible or Anthropic-compatible endpoints |
 
 Select real model IDs and check that your provider supports standard tool calls. Availability, context limits, pricing and access depend on the provider. Vell does not supply API quota, transfer subscriptions to APIs, or automatically download local models.
-
-### New in 0.0.8
-
-- Persistent OpenCode ACP: one live subprocess for consecutive prompts in a verified conversation, per-tool approvals retained. Codex and Claude remain one-shot adapters.
-- Session header and Ctrl+S: switch native sessions or inspect verified managed history.
-- Markdown chat rendering with headings, lists, code and compact tools.
-- `/connections`: 25 direct provider presets, editable masked in-memory keys, explicit catalogue checks and provider switching. Twelve installed app integrations (three managed).
-- `/update check` and `/update install`: automatic release detection; explicit approval and SHA-256 verification before installing a managed user-setup update. No automatic prompt retries.
-- Windows EXE installer includes a native Vell process launcher; Node 22.18+ remains required. Unsigned installer.
 
 ## Installed coding agents
 
@@ -91,7 +90,7 @@ Select real model IDs and check that your provider supports standard tool calls.
 
 - **OpenCode:** an official ACP v1 process bridge allows supported OpenCode turns to appear in Vell, with external-session status and tool events. OpenCode controls its own authentication, models, configuration and execution authority; Vell is not its sandbox. Sign in through OpenCode's official flow.
 - **Codex / Claude Code:** separately configured, restricted installed-agent bridges. They use the documented external application's authentication and protocol.
-- **Antigravity CLI (agy), Gemini CLI, Pi, Copilot:** standalone terminal handoff only. Vell does not pretend these are native model adapters.
+- **Antigravity CLI (agy), Gemini CLI, Pi, Copilot, Cursor CLI, Aider, Amp, Qwen Code, Kiro CLI:** standalone terminal handoff only. Vell does not pretend these are native model adapters.
 
 **Connect OpenCode inside Vell:** install OpenCode via its official installer and sign in there if needed. Start `vell`, type `/connect opencode`, review the detected executable, and press Enter to trust it. Send a prompt. On the first launch review, select **Trust project** (3 then Enter after reading the disclosure), or Allow once; the reply, model options, tool updates and requested permissions appear in the Vell terminal. No separate OpenCode terminal is needed for normal supported turns. OpenCode may still carry its own execution permissions and save its own state.
 

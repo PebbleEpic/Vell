@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {writeFileSync} from "node:fs";
 import { mkdtemp, mkdir, writeFile, readFile, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -48,6 +49,11 @@ const delta=text=>({type:"stream_event",parent_tool_use_id:null,event:{type:"con
 output({type:"stream_event",parent_tool_use_id:null,event:{type:"content_block_delta",delta:{type:"thinking_delta",thinking:"PRIVATE_REASONING"}}});
 if(mode!=="nodelta"){
   output(delta("Hello "));
+  if(mode==="delayed"){
+    const gate=recordFile+".go",deadline=Date.now()+4000;
+    while(!fs.existsSync(gate)&&Date.now()<deadline)await new Promise(r=>setTimeout(r,10));
+    if(!fs.existsSync(gate))process.exit(9);
+  }
   const b=event(delta("🚀 é"+String.fromCharCode(27)+"[0m"));
   // Force a frame split in the middle of a UTF-8 character.
   const at=b.indexOf(Buffer.from("🚀"))+1;
@@ -165,12 +171,12 @@ test("error result, missing result, duplicate result and unsuccessful process ex
     assert.ok(!JSON.stringify(events).includes("SECRET_PROVIDER_ERROR"));
   }
 });
-test("final answer is emitted once when no partial text events were supplied",posix,async t=>{
+test("public assistant snapshot and final suffix reconcile when no partial text events were supplied",posix,async t=>{
   const f=await fixture(t,"nodelta"),events=[];
   const result=await runClaude({...f,prompt:"task",onEvent:e=>events.push(e)});
   assert.equal(result.ok,true);
-  assert.equal(events.filter(e=>e.type==="text").length,1);
-  assert.equal(events.find(e=>e.type==="text").text,result.summary);
+  assert.equal(events.filter(e=>e.type==="text").map(e=>e.text).join(""),result.summary);
+  assert.equal(events.filter(e=>e.type==="text")[0].text,"Hello 🚀 é");
 });
 test("malformed JSON, line size and stderr volume are bounded without echoing untrusted output",posix,async t=>{
   for(const mode of ["badline","large","stderr"]){
@@ -197,4 +203,12 @@ test("timeout and cancellation resolve boundedly without fallback",posix,async t
     assert.equal(result.ok,false);
   }finally{clearTimeout(timer);}
   assert.equal((await runClaude({...fresh,prompt:"task",signal:c.signal})).cancelled,true);
+});
+
+test("Claude partial text and reported reasoning phase are observable before result; no private content",posix,async t=>{
+ const f=await fixture(t,"delayed"),events=[];let finished=false;
+ const r=await runClaude({...f,prompt:"live",timeoutMs:8000,onEvent:e=>{events.push(e);if(e.type==="text"&&e.text==="Hello "){assert.equal(finished,false);writeFileSync(f.transcript+".go","ready");}}}).finally(()=>{finished=true;});
+ assert.equal(r.ok,true,r.reason);assert.equal(events.filter(e=>e.type==="text").map(e=>e.text).join(""),r.summary);
+ assert.ok(events.some(e=>e.type==="status"&&e.text.includes("reported reasoning activity")));
+ assert.doesNotMatch(JSON.stringify(events),/PRIVATE_REASONING|PRIVATE_REPLAY/);
 });

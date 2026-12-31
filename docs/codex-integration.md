@@ -48,3 +48,19 @@ The focused suite passed **7/7 tests on Linux, Node 24**. Fixtures are real loca
 - [Configuration basics](https://learn.chatgpt.com/docs/config-file/config-basic) and [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference): feature settings, approval policy and managed restrictions.
 - Official source: [exec CLI argument definitions](https://github.com/openai/codex/blob/main/codex-rs/exec/src/cli.rs), [exec launch flags](https://github.com/openai/codex/blob/main/codex-rs/exec/src/launch_flags.rs) and [JSONL event schema](https://github.com/openai/codex/blob/main/codex-rs/exec/src/exec_events.rs); protocol reviewed on December 30, 2026, not a vendored binary or pinned dependency.
 - [Sign in with ChatGPT cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt): direct app integration is a distinct, eligibility-bound program, not implemented by this adapter.
+
+### 0.0.9 live public response delivery
+
+The JSONL adapter now exposes public assistant-message snapshots as they arrive.
+When an installed CLI emits cumulative `item.updated` snapshots, only the new
+suffix is forwarded. Completed-only versions show the public message as soon as
+the CLI reports it; Vell cannot create a token stream that the CLI does not
+provide. Commentary that the CLI explicitly identifies as an assistant message
+is public text, separate from private reasoning records, which remain hidden.
+Read-only sandbox, official login and trust review are unchanged. The delayed
+subprocess test withholds completion until public deltas are observed, so final
+answer-only buffering cannot pass.
+
+The richer [official app-server protocol](https://developers.openai.com/codex/app-server/)
+supports separate text-delta notifications; Vell does not claim that its
+restricted `exec --json` adapter is an app-server implementation.

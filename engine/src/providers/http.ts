@@ -3,6 +3,10 @@ import {providerKeyName,type Config} from "../core/config.js";
 export class ProviderError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); this.name = "ProviderError"; }
 }
+const responseSignals=new WeakMap<Response,AbortSignal>();
+export function isEventStream(response:Response):boolean{
+  return response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase()==="text/event-stream";
+}
 export async function response(c: Config, path: string, method: "GET" | "POST", body: unknown, signal?: AbortSignal): Promise<Response> {
   if (!path.startsWith("/") || path.includes("..")) throw new ProviderError("Invalid provider resource");
   const headers: Record<string, string> = { Accept: "application/json, text/event-stream" };
@@ -29,20 +33,30 @@ export async function response(c: Config, path: string, method: "GET" | "POST", 
   if (Number.isFinite(n) && n > LIMITS.responseBytes) {
     await resp.body?.cancel().catch(() => {}); throw new ProviderError("Response exceeds byte limit");
   }
+  responseSignals.set(resp,joined);
   return resp;
 }
 export async function* decodeBody(resp: Response): AsyncGenerator<string> {
   if (!resp.body) throw new ProviderError("Empty provider response");
   const reader = resp.body.getReader(), decoder = new TextDecoder("utf-8", { fatal: true });
+  const signal=responseSignals.get(resp);
+  const check=()=>{if(signal?.aborted)throw new ProviderError("Provider request cancelled or timed out");};
+  // Stop waiting on the body even when a stream stalls after headers.
+  const cancel=()=>{void reader.cancel().catch(()=>{});};
+  signal?.addEventListener("abort",cancel,{once:true});
   let n = 0;
   try {
     while (true) {
-      const {done, value} = await reader.read(); if (done) break;
+      check();
+      const {done, value} = await reader.read(); check(); if (done) break;
       n += value.byteLength; if (n > LIMITS.responseBytes) throw new ProviderError("Response exceeds byte limit");
       const s = decoder.decode(value, { stream: true }); if (s) yield s;
     }
-    const tail = decoder.decode(); if (tail) yield tail;
-  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+    const tail = decoder.decode(); check(); if (tail) yield tail;
+  } catch(error){
+    if(error instanceof ProviderError)throw error;
+    throw new ProviderError(signal?.aborted?"Provider request cancelled or timed out":"Provider body interrupted or invalid UTF-8");
+  } finally { signal?.removeEventListener("abort",cancel);await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 export async function jsonBody(resp: Response): Promise<unknown> {
   let s = ""; for await (const chunk of decodeBody(resp)) s += chunk;

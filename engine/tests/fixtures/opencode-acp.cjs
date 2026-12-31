@@ -33,6 +33,22 @@ rl.on("line",line=>{
   respond(m.id,{configOptions:config()});
  }else if(m.method==="session/prompt"){
   promptID=m.id;let text=p.prompt[0].text;
+  if(text==="delayed live"){
+   notify({sessionUpdate:"agent_thought_chunk",content:{type:"text",text:"PRIVATE_THOUGHT_NEVER_DISPLAY"}});
+   setTimeout(()=>notify({sessionUpdate:"plan",entries:[{content:"Read the project",priority:"high",status:"in_progress"},{content:"Verify changes",priority:"medium",status:"pending"}]}),70);
+   setTimeout(()=>notify({sessionUpdate:"tool_call",toolCallId:"live-read",title:"Read project",kind:"read",status:"in_progress",locations:[{path:"README.md"}]}),110);
+   setTimeout(()=>notify({sessionUpdate:"session_info_update",_meta:{"opencode/compaction":{status:"started",messageId:"msg_fixture",reason:"auto"}}}),150);
+   setTimeout(()=>notify({sessionUpdate:"agent_message_chunk",content:{type:"text",text:"First public fragment"}}),190);
+   setTimeout(()=>notify({sessionUpdate:"tool_call_update",toolCallId:"live-read",status:"completed",rawOutput:"PRIVATE_TOOL_NEVER_DISPLAY"}),230);
+   setTimeout(()=>notify({sessionUpdate:"session_info_update",_meta:{"opencode/compaction":{status:"completed",messageId:"msg_fixture",reason:"auto"}}}),260);
+   setTimeout(()=>notify({sessionUpdate:"usage_update",used:1200,size:32768,cost:{amount:0.01,currency:"USD"}}),300);
+   setTimeout(()=>{
+    const line=JSON.stringify({jsonrpc:"2.0",method:"session/update",params:{sessionId:"ses_fixture",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:" plus final public fragment"}}}})+"\n";
+    process.stdout.write(line.slice(0,30));setTimeout(()=>process.stdout.write(line.slice(30)),25);
+   },340);
+   setTimeout(()=>respond(m.id,{stopReason:"end_turn",usage:{inputTokens:17,outputTokens:8,totalTokens:25}}),500);
+   return;
+  }
   if(text==="auth fail"){send({id:m.id,error:{code:-32000,message:"not signed in"}});return;}
   if(text.startsWith("http ")){send({id:m.id,error:{code:-32000,message:"PRIVATE_PAYLOAD_NEVER_DISPLAY",data:{status:Number(text.slice(5))}}});return;}
   if(text==="retry"){

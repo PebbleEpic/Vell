@@ -31,3 +31,12 @@ ownership checks; the portable regression tests ran on Linux. Windows build,
 installation, process identity, and update smoke must pass on native CI before
 the corresponding EXE is published. Live accounts and GPU-independent terminal
 performance are not tested by deterministic local ACP/HTTP fixtures.
+
+### 0.0.9 live delivery
+
+The 0.0.8 Windows EXE was genuinely built and smoked on Windows (native
+process and Node parent PID, argv, exit status, install/uninstall), and its
+macOS package/user setup smoke passed. This update adds no native binary code.
+477 automated tests passed on Linux Node 24.24.0; delayed local subprocess and
+HTTP fixtures verify early public text and actual activity. The new version's
+cross-platform artifact publication still requires its own native CI.

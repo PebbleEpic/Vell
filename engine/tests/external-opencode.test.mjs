@@ -116,3 +116,37 @@ test("ACP reports observed provider status and retry phases without private erro
  assert.ok(events.some(e=>e.type==="tool"&&e.name==="Skill"&&e.target==="safe-skill"));
  assert.doesNotMatch(JSON.stringify(events),/PRIVATE_PAYLOAD/);
 });
+
+test("delayed ACP sends observed public text, plan, tool and context events before final completion",posix,async t=>{
+ const f=await setup(t),events=[];let done=false;
+ const pending=runOpenCode({...f,prompt:"delayed live",timeoutMs:2500,onEvent:e=>events.push({event:e,at:performance.now(),done})}).then(r=>{done=true;return r;});
+ // Wait on an actual first output rather than a brittle wall-clock threshold.
+ const deadline=performance.now()+2000;
+ while(!events.some(x=>x.event.type==="text")&&!done&&performance.now()<deadline)await new Promise(r=>setTimeout(r,15));
+ assert.equal(done,false,"first public delta must be delivered before final turn");
+ assert.ok(events.some(x=>x.event.type==="text"&&x.event.text==="First public fragment"));
+ assert.ok(events.some(x=>x.event.type==="status"&&x.event.text.includes("reasoning activity")));
+ assert.ok(events.some(x=>x.event.type==="status"&&x.event.text.includes("0/2 completed")));
+ assert.ok(events.some(x=>x.event.type==="tool"&&x.event.id==="live-read"&&x.event.state==="in_progress"));
+ const result=await pending;assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.summary,"First public fragment plus final public fragment");
+ assert.ok(events.some(x=>x.event.type==="tool"&&x.event.state==="completed"));
+ assert.ok(events.some(x=>x.event.type==="status"&&x.event.text.includes("compaction completed")));
+ assert.ok(events.some(x=>x.event.type==="status"&&x.event.text.includes("1200/32768 tokens")));
+ assert.ok(events.every(x=>!x.done));assert.doesNotMatch(JSON.stringify(events),/PRIVATE_THOUGHT|PRIVATE_TOOL/);
+});
+test("managed generation timeout supports a long bounded default, explicit override and validated environment",async()=>{
+ const {managedGenerationLimit}=await import("../dist/external/deadline.js"),old=process.env.VELL_MANAGED_TIMEOUT_MS;
+ try{
+  delete process.env.VELL_MANAGED_TIMEOUT_MS;assert.equal(managedGenerationLimit(),900000);
+  process.env.VELL_MANAGED_TIMEOUT_MS="1800000";assert.equal(managedGenerationLimit(),1800000);assert.equal(managedGenerationLimit(75),75);
+  process.env.VELL_MANAGED_TIMEOUT_MS="3600000";assert.equal(managedGenerationLimit(),3600000);
+  for(const value of ["bad","0","999","3600001","Infinity","1e6"]){process.env.VELL_MANAGED_TIMEOUT_MS=value;assert.throws(()=>managedGenerationLimit(),/VELL_MANAGED_TIMEOUT_MS/);}
+  assert.throws(()=>managedGenerationLimit(3600001),/Invalid managed turn timeout/);
+ }finally{if(old===undefined)delete process.env.VELL_MANAGED_TIMEOUT_MS;else process.env.VELL_MANAGED_TIMEOUT_MS=old;}
+});
+test("actual delayed ACP generation stops only at the explicitly selected bounded deadline",posix,async t=>{
+ const f=await setup(t),events=[];
+ const r=await runOpenCode({...f,prompt:"delayed live",timeoutMs:160,onEvent:e=>events.push(e)});
+ assert.equal(r.ok,false);assert.match(r.reason,/ACP time limit reached/);
+ assert.ok(events.some(e=>e.type==="status"&&e.text.includes("plan")));assert.ok(!events.some(e=>e.type==="text"));
+});

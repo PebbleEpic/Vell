@@ -7,7 +7,7 @@ Vell requires Node.js 22.18.0 or newer. Use the **Runtime** archive for a ready-
 Download the release's npm tarball (the file ending in `.tgz`) and verify its SHA-256 against the release checksum. Install from the folder containing the archive:
 
 ```sh
-npm install --global ./vell-cli-0.0.8.tgz --ignore-scripts --no-audit --no-fund
+npm install --global ./vell-cli-0.0.9.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -20,7 +20,7 @@ To remove the npm installation, use `npm uninstall -g @vell/cli` (with the same 
 
 ## One-download standalone setup
 
-Extract `Vell-0.0.8-User-Setup.zip` into a temporary directory. Verify the archive SHA-256 using the published checksum first. It contains the complete compiled Vell runtime, all locked runtime dependencies, its manifest, and the following installers:
+Extract `Vell-0.0.9-User-Setup.zip` into a temporary directory. Verify the archive SHA-256 using the published checksum first. It contains the complete compiled Vell runtime, all locked runtime dependencies, its manifest, and the following installers:
 
 - Windows: double-click `Install-Vell.cmd`, or run `.\Install-Vell.cmd` from PowerShell. No admin or execution-policy change.
 - Linux/macOS: from the extracted folder, run `sh install-vell.sh`. The installer registers `~/.local/bin/vell`. If that directory is not in PATH, run `"$HOME/.local/bin/vell"` or add the directory to PATH yourself.
@@ -30,10 +30,10 @@ The setup installer verifies every file and stages the runtime in an owned, vers
 
 ### Debian/Ubuntu
 
-An optional actual Debian system package, `vell_0.0.8_all.deb`, is built from the same runtime. It requires a distro-packaged Node.js >=22.18; users with nvm/standalone Node may prefer the user setup instead.
+An optional actual Debian system package, `vell_0.0.9_all.deb`, is built from the same runtime. It requires a distro-packaged Node.js >=22.18; users with nvm/standalone Node may prefer the user setup instead.
 
 ```sh
-sudo apt install ./vell_0.0.8_all.deb
+sudo apt install ./vell_0.0.9_all.deb
 vell version
 sudo apt remove vell
 ```
@@ -143,7 +143,7 @@ Saved state is separate (default `~/.vell` or `VELL_STATE_DIR`); do not delete c
 
 Windows and macOS remain compatibility targets until actual native test evidence is collected. The Windows installer logic is exercised with deterministic fixtures; successful Linux tests do not prove native Windows command resolution or live provider authentication.
 
-### Updating 0.0.8 and later
+### Updating 0.0.9 and later
 
 The interactive terminal checks the official stable GitHub release on startup
 unless disabled via `--no-update-check`, `VELL_UPDATE_CHECK=0` or `--no-save`.
@@ -152,3 +152,7 @@ or `/update install` requires approval and verifies the exact release asset
 digest; managed user-setup installs retain the previous release. Downloads from
 npm or system package managers use their original update method. See
 [updater.md](updater.md).
+
+### Long managed turns
+
+The default deadline for managed OpenCode, Codex and Claude Code turns is 15 minutes. The host-process environment variable `VELL_MANAGED_TIMEOUT_MS` accepts integers from 1000 through 3600000 (milliseconds), for example `$env:VELL_MANAGED_TIMEOUT_MS = "1800000"` in PowerShell for 30 minutes. OpenCode handshake/setup also has an independent 30-second limit. An incomplete OpenCode turn requires an explicit fresh conversation or verified recovery, rather than automatic resubmission. Live output depends on what your provider actually reports.

@@ -58,11 +58,21 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
  if(options.expectedExecutable!==undefined&&config.executable!==options.expectedExecutable){await options.connection?.close();throw Error("Configured executable changed after approval; review it again");}
  const record=options.save===false?undefined:await store.startRun(provider);
  let result:ExternalResult;
+ let partialText="",partialId:string|undefined;
  try{
   if(record)await store.appendRun(record.id,{kind:"user",text:redactExternal(prompt)});
   if(options.expectedBinding&&!matchesLaunchBinding(options.expectedBinding,await store.managedBinding(provider,config.executable)))throw Error("Executable or workspace changed after launch review; reconnect");
   const request={executable:config.executable,cwd,prompt,...(options.model?{model:options.model}:{}),...(options.effort?{effort:options.effort}:{}),...(options.sessionId?{sessionId:options.sessionId}:{}),...(options.approve?{approve:options.approve}:{}),...(signal?{signal}:{}),...(options.timeoutMs?{timeoutMs:options.timeoutMs}:{}),onEvent:(event:ExternalEvent)=>{
-    if(event.type==="text"||event.type==="status")options.onEvent?.({...event,text:redactExternal(event.text)});
+    if(event.type==="text"){
+      // Retain a bounded record of visible output if the turn later fails.
+      // Keep deltas in memory; avoid a disk write/replay for every token.
+      if(record&&byteLength(partialText)<32*1024){
+        const separator=partialId!==undefined&&event.id!==undefined&&partialId!==event.id?"\n\n":"";
+        partialText=boundedText(partialText+separator+event.text,32*1024);
+        partialId=event.id;
+      }
+      options.onEvent?.({...event,text:redactExternal(event.text)});
+    }else if(event.type==="status")options.onEvent?.({...event,text:redactExternal(event.text)});
     else if(event.type==="tool")options.onEvent?.({...event,name:redactExternal(event.name),...(event.target?{target:redactExternal(event.target)}:{}),...(event.detail?{detail:redactExternal(event.detail)}:{})});
     else if(event.type==="session")options.onEvent?.({...event,id:redactExternal(event.id)});
     else if(event.type==="models"){const clean=(rows:{id:string;label?:string}[])=>rows.filter(m=>redactExternal(m.id)===m.id).map(m=>({...m,...(m.label?{label:redactExternal(m.label)}:{})}));options.onEvent?.({type:"models",models:clean(event.models),...(event.currentModel&&redactExternal(event.currentModel)===event.currentModel?{currentModel:event.currentModel}:{}),...(event.efforts?{efforts:clean(event.efforts)}:{}),...(event.currentEffort&&redactExternal(event.currentEffort)===event.currentEffort?{currentEffort:event.currentEffort}:{})});}
@@ -74,6 +84,7 @@ export async function runManaged(options:ManagedOptions):Promise<ExternalResult&
  result={...result,summary:boundedText(redactExternal(result.summary),32*1024),...(result.reason?{reason:boundedText(redactExternal(sanitizeT3Diagnostic(result.reason,os.homedir(),process.env)),1024)}:{})};
  if(record){
    try{if(result.summary)await store.appendRun(record.id,{kind:"assistant",text:result.summary});
+       else if(!result.ok&&partialText){await store.appendRun(record.id,{kind:"event",text:"Incomplete turn · public partial response retained for inspection; not a verified answer."});await store.appendRun(record.id,{kind:"assistant",text:redactExternal(partialText)});}
        await store.finishRun(record.id,result.cancelled?"cancelled":result.ok?"completed":"failed",result.exitCode,result.completion);}
    catch{options.onEvent?.({type:"status",text:"Result returned; local run journal could not be finalized. Do not replay automatically."});}
  }

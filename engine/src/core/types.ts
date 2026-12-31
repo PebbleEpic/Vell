@@ -12,7 +12,9 @@ export type Reply = { text: string; tools: ToolCall[]; finish: "stop" | "tools" 
 export type ModelInfo = { id: string; label: string; contextWindow?: number; maxOutputTokens?: number; contextWindowSource?: string };
 export type Mode = "code" | "plan" | "auto" | "bypass" | "read-only" | "agent"; // "agent" is a legacy input alias
 export type ContextCompaction = {before:number;after:number;removed:number;retained:number;summarized:number;source:"tokenizer"|"estimate";durationMs:number;archiveId?:string;detail:string};
+export type StreamActivity = {type:"stream";phase:"connected"|"buffered"|"reasoning"|"tool_arguments"|"awaiting_finish";toolCount?:number};
 export type Event =
+  | StreamActivity
   | { type: "request"; step: number; provider: string; model: string }
   | { type: "text"; text: string }
   | { type: "tool"; name: string; id: string; phase: "proposed" | "awaiting_approval" | "running" | "done" | "denied" | "error" | "cancelled"; detail: string; durationMs?: number; arguments?: string; change?: ChangePreview }

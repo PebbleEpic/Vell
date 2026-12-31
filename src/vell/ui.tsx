@@ -20,6 +20,7 @@ import {contextBytes,compactSession,contextSnapshot,fitsContext} from "@vell/eng
 import {Agent} from "@vell/engine/core/agent";
 import {MODE_OPTIONS,normalizeMode,modeLabel,modeDescription,toolsForMode} from "@vell/engine/core/mode-policy";
 import type {Mode,Usage,Event} from "@vell/engine/core/types";
+import {streamActivityLabel} from "@vell/engine/core/stream-activity";
 import type {ContextSnapshot} from "@vell/engine/core/token-context";
 import {invokeDependencies} from "@vell/engine/tools/dependency-graph";
 import {inventoryPaths,type PathInventory} from "@vell/engine/tools/path-inventory";
@@ -42,6 +43,7 @@ import {LIMITS,safeTerminal} from "@vell/engine/core/limits";
 import {listSkills,loadSkill} from "@vell/engine/core/skills";
 import {formatPlan} from "@vell/engine/core/plan";
 import {Orbit} from "./motion.js";
+import {LiveProgress,startLiveTurn,observeLiveTurn,appendPublicText,type LiveTurn} from "./live-progress.js";
 import {parseLocalSlash,createPromptHistory,displayLabel,displayPath,createSourceFileFinder,mentionAtCaret,insertFileMention,recallPrompts,type SourceFileFinder,type MentionSpan} from "./source-bridge.js";
 import {Header,EmptyConversation,FeedLine,StatusLine,T,type Line} from "./presentation.js";
 import {Approval} from "./review.js";
@@ -163,7 +165,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const setValue=(next:string|((s:string)=>string))=>{inputRef.current=typeof next==="function"?next(inputRef.current):next;setValueState(inputRef.current);};
  const setCursor=(next:number|((c:number)=>number))=>{caretRef.current=typeof next==="function"?next(caretRef.current):next;setCursorState(caretRef.current);};
  const [lines,setLines]=useState<Line[]>(()=>[...(initialManaged?[{kind:"notice" as const,text:initialManaged.app+" · Trusted in this project. Send a prompt to start. /trust to revoke."}]:[]),...recoveredLines(initialRecovery),...historyFeed(initialSession),...(initialSession&&["auto","bypass"].includes(normalizeMode(initialSession.mode))?[{kind:"notice" as const,text:modeDescription(initialSession.mode)}]:[]),...(initialSession?.interrupted?[{kind:"notice" as const,text:"Interrupted session recovered. Historical completed evidence retained; pending operations are not replayed."}]:[])]);const serial=useRef(0);
- const busyRef=useRef(false);const [busy,setBusy]=useState(false),[step,setStep]=useState(0),[started,setStarted]=useState(Date.now()),[activity,setActivity]=useState("Waiting for model");
+ const [liveTurn,setLiveTurn]=useState<LiveTurn|null>(null);const blockedDraft=useRef("");const busyRef=useRef(false);const [busy,setBusy]=useState(false),[step,setStep]=useState(0),[started,setStarted]=useState(Date.now()),[activity,setActivity]=useState("Waiting for model");
  const [approval,setApproval]=useState<any>(null);const approvalRef=useRef<any>(null);const [decision,setDecision]=useState(0);const [approvalPage,setApprovalPage]=useState(0);
  const abortRef=useRef<AbortController|null>(null);
  const [usage,setUsage]=useState({input:0,output:0});const [lastUsage,setLastUsage]=useState<Usage|undefined>();
@@ -195,11 +197,14 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  useLayoutEffect(()=>{if(approval){setApprovalPage(0);setDecision(0);}},[columns,rows,approval]);
  // Supplied renderer exposes this invalidation hook for shrinking overlays.
  const mounted=useRef(true);useEffect(()=>()=>{mounted.current=false;abortRef.current?.abort();fileScan.current?.abort();approvalRef.current?.resolve(false);credentials.current.clear();void managedConnection.close().catch(()=>{});},[]);
- useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.0.8",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
+ useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.0.9",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
  const rememberEdit=()=>{if(screen==="chat"){undo.current.push({value:inputRef.current,cursor:caretRef.current});if(undo.current.length>80)undo.current.shift();redo.current=[];}};
  const resetInput=()=>{undo.current=[];redo.current=[];setValue("");setCursor(0);setHistoryPos(-1);setSlashIndex(0);};
  const notice=(text:string,technical=false)=>setLines(prev=>[...prev,{kind:"notice",text:clean(technical?text:safeNotice(text))}].slice(-200));
  const fail=(text:string)=>{setError(clean(safeNotice(text)));};
+ const beginLive=(label:string)=>{setActivity(label);setLiveTurn(startLiveTurn(label));};
+ const observeLive=(label:string,observation:{text?:string;newTool?:boolean}={})=>{setActivity(label);setLiveTurn(p=>p?observeLiveTurn(p,label,observation):p);};
+ const stopLive=()=>setLiveTurn(null);
  useEffect(()=>{if(pinned)scroll.current?.scrollToBottom();},[lines.length,lines.at(-1)?.text,approval,pinned]);
  const refreshGit=()=>{void readGitStatus(workspace).then(status=>setBranch(status.repository?status.branch??(status.detached?"detached":null):null)).catch(()=>setBranch(null));};
  useEffect(()=>{refreshGit();},[workspace]);
@@ -329,6 +334,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   finally{abortRef.current=null;}
  }
  async function activateManaged(provider:ExternalProvider,executable:string){
+   blockedDraft.current="";
    await managedConnection.close();
    let recovery:RecoveredConversation|undefined;
    if(provider==="opencode"&&options.save)try{const external=await ExternalStore.open(workspace.root);recovery=await external.recoverConversation(await external.managedBinding(provider,executable));}catch{recovery={state:"blocked",runs:[],reason:"Saved OpenCode continuation could not be validated. Use /new."};}
@@ -343,6 +349,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   managedSession.current=undefined;setManagedBlocked(false);
  }
  function newSession(c:any,mode:Mode="code"){
+  blockedDraft.current="";
   void managedConnection.close().catch(()=>{});
   if(managed&&options.save)void ExternalStore.open(workspace.root).then(x=>x.clearPreferredManaged()).catch(()=>{});
   if(managed||!session||session.provider!==c.name||session.endpointIdentity!==endpointIdentity(c.endpoint.href)||config?.key!==c.key)history.clear();
@@ -437,7 +444,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  async function runTurn(prompt:string){
   if(!config||!session||busyRef.current)return;busyRef.current=true;setError("");setPinned(true);setLiveContext(null);resetInput();
   history.add(prompt);setLines(prev=>[...prev,{kind:"user",text:clean(prompt)}].slice(-200));
-  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());setActivity("Waiting for model");let assistantId="";
+  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());beginLive("Preparing model request");let assistantId="";
   let currentToolId="",currentToolName="";
   const approve=(r:any,signal?:AbortSignal)=>{
    // The approved structured preview is captured only for this exact tool
@@ -450,13 +457,14 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   try{
    const registry=new Registry(workspace,approve,redactor(config.key),await checkpointJournal());
    const emit=(e:any)=>{
-    if(e.type==="request"){assistantId="";setStep(e.step);setActivity("Waiting for model");}
+    if(e.type==="request"){assistantId="";setStep(e.step);observeLive("Model request started");}
+    else if(e.type==="stream")observeLive(streamActivityLabel(e));
     else if(e.type==="text"){
-     setActivity("Streaming response");
-     if(!assistantId){assistantId="a"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}
-     else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:(x.text+clean(e.text)).slice(-65536)}:x));}
+     if(!e.text)return;observeLive("Receiving public response",{text:e.text});
+     if(!assistantId){assistantId="a"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:appendPublicText("",clean(e.text))}].slice(-200));}
+     else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:appendPublicText(x.text,clean(e.text))}:x));}
     }
-    else if(e.type==="tool"){if(e.phase==="proposed"){currentToolId=e.id;currentToolName=e.name;}setActivity(e.phase==="running"?(e.name==="delegate"?e.detail:(toolTitles[e.name]??e.name)):e.phase==="proposed"?"Preparing "+toolLabel(e.name).toLowerCase():e.phase==="awaiting_approval"?"Awaiting approval":"Tool finished · waiting for next event");const id=e.id;setLines(p=>p.some(x=>x.kind==="tool"&&x.id===id)?p.map(x=>x.kind==="tool"&&x.id===id?{...x,phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}:x):[...p,{kind:"tool",text:"",id,title:toolTitles[e.name]??clean(e.name),phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}].slice(-200));}
+    else if(e.type==="tool"){if(e.phase==="proposed"){assistantId="";currentToolId=e.id;currentToolName=e.name;}observeLive(e.phase==="running"?(e.name==="delegate"?e.detail:(toolTitles[e.name]??e.name)):e.phase==="proposed"?"Preparing "+toolLabel(e.name).toLowerCase():e.phase==="awaiting_approval"?"Awaiting approval":"Tool finished · waiting for next event",{newTool:e.phase==="proposed"});const id=e.id;setLines(p=>p.some(x=>x.kind==="tool"&&x.id===id)?p.map(x=>x.kind==="tool"&&x.id===id?{...x,phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}:x):[...p,{kind:"tool",text:"",id,title:toolTitles[e.name]??clean(e.name),phase:e.phase,name:e.name,args:clean(e.arguments),durationMs:e.durationMs,details:clean(e.detail),...(e.change?{change:e.change}:{})}].slice(-200));}
     else if(e.type==="job"){const id=e.batchId+":"+e.jobId;setLines(p=>p.some(x=>x.id===id)?p.map(x=>x.id===id?{...x,phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}:x):[...p,{kind:"job",text:"",id,title:clean(e.role+" · "+e.jobId),phase:e.status,durationMs:e.durationMs,details:clean(e.reason)}].slice(-200));}
     else if(e.type==="usage"){setLastUsage(e.usage);setUsage(u=>({input:u.input+e.usage.input,output:u.output+e.usage.output}));}
     else if(e.type==="context")contextEvent(e);
@@ -465,32 +473,38 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    const result=await new Agent(makeProvider(config),registry,session,store,emit).turn(redactor(config.key)(prompt),a.signal);
    if(!result.ok){const reason=result.reason??"request incomplete";const status=Number(reason.match(/HTTP (\d{3})\b/u)?.[1]);if(status===401)credentials.current.recordTest(config,{ok:false,authentication:"unverified",status});const detail=status===401?"Authentication rejected · replace key":status===402?"Payment or credits required by provider":status===403?"Access denied by provider":status===429?"Provider rate limit or quota":status>=500?"Provider temporarily unavailable":"";if(detail){setConnection(old=>({...old,[config.name]:detail}));notice(detail+" · /connections or /provider. No automatic inference retry.");}notice("Stopped · "+reason);}
   }catch(e){fail(e instanceof Error?e.message:"Turn failed");}
-  finally{resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);setSession({...session});refreshGit();}
+  finally{resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);stopLive();setSession({...session});refreshGit();}
  }
  async function runExternalTurn(prompt:string){
   if(!managed||busyRef.current)return;const provider=managed,expected=externalPath;
-  if(provider==="opencode"&&managedBlocked){notice("Previous OpenCode turn incomplete. Use /runs to inspect or /new to begin a fresh session.");return;}
+  if(provider==="opencode"&&managedBlocked){blockedDraft.current=prompt;fail("Previous OpenCode turn incomplete. Draft retained · Ctrl+C then /new to start fresh; /runs inspects history.");return;}
   if(Buffer.byteLength(prompt)>16384){fail("Managed prompt exceeds 16 KiB.");return;}
   busyRef.current=true;setPinned(true);setLiveContext(null);setError("");resetInput();history.add(prompt);
   setLines(prev=>[...prev,{kind:"user",text:clean(prompt)}].slice(-200));
-  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());setActivity("Review external launch");
-  let assistantId="",streamed=false;let continuation:Awaited<ReturnType<ExternalStore["beginConversation"]>>|undefined,externalStore:ExternalStore|undefined;const toolKeys=new Map<string,string>();const pendingByName=new Map<string,string[]>();
+  const a=new AbortController();abortRef.current=a;setBusy(true);setStep(0);setStarted(Date.now());beginLive("Review external launch");
+  let assistantId="",streamed=false,launched=false;let continuation:Awaited<ReturnType<ExternalStore["beginConversation"]>>|undefined,externalStore:ExternalStore|undefined;const toolKeys=new Map<string,string>();const textKeys=new Map<string,string>();const pendingByName=new Map<string,string[]>();
   try {
    const external=await ExternalStore.open(workspace.root),binding=await external.managedBinding(provider,expected);externalStore=external;
    const yes=await allowLaunch(external,binding,"Run installed "+provider,externalDisclosure(provider)+(provider==="opencode"?" OpenCode may save its own session even with --no-save; each ACP permission is reviewed separately.":""),a.signal,prompt);
    if(!yes||a.signal.aborted){notice("External launch denied or cancelled.");return;}
    if(provider==="opencode"&&options.save)continuation=await external.beginConversation(binding,managedSession.current);
-   setActivity("Starting "+provider);
+   launched=true;observeLive("Starting "+provider);
    const result=await runManaged({store:external,cwd:workspace.root,provider,prompt,expectedExecutable:expected,expectedBinding:binding,...(managedModel?{model:managedModel}:{}),signal:a.signal,save:options.save,...(provider==="opencode"?{connection:managedConnection,approve:(request:any,signal?:AbortSignal)=>requestApproval(request,signal??a.signal),...(managedSession.current?{sessionId:managedSession.current}:{}),...(managedEffort?{effort:managedEffort}:{})}:{}),onEvent:(e:ExternalEvent)=>{
-     if(e.type==="text"){streamed=true;setActivity("Receiving "+provider+" response");if(!assistantId){assistantId="external"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:(x.text+clean(e.text)).slice(-65536)}:x));}}
-     else if(e.type==="status"){setActivity(clean(e.text).slice(0,100));}
+     if(e.type==="text"){if(!e.text)return;streamed=true;observeLive("Receiving public response",{text:e.text});
+      const rawId=typeof e.id==="string"&&e.id.length<=256?e.id:undefined;
+      if(rawId){const previous=textKeys.get(rawId);assistantId=previous??"";}
+      if(!assistantId){assistantId="external"+(++serial.current);const id=assistantId;if(rawId&&textKeys.size<256)textKeys.set(rawId,id);setLines(p=>[...p,{kind:"assistant",id,text:appendPublicText("",clean(e.text))}].slice(-200));}
+      else{const id=assistantId;setLines(p=>p.map(x=>x.id===id?{...x,text:appendPublicText(x.text,clean(e.text))}:x));}
+     }
+     else if(e.type==="status"){observeLive(clean(e.text).slice(0,100));}
+     else if(e.type==="session"){observeLive("External session confirmed");}
      else if(e.type==="models"&&provider==="opencode"){setManagedModels(e.models.map(m=>({id:m.id,label:clean(m.label||m.id)})));if(e.currentModel)setManagedCurrent(e.currentModel);setManagedEfforts((e.efforts??[]).map(m=>({id:m.id,label:clean(m.label||m.id)})));setManagedCurrentEffort(e.currentEffort??"");}
      else if(e.type==="tool"){
       const name=clean(e.name),phase=e.status==="completed"?"done":e.status==="failed"?"error":e.state==="pending"?"proposed":"running";
       let id=e.id?toolKeys.get(e.id):undefined;const pending=pendingByName.get(name)??[];
       if(!id&&!e.id&&e.status!=="started")id=pending.shift();
-      if(!id){id="external-tool-"+(++serial.current);if(e.id)toolKeys.set(e.id,id);else if(e.status==="started")pending.push(id);}
-      pendingByName.set(name,pending);setActivity(phase==="running"?name:phase==="proposed"?"Tool queued":"Waiting for "+provider+" to continue");
+      const newTool=!id;if(newTool){assistantId="";id="external-tool-"+(++serial.current);if(e.id)toolKeys.set(e.id,id);else if(e.status==="started")pending.push(id);}
+      pendingByName.set(name,pending);observeLive(phase==="running"?name+" · running":phase==="proposed"?name+" · queued":"Waiting for "+provider+" to continue",{newTool});
       const entry:Line={kind:"tool",id,name,phase,text:"",...(e.target?{externalTarget:clean(e.target)}:{}),...(provider==="opencode"?{externalMetadata:true}:{}),...(e.detail?{details:clean(e.detail)}:{})};
       setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,...entry}:l):[...p,entry].slice(-200));
      }
@@ -501,15 +515,15 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
     if(continuation){
       const lease=continuation;continuation=undefined;
       try{await external.finishConversation(lease,result.ok&&result.sessionId&&result.runId?{sessionId:result.sessionId,runId:result.runId,...(managedModel?{model:managedModel}:{}),...(managedEffort?{effort:managedEffort}:{})}:undefined);}
-      catch(e){setManagedBlocked(true);managedSession.current=undefined;notice("Could not confirm saved OpenCode continuation. /new starts fresh.");throw e;}
-      if(!result.ok||!result.sessionId||!result.runId){setManagedBlocked(true);notice("Previous turn not verified. /runs inspects local history; /new starts fresh.");}
+      catch(e){setManagedBlocked(true);managedSession.current=undefined;throw Error("Could not confirm saved OpenCode continuation. /new starts fresh.");}
+      if(!result.ok||!result.sessionId||!result.runId)setManagedBlocked(true);
     }
     if(result.ok&&result.sessionId)managedSession.current=result.sessionId;
-    else if(!result.ok&&managedSession.current){managedSession.current=undefined;notice("OpenCode session continuation cleared after interrupted or failed turn.");}
+    else if(!result.ok){setManagedBlocked(true);managedSession.current=undefined;}
    }
-   if(!result.ok){notice("External response stopped · "+(result.reason??"unknown failure"));if(provider==="opencode"&&/auth|login|credential|unauthoriz|401|403/u.test((result.reason??"").toLowerCase()))notice("OpenCode needs its own account login. Run vell auth login opencode from your terminal (or opencode auth login), then retry here; Vell does not copy credentials.");}
-  }catch(e){fail(e instanceof Error?e.message:"External launch failed");}
-  finally{if(continuation&&externalStore){try{await externalStore.finishConversation(continuation);}catch{/* lease/checkpoint fails closed */}setManagedBlocked(true);managedSession.current=undefined;}resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);}
+   if(!result.ok){notice("External response stopped · "+(result.reason??"unknown failure")+(provider==="opencode"?" · Previous turn not verified; /new starts fresh, /runs inspects history.":""));if(provider==="opencode"&&/auth|login|credential|unauthoriz|401|403/u.test((result.reason??"").toLowerCase()))notice("OpenCode needs its own account login. Run vell auth login opencode from your terminal (or opencode auth login), then retry here; Vell does not copy credentials.");}
+  }catch(e){if(provider==="opencode"&&launched){setManagedBlocked(true);managedSession.current=undefined;notice("OpenCode turn not verified · /new starts fresh; /runs inspects history.");}fail(e instanceof Error?e.message:"External launch failed");}
+  finally{if(continuation&&externalStore){try{await externalStore.finishConversation(continuation);}catch{/* lease/checkpoint fails closed */}setManagedBlocked(true);managedSession.current=undefined;}resolveApproval(false);abortRef.current=null;busyRef.current=false;setBusy(false);stopLive();}
  }
  type ForegroundUI={interactive:boolean;info:(text:string)=>void;approve:typeof requestApproval;event:(e:Event)=>void;setAbort:(c?:AbortController)=>void};
  async function foreground(label:string,work:(ui:ForegroundUI,signal:AbortSignal)=>Promise<void>){
@@ -518,8 +532,9 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   let assistantId="";
   const actionEvent=(e:Event)=>{
    if(e.type==="request"){assistantId="";setStep(e.step);setActivity(label+" · waiting for model");}
+   else if(e.type==="stream"){setActivity(streamActivityLabel(e));}
    else if(e.type==="text"){
-    if(!assistantId){assistantId="action-"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:clean(e.text)}].slice(-200));}
+    if(!assistantId){assistantId="action-"+(++serial.current);const id=assistantId;setLines(p=>[...p,{kind:"assistant",id,text:appendPublicText("",clean(e.text))}].slice(-200));}
     else{const id=assistantId;setLines(p=>p.map(l=>l.id===id?{...l,text:(l.text+clean(e.text)).slice(-65536)}:l));}
    }else if(e.type==="tool"){
     setActivity(e.phase==="awaiting_approval"?"Awaiting approval":toolLabel(e.name));
@@ -548,7 +563,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   return first==="create"||first==="start"||first==="import"?[first,rest]:[first,...parts];
  }
  async function submit(){
-  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;if(!raw.startsWith("/")&&managed==="opencode"&&managedBlocked){notice("Previous OpenCode turn incomplete. Use /runs to inspect or /new to begin a fresh session.");return;}resetInput();setError("");
+  const raw=inputRef.current.trim();if(!raw||busyRef.current||(!managed&&(!config||!session)))return;if(!raw.startsWith("/")&&managed==="opencode"&&managedBlocked){blockedDraft.current=inputRef.current;fail("Previous OpenCode turn incomplete. Draft retained · Ctrl+C then /new; /runs inspects history.");return;}resetInput();setError("");
   if(!raw.startsWith("/")){if(managed)await runExternalTurn(raw);else await runTurn(raw);return;}
   const parsed=parseLocalSlash(raw);if(!parsed){notice("Unknown command. Type /help.");return;}const {cmd,arg}=parsed;
   busyRef.current=true;
@@ -575,7 +590,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
     if(recovery.state!=="ready"){setManagedBlocked(true);notice(recovery.reason??"Previous turn interrupted; use /new.");return;}
     await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setLines(recoveredLines(recovery));return;
    }
-   if(cmd==="/version"){notice("Vell 0.0.8");return;}
+   if(cmd==="/version"){notice("Vell 0.0.9");return;}
    if(cmd==="/clear"){setLines([]);notice("Visible conversation cleared. Saved history and active external session were not deleted.");return;}
    if(cmd==="/launch"){if(!arg){showProviders(true);return;}const row=APP_ROWS.find(a=>a.id===arg);if(!row){notice("Choose a supported installed app with /apps.");return;}await connect((row.managed?"external:":"app:")+arg);return;}
    if(cmd==="/trust"||cmd==="/disconnect"){
@@ -590,7 +605,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/provider"||cmd==="/connect"){if(arg){const match=providers.find(p=>p.id===arg||p.id==="external:"+arg||p.id==="app:"+arg);if(!match){showProviders();setFilter(arg);return;}await connect(match.id);}else showProviders();return;}
    if(cmd==="/doctor"){await foreground("Checking local app metadata",async(ui,signal)=>{const apps=await discoverInstalledAgents(workspace.root);if(signal.aborted)return;setInstalled(apps);ui.info(APP_ROWS.map(app=>{const found=apps.find(c=>c.id===app.id);return app.name+" · "+(found?.launchable?"Ready to configure (login unverified)":found?"Standalone only":"Not detected");}).join("\n")+"\n"+(managed?"Active: "+managed+" · official app owns authentication.":config?"Active: "+config.name+" / "+config.model+" · credentials not displayed. Use /test-connection.":"No active provider."));});return;}
    if(cmd==="/keys"||cmd==="/connections"){openConnections(arg||undefined);return;}
-   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.0.8",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.0.8",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
+   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.0.9",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.0.9",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
    if(cmd==="/commands") {
     const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/runs","/run","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
     if(arg&&!Object.hasOwn(categories,arg)){notice("Use /commands connect, /commands chat, or /commands project.");return;}
@@ -616,7 +631,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/files"){await openFiles(arg);return;}
    if(cmd==="/prompts"){openPromptSearch(arg);return;}
    if(managed){
-    if(cmd==="/new"){await clearManagedContinuation();setManagedModels([]);setManagedModel("");setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setLines([]);notice("New managed conversation · previous session is not transferred.");return;}
+    if(cmd==="/new"){await clearManagedContinuation();setManagedModels([]);setManagedModel("");setManagedCurrent("");setManagedEfforts([]);setManagedEffort("");setManagedCurrentEffort("");setLines([]);notice("New managed conversation · previous session is not transferred.");if(blockedDraft.current){const draft=blockedDraft.current;blockedDraft.current="";setValue(draft);setCursor(Array.from(draft).length);notice("Draft restored · review and submit manually.");}return;}
     if(cmd==="/tools"){openTools();return;}
     if(cmd==="/model"&&managed==="opencode"){if(arg){if(arg==="default"){setManagedModel("");setManagedEffort("");setManagedCurrent("");setManagedCurrentEffort("");await clearManagedContinuation();notice("OpenCode default model selected for a fresh session.");return;}if(!managedModels.some(m=>m.id===arg)){notice("Choose a model advertised by OpenCode. Open /model after the first approved prompt.");return;}setManagedModel(arg);setManagedEffort("");notice("Next OpenCode request: "+arg);return;}if(!managedModels.length){notice("OpenCode supplies model choices after a successful ACP handshake. Send an approved prompt first; its own default is used until then.");return;}setFilter("");setIndex(0);setScreen("managed-models");return;}
     if(cmd==="/model"){if(!arg||arg.length>512||/[\u0000-\u001f\u007f]/u.test(arg)){notice("Use /model <documented model ID>.");return;}setManagedModel(arg);notice("Model override: "+arg);return;}
@@ -734,13 +749,13 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    const {x,y,action}=key.mouse;
    // Mouse never accepts an approval, sends a prompt or changes providers.
    // Only a press+release on the same rendered tool row opens read-only detail.
-   if(approval||approvalRef.current||busyRef.current||busy||rows<20||columns<40){pressedTool.current=null;return;}
+   if(approval||approvalRef.current||rows<20||columns<40){pressedTool.current=null;return;}
    if(action==="wheel-up"||action==="wheel-down"){
     if(screen==="chat"&&scroll.current?.contains(x,y)){setPinned(false);scroll.current.scrollBy(action==="wheel-up"?-3:3);}
     else if(screen==="tool-detail")detailScroll.current?.scrollBy(action==="wheel-up"?-3:3);
     pressedTool.current=null;return;
    }
-   if(screen!=="chat"){pressedTool.current=null;return;}
+   if(busyRef.current||busy||screen!=="chat"){pressedTool.current=null;return;}
    if(containsCell(terminalRect(sessionButton.current),x,y)){
     if(action==="down"){pressedTool.current={id:"session-switcher",x,y};return;}
     const press=pressedTool.current;pressedTool.current=null;
@@ -887,7 +902,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
      <ScrollBox ref={scroll} flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="column" minHeight={1} stickyScroll={true}>
       {lines.length?lines.map((l,i)=><FeedLine key={l.id??i} line={l} inspectable={!!l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")} rowRef={l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")?(node=>{if(node)toolRows.current.set(l.id!,node);else toolRows.current.delete(l.id!);}):undefined}/>):<EmptyConversation managed={managed} mode={session?.mode}/>}
      </ScrollBox>
-     {approval?<Approval request={approval} decision={decision} page={page} pages={pages}/>:busy?<Box paddingX={1} marginBottom={1}><Orbit step={step} started={started} label={activity}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>:
+     {approval?<Approval request={approval} decision={decision} page={page} pages={pages}/>:busy?(liveTurn?<LiveProgress turn={liveTurn} pinned={pinned} step={step}/>:<Box paddingX={1} marginBottom={1}><Orbit step={step} started={started} label={activity}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>):
       <Box flexDirection="column" flexShrink={0}>
        {slash.length>0&&<Box paddingX={1} flexDirection="column">{slash.map(([c,h],i)=><ListItem key={c} isFocused={i===slashIndex} declareCursor={false}>{c} <Text dimColor>{h}</Text></ListItem>)}<Text dimColor>↑↓ choose · Tab complete · Enter run exact command</Text></Box>}
        {toolItems.length>0&&<Box paddingX={1}><Text color={T.dim}>{mouseEnabled()?"Tool details · click › or Ctrl+O":"Tool details · Ctrl+O"}</Text></Box>}<Text color={T.line}>{"─".repeat(Math.max(1,columns-4))}</Text>

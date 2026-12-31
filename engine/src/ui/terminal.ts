@@ -1,5 +1,6 @@
 import {createInterface, type Interface} from "node:readline/promises";
 import type {Approve,Event,Mode} from "../core/types.js";
+import {streamActivityLabel} from "../core/stream-activity.js";
 import {safeTerminal,boundedText} from "../core/limits.js";
 export class Terminal {
   private rl:Interface|undefined;
@@ -19,7 +20,7 @@ export class Terminal {
   banner(provider:string,model:string,mode:Mode,root:string){
     if(this.json)return;
     this.line();
-    this.line(this.color("1","  V E L L")+"  "+this.color("2","0.0.7 / local coding agent"));
+    this.line(this.color("1","  V E L L")+"  "+this.color("2","0.0.9 / local coding agent"));
     this.line(this.color("2","  ──────────────────────────────────────────────────────"));
     this.line("  "+this.clean(root));
     this.line("  "+this.color("1",this.clean(provider+" / "+model))+"  ·  "+this.color("2",mode));
@@ -30,6 +31,7 @@ export class Terminal {
   event=(e:Event)=>{
     if(this.json){this.line(JSON.stringify(e));return;}
     if(e.type==="text"){this.write(this.clean(e.text));this.openText=true;return;}
+    if(e.type==="stream"){if(this.interactive){process.stderr.write(this.color("2","  · "+streamActivityLabel(e))+"\n");}return;}
     this.breakText();
     if(e.type==="request"){this.currentStep=e.step;this.line();this.line(this.color("2","  "+String(e.step).padStart(2,"0")+"  ·  "+this.clean(e.provider+" / "+e.model)));this.line();}
     else if(e.type==="tool"){const label=e.phase==="done"?"✓":e.phase==="denied"||e.phase==="error"||e.phase==="cancelled"?"×":"→";this.line("  "+this.color("1",label+" "+this.clean(e.name))+"  "+this.color("2",e.phase+(e.durationMs===undefined?"":" · "+e.durationMs+"ms")));if(e.phase!=="proposed")this.line("    "+this.clean(boundedText(e.detail,600)).replace(/\n/gu,"\n    "));}

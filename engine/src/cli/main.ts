@@ -183,14 +183,14 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.8");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.9");return 0;}
     if(a.command==="update"){
       const install=a.values[0]==="install";
       if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
       const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
       const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
       try{
-        const result=await checkForUpdate("0.0.8",abort.signal);
+        const result=await checkForUpdate("0.0.9",abort.signal);
         ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
         if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
         if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}

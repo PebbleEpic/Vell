@@ -3,6 +3,7 @@
  * executable. No subscription credential handling, SDK token forwarding,
  * installation, shell invocation, automatic tool approval or permission bypass.
  */
+import { managedGenerationLimit } from "./deadline.js";
 import { spawn } from "node:child_process";
 import { mkdtemp, realpath, rm, stat } from "node:fs/promises";
 import os from "node:os";
@@ -138,6 +139,7 @@ class StreamParser {
   private resultSeen = false;
   private streamed = false;
   private streamText = "";
+  private reasoningReported=false;
   sessionId:string|undefined;
   summary = "";
   usage:ExternalUsage|undefined;
@@ -209,6 +211,8 @@ class StreamParser {
       if (!event) throw Error("Malformed Claude Code stream event");
       const block=object(event.content_block),delta=object(event.delta);
       if (isToolBlock(block?.type) || delta?.type==="input_json_delta") throw Error("Claude Code attempted unexpected tool activity; stopped");
+      if(event.type==="message_start"){this.reasoningReported=false;this.emit({type:"status",text:"Claude Code response started"});}
+      if((event.type==="content_block_start"&&block?.type==="thinking"||event.type==="content_block_delta"&&delta?.type==="thinking_delta")&&!this.reasoningReported){this.reasoningReported=true;this.emit({type:"status",text:"Claude Code reported reasoning activity"});}
       if (event.type==="content_block_delta" && delta?.type==="text_delta") {
         if (typeof delta.text!=="string") throw Error("Malformed Claude Code text delta");
         const clean=safeTerminal(delta.text);
@@ -223,6 +227,12 @@ class StreamParser {
       if (m.parent_tool_use_id!==null && m.parent_tool_use_id!==undefined ||
           Array.isArray(content) && content.some(v=>isToolBlock(object(v)?.type))) {
         throw Error("Claude Code attempted unexpected tool or subagent activity; stopped");
+      }
+      if(m.type==="assistant"&&!this.initialized)throw Error("Unexpected assistant message before initialization");
+      if(m.type==="assistant"&&Array.isArray(content)&&!this.streamed){
+        const publicText=content.filter(v=>object(v)?.type==="text").map(v=>object(v)?.text).filter((v):v is string=>typeof v==="string").join("");
+        const clean=safeTerminal(publicText);
+        if(clean){if(byteLength(clean)>LIMIT.answer)throw Error("Claude Code answer exceeded limit");this.streamed=true;this.streamText=clean;this.answerBytes=byteLength(clean);this.emit({type:"text",text:clean});}
       }
       return;
     }
@@ -239,6 +249,7 @@ class StreamParser {
       if (byteLength(m.result)>LIMIT.answer) throw Error("Claude Code answer exceeded limit");
       const clean=safeTerminal(m.result);
       if (!clean.trim()) throw Error("Claude Code did not return an answer");
+      if(this.streamed&&!clean.startsWith(this.streamText))throw Error("Claude Code revised already displayed text; stopped without replay");
       this.summary=clean;
       this.usage=readUsage(m.usage);
       // Partial text deltas are already visible; append only the result suffix
@@ -305,8 +316,8 @@ export async function runClaude(request:ExternalRequest):Promise<ExternalResult>
   try {
     if(typeof request.prompt!=="string"||!request.prompt.trim()||request.prompt.includes("\0")||
         byteLength(request.prompt)>LIMITS.promptBytes) return failed("Invalid or oversized Claude Code prompt");
-    const timeoutMs=request.timeoutMs??LIMIT.timeout;
-    if(!integer(timeoutMs)||timeoutMs<100||timeoutMs>LIMIT.maxTimeout)return failed("Invalid Claude Code timeout (100–300000 ms)");
+    const timeoutMs=managedGenerationLimit(request.timeoutMs);
+    if(timeoutMs<100)return failed("Invalid Claude Code timeout");
     const args=claudeRunArgs(request.model);
     const cwd=await trustedCwd(request.cwd),executable=await trustedExecutable(request.executable);
     const deadline=performance.now()+timeoutMs;

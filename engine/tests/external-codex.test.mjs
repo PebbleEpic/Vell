@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {writeFileSync} from "node:fs";
 import {mkdtemp,mkdir,writeFile,readFile,chmod,rm,lstat} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -27,6 +28,23 @@ else if(mode==="stderr-limit"){process.stderr.write("x".repeat(2200000));setTime
 else{
  event({type:"thread.started",thread_id:"fixture-thread"});
  event({type:"turn.started"});
+ if(mode==="delayed"||mode==="revised"){
+  item("started",{id:"public1",type:"agent_message",phase:"commentary",text:"Checking "});
+  item("updated",{id:"public1",type:"agent_message",phase:"commentary",text:"Checking workspace"});
+  item("completed",{id:"public1",type:"agent_message",phase:"commentary",text:"Checking workspace"});
+  item("started",{id:"answer1",type:"agent_message",phase:"final_answer",text:"Hello "});
+  if(mode==="revised"){item("updated",{id:"answer1",type:"agent_message",phase:"final_answer",text:"Different"});}
+  else{
+    const gate=record+".go";
+    const until=Date.now()+4000;
+    while(!fs.existsSync(gate)&&Date.now()<until)await new Promise(r=>setTimeout(r,10));
+    if(!fs.existsSync(gate)){process.exit(9);}
+    item("updated",{id:"answer1",type:"agent_message",phase:"final_answer",text:"Hello world"});
+    item("completed",{id:"answer1",type:"agent_message",phase:"final_answer",text:"Hello world!"});
+    event({type:"turn.completed",usage:{input_tokens:40,output_tokens:12}});
+  }
+  process.exit(0);
+ }
  if(mode==="unknown"){event({type:"future.event"});process.exit(0);}
  if(mode==="forbidden"){item("completed",{id:"file1",type:"file_change",status:"completed",changes:[]});process.exit(0);}
  if(mode==="stall"){setTimeout(()=>{fs.appendFileSync(record,"unexpected-late-effect\n");process.exit(0);},1500);}
@@ -118,4 +136,28 @@ test("invalid inputs and project-controlled executables fail before launching",l
  const inside=path.join(f.cwd,"codex");await writeFile(inside,"#!/bin/sh\nexit 0",{mode:0o700});
  assert.match((await runCodex({...f,executable:inside,prompt:"test"})).reason,/outside the workspace/);
  await assert.rejects(lstat(f.record),{code:"ENOENT"});
+});
+
+test("public Codex commentary and incremental snapshots arrive while subprocess is still running; completion deduplicated",linuxTest,async t=>{
+ const f=await fixture(t,"delayed"),events=[];let settled=false;
+ const result=await runCodex({...f,prompt:"live",timeoutMs:5000,onEvent:e=>{events.push(e);if(e.type==="text"&&e.text==="Hello "){assert.equal(settled,false);writeFileSync(f.record+".go","ready");}}}).finally(()=>{settled=true;});
+ assert.equal(result.ok,true,result.reason);
+ assert.equal(result.summary,"Hello world!");
+ assert.equal(events.filter(e=>e.type==="text"&&e.id==="public1").map(e=>e.text).join(""),"Checking workspace");
+ assert.equal(events.filter(e=>e.type==="text"&&e.id==="answer1").map(e=>e.text).join(""),"Hello world!");
+});
+test("revised Codex public snapshot cannot falsely complete an already displayed response",linuxTest,async t=>{
+ const f=await fixture(t,"revised"),events=[];const r=await runCodex({...f,prompt:"live",timeoutMs:5000,onEvent:e=>events.push(e)});
+ assert.equal(r.ok,false);assert.match(r.reason,/revised/);assert.ok(events.some(e=>e.type==="text"&&e.text==="Hello "));
+ assert.ok(!events.some(e=>e.type==="text"&&e.text==="Different"));
+});
+
+test("failed managed turn preserves bounded public partial response for inspection but does not mark completion",linuxTest,async t=>{
+ const f=await fixture(t,"revised");
+ const {ExternalStore}=await import("../dist/external/store.js"),{runManaged}=await import("../dist/external/runtime.js");
+ const store=await ExternalStore.open(f.cwd,path.join(f.root,"state"));await store.setExecutable("codex",f.executable);
+ const result=await runManaged({store,cwd:f.cwd,provider:"codex",prompt:"live",timeoutMs:3000});
+ assert.equal(result.ok,false);const run=await store.loadRun(result.runId);assert.equal(run.status,"failed");
+ assert.ok(run.transcript.some(e=>e.kind==="event"&&e.text.includes("Incomplete turn")));
+ assert.ok(run.transcript.some(e=>e.kind==="assistant"&&e.text.includes("Hello ")));
 });

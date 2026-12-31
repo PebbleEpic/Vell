@@ -8,6 +8,7 @@ import path from "node:path";
 import {byteLength,safeTerminal,boundedText} from "../core/limits.js";
 import {runProcess} from "../tools/process.js";
 import {standaloneEnvironment} from "./standalone.js";
+import {managedGenerationLimit} from "./deadline.js";
 import type {ExternalRequest,ExternalResult,ExternalStatus,ExternalUsage} from "./types.js";
 type Obj=Record<string,unknown>;
 const obj=(x:unknown):Obj|undefined=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Obj:undefined;
@@ -15,7 +16,7 @@ const str=(x:unknown):x is string=>typeof x==="string";
 const id=(x:unknown):x is string=>str(x)&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/u.test(x);
 const count=(x:unknown):x is number=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0;
 const wireId=(x:unknown):x is string|number=>id(x)||count(x);
-const limits={wire:4*1024*1024,line:1024*1024,frames:8192,answer:128*1024,stderr:128*1024,permission:12*1024,requests:128,tools:256,timeout:120_000,maxTimeout:300_000};
+const limits={wire:4*1024*1024,line:1024*1024,frames:8192,answer:128*1024,stderr:128*1024,permission:12*1024,requests:128,tools:256,timeout:15*60_000,maxTimeout:60*60_000,setupTimeout:30_000};
 function providerFailure(status:unknown):string|undefined{
  if(status===401)return "Provider reported HTTP 401 (authentication rejected). Check OpenCode’s own login and selected provider.";
  if(status===402)return "Provider reported HTTP 402 (payment required). Check the selected provider’s billing, plan or credits.";
@@ -101,6 +102,7 @@ class ACP {
  private abort=new AbortController();private readonly closePromise:Promise<number|null>;
  private request:ExternalRequest|undefined;private running=false;private initialized=false;
  private cancelled=false;private timedOut=false;private shutdown:Promise<number|null|undefined>|undefined;
+ private liveStatus=new Map<string,string>();private lastPublicAt=0;
  private sessionTurns=0;private lifetimeWire=0;private idleTimer:ReturnType<typeof setTimeout>|undefined;
  constructor(private readonly child:ChildProcessWithoutNullStreams,private readonly idleMs=5*60_000){
   this.closePromise=new Promise(resolve=>child.once("close",(code)=>{this.closed=true;clearTimeout(this.idleTimer);if(this.running||this.buf.length)this.fail(Error("OpenCode exited before verified completion"));resolve(code);}));
@@ -187,20 +189,55 @@ class ACP {
    try{this.send({id:reqId,result:{outcome}});}catch(e){this.fail(Error("OpenCode permission response failed"));}
   }).catch(()=>this.fail(Error("OpenCode permission handling failed"))).finally(()=>{this.activePermissions--;});
  }
+ private activity(key:string,text:string):void{
+  if(this.liveStatus.get(key)===text)return;
+  // Fixed keys plus a limited set of child identifiers; do not grow a log.
+  if(!this.liveStatus.has(key)&&this.liveStatus.size>=96)return;
+  this.liveStatus.set(key,text);this.lastPublicAt=performance.now();
+  this.request?.onEvent?.({type:"status",text});
+ }
  private update(raw:unknown):void{
   const p=obj(raw),u=obj(p?.update);if(!p||!u||!id(p.sessionId)||!str(u.sessionUpdate))throw Error("Malformed ACP update");
   if(this.sessionId&&p.sessionId!==this.sessionId)throw Error("OpenCode reported an unrelated session");
   if(this.replaying)return; // session/load can replay the entire saved history
   if(u.sessionUpdate==="config_option_update"){this.sessionConfig=u.configOptions;this.emitModels();return;}
   if(!this.prompting)return;
+  // These are provider-reported observations, never invented progress.
+  // Raw private thought content is deliberately not read or displayed.
+  const child=obj(obj(u._meta)?.["opencode/child-session"]);
+  if(child&&id(child.id)&&child.parentID===this.sessionId)this.activity("child:"+child.id,"OpenCode reports child-agent activity");
+  if(u.sessionUpdate==="agent_thought_chunk"){
+   this.activity("reasoning","OpenCode reports reasoning activity · no public summary");return;
+  }
+  if(u.sessionUpdate==="plan"){
+   if(!Array.isArray(u.entries)||!u.entries.length||u.entries.length>1000)return;
+   const entries=u.entries.map(obj);
+   if(entries.some(e=>!e||!["pending","in_progress","completed"].includes(String(e.status))))return;
+   const completed=entries.filter(e=>e?.status==="completed").length;
+   const active=entries.find(e=>e?.status==="in_progress");
+   const current=metadataString(active?.content,140);
+   this.activity("plan","OpenCode plan · "+completed+"/"+entries.length+" completed"+(current?" · "+current:""));return;
+  }
+  if(u.sessionUpdate==="usage_update"){
+   if(count(u.used)&&count(u.size)&&u.size>0){
+    const cost=obj(u.cost),money=typeof cost?.amount==="number"&&Number.isFinite(cost.amount)&&cost.amount>=0&&cost.amount<1e9&&cost.currency==="USD"?" · reported cumulative cost "+cost.amount+" USD":"";
+    this.activity("usage","OpenCode reports context "+u.used+"/"+u.size+" tokens"+money);
+   }return;
+  }
   if(u.sessionUpdate==="session_info_update"){
    const meta=obj(u._meta);if(meta&&Object.hasOwn(meta,"opencode/retry")){
     const retry=obj(meta["opencode/retry"]);
     if(retry&&count(retry.attempt)&&retry.attempt>0&&retry.attempt<=1000){
      const failure=providerFailure(obj(retry.error)?.status);
      const at=str(retry.nextRetryAt)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/u.test(retry.nextRetryAt)&&Number.isFinite(Date.parse(retry.nextRetryAt))?retry.nextRetryAt:undefined;
-     this.request?.onEvent?.({type:"status",text:"OpenCode reports retry "+retry.attempt+" scheduled"+(at?" for "+at:"")+(failure?" · "+failure:"")});
-    }else if(meta["opencode/retry"]===null)this.request?.onEvent?.({type:"status",text:"OpenCode reports retry starting"});
+     this.activity("retry","OpenCode reports retry "+retry.attempt+" scheduled"+(at?" for "+at:"")+(failure?" · "+failure:""));
+    }else if(meta["opencode/retry"]===null)this.activity("retry","OpenCode reports retry starting");
+   }
+   const marker=obj(meta?.["opencode/compaction"]);
+   if(marker&&["started","completed","failed"].includes(String(marker.status))){
+    const reason=marker.reason==="auto"?"automatically":marker.reason==="manual"?"manually":"";
+    const error=providerFailure(obj(marker.error)?.status);
+    this.activity("compaction","OpenCode context compaction "+marker.status+(reason?" · "+reason:"")+(error?" · "+error:""));
    }
    return;
   }
@@ -209,7 +246,7 @@ class ACP {
    // Child transcript chunks are not merged into the parent response.
    if(obj(u._meta)?.["opencode/child-session"]!==undefined)return;
    this.answerBytes+=byteLength(content.text);if(this.answerBytes>limits.answer)throw Error("OpenCode answer exceeded limit");
-   this.answer+=content.text;this.request?.onEvent?.({type:"text",text:content.text});return;
+   this.answer+=content.text;this.lastPublicAt=performance.now();this.request?.onEvent?.({type:"text",text:content.text});return;
   }
   if(u.sessionUpdate==="tool_call"||u.sessionUpdate==="tool_call_update"){
    if(!id(u.toolCallId))throw Error("Invalid ACP tool call identifier");
@@ -223,7 +260,7 @@ class ACP {
    const status=state==="completed"?"completed":state==="failed"?"failed":"started";
    const prior=this.safeToolMetadata.get(u.toolCallId),statusLabel=state??"unspecified";
    const metadata=prior&&!merged.kind&&!merged.title&&!merged.rawInput&&!merged.locations?{...prior,detail:prior.detail.replace(/^Status: .*$/mu,"Status: "+statusLabel)}:toolMetadata(merged,statusLabel);
-   this.safeToolMetadata.set(u.toolCallId,metadata);
+   this.safeToolMetadata.set(u.toolCallId,metadata);this.lastPublicAt=performance.now();
    this.request?.onEvent?.({type:"tool",id:u.toolCallId,...metadata,...(state?{state}:{}),status});
   }
   // No agent_thought_chunk, raw tool output, debug metadata or private reasoning.
@@ -236,10 +273,17 @@ class ACP {
   if(this.running||this.closed||this.stopped||this.shutdown)return failed("OpenCode connection unavailable or busy");
   clearTimeout(this.idleTimer);this.running=true;this.request=request;
   this.abort=new AbortController();this.cancelled=false;this.timedOut=false;this.seen=0;this.frames=0;this.stderr=0;
-  this.answer="";this.answerBytes=0;this.serverIds.clear();this.toolCalls.clear();this.safeToolMetadata.clear();this.permissionCount=0;
+  this.answer="";this.answerBytes=0;this.liveStatus.clear();this.lastPublicAt=performance.now();this.serverIds.clear();this.toolCalls.clear();this.safeToolMetadata.clear();this.permissionCount=0;
   const onAbort=()=>{this.cancelled=true;this.cancel("Cancelled by user");};
   request.signal?.addEventListener("abort",onAbort,{once:true});
-  const timer=setTimeout(()=>{this.timedOut=true;this.cancel("OpenCode ACP time limit reached");},request.timeoutMs??limits.timeout);
+  const budget=managedGenerationLimit(request.timeoutMs);
+  let expiry=performance.now()+limits.setupTimeout;
+  let phase="setup";
+  let timer=setTimeout(()=>{this.timedOut=true;this.cancel("OpenCode ACP setup time limit reached");},limits.setupTimeout);
+  const heartbeat=setInterval(()=>{
+   const now=performance.now(),silent=Math.floor((now-this.lastPublicAt)/1000);
+   if(silent>=15&&!this.abort.signal.aborted)try{request.onEvent?.({type:"status",text:"Still waiting for OpenCode · no new visible update for "+silent+"s · "+Math.max(0,Math.ceil((expiry-now)/1000))+"s until "+(phase==="setup"?"setup":"turn")+" limit"});}catch{this.cancel("OpenCode status delivery failed");}
+  },15_000);
   if(request.signal?.aborted)onAbort();
   let result:ExternalResult;
   try{
@@ -274,6 +318,9 @@ class ACP {
     }
    }
    this.request?.onEvent?.({type:"status",text:this.sessionTurns?"Reusing active OpenCode ACP session":"Connected to OpenCode ACP; external permissions and account apply"});
+   // Only after negotiated setup/configuration does generation budget start.
+   clearTimeout(timer);phase="turn";expiry=performance.now()+budget;this.lastPublicAt=performance.now();
+   timer=setTimeout(()=>{this.timedOut=true;this.cancel("OpenCode ACP time limit reached");},budget);
    this.prompting=true;
    const pendingAnswer=this.call("session/prompt",{sessionId:this.sessionId,prompt:[{type:"text",text:request.prompt}]});
    void pendingAnswer.catch(()=>{});
@@ -287,8 +334,8 @@ class ACP {
    const raw=obj(answer.usage);const usage:ExternalUsage|undefined=raw&&count(raw.inputTokens)&&count(raw.outputTokens)?{input:raw.inputTokens,output:raw.outputTokens}:undefined;
    if(usage)this.request?.onEvent?.({type:"usage",usage});
    result={ok:true,summary:this.answer,exitCode:null,sessionId:this.sessionId,...(usage?{usage}:{})};
-  }catch(e){if(this.prompting)this.cancel("OpenCode turn stopped");result=failed(this.timedOut?"OpenCode ACP time limit reached":this.cancelled?"Cancelled":e instanceof Error?e.message:"OpenCode ACP failed",null,this.cancelled);}
-  finally{this.running=false;this.request=undefined;this.abort.abort();clearTimeout(timer);request.signal?.removeEventListener("abort",onAbort);}
+  }catch(e){if(this.prompting)this.cancel("OpenCode turn stopped");result=failed(this.timedOut?(phase==="setup"?"OpenCode ACP setup time limit reached":"OpenCode ACP time limit reached"):this.cancelled?"Cancelled":e instanceof Error?e.message:"OpenCode ACP failed",null,this.cancelled);}
+  finally{this.running=false;this.request=undefined;this.abort.abort();clearTimeout(timer);clearInterval(heartbeat);request.signal?.removeEventListener("abort",onAbort);}
   if(result.ok&&persist&&!this.stopped&&!this.closed&&!this.shutdown){
    this.sessionTurns++;
    // Protocol completion is not a process exit; the journal stores the
@@ -322,8 +369,8 @@ export class OpenCodeSession {
  private acp:ACP|undefined;private busy=false;private poisoned=false;private generation=0;private scope:{exe:string;cwd:string;sessionId?:string}|undefined;
  constructor(private readonly idleMs=5*60_000){if(!Number.isSafeInteger(idleMs)||idleMs<10||idleMs>5*60_000)throw Error("Invalid ACP idle limit");}
  async run(request:ExternalRequest):Promise<ExternalResult>{
-  const timeout=request.timeoutMs??limits.timeout;
-  if(!Number.isSafeInteger(timeout)||timeout<1||timeout>limits.maxTimeout||!request.prompt.trim()||byteLength(request.prompt)>16*1024)return failed("Invalid OpenCode ACP bounds");
+  try{managedGenerationLimit(request.timeoutMs);}catch(e){return failed(e instanceof Error?e.message:"Invalid OpenCode timeout");}
+  if(!request.prompt.trim()||byteLength(request.prompt)>16*1024)return failed("Invalid OpenCode ACP bounds");
   if(this.poisoned)return failed("Previous OpenCode child cleanup could not be confirmed; restart Vell");
   if(this.busy)return failed("OpenCode connection is busy");
   if(request.signal?.aborted)return failed("Cancelled before launch",null,true);
@@ -344,8 +391,8 @@ export class OpenCodeSession {
  async close():Promise<void>{this.generation++;const acp=this.acp;this.acp=undefined;this.scope=undefined;if(acp&&await acp.close()===undefined)this.poisoned=true;}
 }
 export async function runOpenCode(request:ExternalRequest):Promise<ExternalResult>{
- const timeout=request.timeoutMs??limits.timeout;
- if(!Number.isSafeInteger(timeout)||timeout<1||timeout>limits.maxTimeout||!request.prompt.trim()||byteLength(request.prompt)>16*1024)return failed("Invalid OpenCode ACP bounds");
+ try{managedGenerationLimit(request.timeoutMs);}catch(e){return failed(e instanceof Error?e.message:"Invalid OpenCode timeout");}
+ if(!request.prompt.trim()||byteLength(request.prompt)>16*1024)return failed("Invalid OpenCode ACP bounds");
  if(request.signal?.aborted)return failed("Cancelled before launch",null,true);
  try{
   const [exe,cwd]=await validate(request.executable,request.cwd);

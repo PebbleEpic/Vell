@@ -93,6 +93,8 @@ test("presets route real adapter catalogue and chat requests to documented bases
     assert.equal(post.body.model,"fixture-model");
     assert.equal(post.body.stream,false);
     assert.equal(post.body.messages[0].content,"fixture prompt");
-    assert.equal(emitted[0].type,"text");
+    assert.equal(emitted[0].type,"stream");
+    assert.equal(emitted[0].phase,"buffered");
+    assert.equal(emitted.find(e=>e.type==="text").text,"fixture reply");
   }
 });

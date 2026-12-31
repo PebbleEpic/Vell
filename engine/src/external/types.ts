@@ -3,7 +3,7 @@ import type {Approve} from "../core/types.js";
 export type ExternalProvider = "codex" | "claude" | "opencode";
 export type ExternalUsage = { input:number; output:number; cachedInput?:number };
 export type ExternalEvent =
- | {type:"text";text:string}
+ | {type:"text";text:string;id?:string}
  | {type:"status";text:string}
  | {type:"tool";name:string;id?:string;target?:string;detail?:string;state?:"pending"|"in_progress"|"completed"|"failed";status:"started"|"completed"|"failed"}
  | {type:"session";id:string}

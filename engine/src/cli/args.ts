@@ -83,7 +83,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.0.8
+export const HELP=`VELL / 0.0.9
 A native-assisted local coding agent.
 
 Usage:
@@ -163,6 +163,7 @@ Environment:
   VELL_LSP_SERVER / VELL_LSP_ARGS  Explicit trusted executable and JSON argv
   VELL_MCP_CONFIG_DIR             User-controlled configuration outside project
   VELL_UPDATE_CHECK=0             Disable background release checks
+  VELL_MANAGED_TIMEOUT_MS          Managed turn deadline (1000–3600000 ms; default 900000)
   VELL_STREAM=0                   Disable streaming
   VELL_EXTERNAL_STATE_DIR         User-managed external config and run journal
   VELL_STATE_DIR                  Override local session directory

@@ -59,3 +59,15 @@ The fixture is not Claude Code. No paid inference, live Claude Console sign-in, 
 - [Agent SDK message schema and API-key source](https://code.claude.com/docs/en/agent-sdk/typescript)
 - [Claude Code managed hook precedence](https://code.claude.com/docs/en/hooks)
 - [Authentication and third-party integration policy](https://code.claude.com/docs/en/legal-and-compliance)
+
+### 0.0.9 live public response delivery
+
+The existing `--include-partial-messages` stream-json integration forwards
+observed public text deltas; if the CLI supplies only a completed assistant
+snapshot, that snapshot becomes visible immediately, before the result record.
+The result suffix is emitted only when it extends already displayed text.
+Reasoning records produce only a generic activity label; private content and
+tool inputs are not relayed. API-key-only restricted mode and tool prevention
+are unchanged. Delayed subprocess tests verify pre-completion text delivery,
+exact final text, and suppressed private content. See the official
+[Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).

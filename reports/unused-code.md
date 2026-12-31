@@ -41,10 +41,12 @@ Runtime source with no literal test path detected:
 - `engine/src/cli/goal-command.ts`
 - `engine/src/cli/main.ts`
 - `engine/src/cli/team-command.ts`
+- `engine/src/core/stream-activity.ts`
 - `engine/src/ui/terminal.ts`
 - `src/vell/change-view.ts`
 - `src/vell/context-panel.tsx`
 - `src/vell/ink-adapter.tsx`
+- `src/vell/live-progress.tsx`
 - `src/vell/main.tsx`
 - `src/vell/markdown.tsx`
 - `src/vell/motion.tsx`

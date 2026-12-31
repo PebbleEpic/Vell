@@ -3,10 +3,11 @@ import {Box,Text,Spacer} from "./ink-adapter.js";
 import {useTerminalSize} from "./ink-adapter.js";
 import {mix,useEntrance} from "./motion.js";
 import {type ReviewRequest,type ReviewRow,reviewSummary} from "./review-model.js";
-const C={ink:"#eeeeef",muted:"#aaaeb7",quiet:"#828792",line:"#4c515c",accent:"#c5c9d7",minus:"#dbaab0",minusBg:"#302629",plus:"#c4d2c8",plusBg:"#26322e",selected:"#3a3b3e",warn:"#e7c89b"};
+import {T} from "./theme.js";
+const C={get ink(){return T.strong},get muted(){return T.sub},get quiet(){return T.dim},get line(){return T.line},get accent(){return T.link},get minus(){return T.minus},get minusBg(){return T.minusBg},get plus(){return T.plus},get plusBg(){return T.plusBg},get selected(){return T.selected},get warn(){return T.warn}};
 function Action({selected,disabled,label,k}:{selected:boolean;disabled?:boolean;label:string;k:string}){
  const {ref,eased}=useEntrance(180,45,selected&&!disabled);
- return <Box ref={ref} backgroundColor={selected&&!disabled?mix("#232426",C.selected,eased):undefined} paddingX={1} flexShrink={0}>
+ return <Box ref={ref} backgroundColor={selected&&!disabled?mix(T.panel,C.selected,eased):undefined} paddingX={1} flexShrink={0}>
   <Text color={disabled?C.quiet:selected?C.ink:C.muted} bold={selected&&!disabled}>{selected?"› ":"  "}{k} {label}</Text>
  </Box>;
 }
@@ -27,7 +28,7 @@ export function Approval({request,decision,page,pages}:{request:ReviewRequest;de
  const isChange=!!request.change,isWrite=request.risk==="write";
  const title=isChange?"Review change":request.risk==="execute"?"Review command":"Review access";
  const base=request.risk==="execute"?C.warn:C.accent;
- const rail=mix("#444953",base,eased);
+ const rail=mix(T.line,base,eased);
  const label=request.title||(isChange?(request.change?.kind==="create"?"Create file":request.change?.kind==="fragment"?"Edit file":"Replace file"):"Request");
  return <Box ref={ref} flexDirection="column" flexShrink={0} marginBottom={1} marginX={1} borderStyle="single" borderTop={false} borderRight={false} borderBottom={false} borderColor={rail} paddingLeft={1}>
    <Box flexDirection="row" alignItems="center">

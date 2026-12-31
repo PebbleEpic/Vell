@@ -34,7 +34,7 @@ PERMITTED = {
     "engine/notices/UNICODE-LICENSE.txt", "engine/notices/THIRD-PARTY-NOTICES.md",
 }
 PERMITTED.update(REPLAY_FILES)
-PERMITTED.update({"benchmarks/lsp-framing.json","benchmarks/lsp-navigation-smoke.json","benchmarks/scripts/lsp-framing.mjs","benchmarks/scripts/lsp-real-smoke.mjs","benchmarks/range-read-0.2.1.json","release/v0.2.0-notes.md","release/v0.2.1-notes.md","release/v0.2.2-notes.md"})
+PERMITTED.update({"benchmarks/lsp-framing.json","benchmarks/lsp-navigation-smoke.json","benchmarks/scripts/lsp-framing.mjs","benchmarks/scripts/lsp-real-smoke.mjs","benchmarks/range-read-0.2.1.json","release/v0.2.0-notes.md","release/v0.2.1-notes.md","release/v0.2.2-notes.md","release/v0.2.3-notes.md"})
 PREFIXES = ("src/vell/", "engine/src/", "engine/tests/", "engine/scripts/", "engine/vendor/tokenizer/",
             "tests/", "scripts/", ".github/workflows/", "examples/", "assets/", "engine/native/search/", "release/windows/")
 ALLOWED_EXT = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".py", ".sh", ".ps1",
@@ -404,6 +404,7 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
             run([sys.executable,"tests/mcp-call-tui.py"],stage,env)
             run([sys.executable,"tests/swarm-managed-tui.py"],stage,env)
             run([sys.executable,"tests/workspace-ui-tui.py"],stage,env)
+            run([sys.executable,"tests/theme-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

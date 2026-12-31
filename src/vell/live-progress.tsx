@@ -3,6 +3,7 @@
 import React from "react";
 import {Box,Text,Spacer,useTerminalSize,useAnimationFrame} from "./ink-adapter.js";
 import {Orbit} from "./motion.js";
+import {T} from "./theme.js";
 import {displayLabel} from "./source-bridge.js";
 import {safeTerminal} from "@vell/engine/core/limits";
 export type LiveTurn={started:number;lastEvent:number;label:string;stages:string[];chunks:number;characters:number;tools:number};
@@ -20,8 +21,8 @@ export function LiveProgress({turn,pinned,step,width}:{turn:LiveTurn;pinned:bool
  const counts=turn.tools?" · "+turn.tools+" tool"+(turn.tools===1?"":"s")+" reported":"";
  return <Box flexDirection="column" marginBottom={1} paddingX={1} flexShrink={0}>
    <Box><Orbit started={turn.started} step={step} label={turn.label}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>
-   <Box flexDirection="row" gap={1}><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color="#85888E" wrap="truncate-end">{response}{counts}</Text></Box>{columns>=66&&<Text color="#85888E">{last}</Text>}</Box>
-   {(!pinned||columns>=85&&rows>=28&&turn.stages.length>0)&&<Box flexDirection="row" gap={1}><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color="#71747A" wrap="truncate-end">{pinned?displayLabel(turn.stages.slice(-2).join(" › "),Math.max(12,columns-9)):"Scrollback paused · Ctrl+E follow live"}</Text></Box></Box>}
+   <Box flexDirection="row" gap={1}><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color={T.dim} wrap="truncate-end">{response}{counts}</Text></Box>{columns>=66&&<Text color={T.dim}>{last}</Text>}</Box>
+   {(!pinned||columns>=85&&rows>=28&&turn.stages.length>0)&&<Box flexDirection="row" gap={1}><Box flexGrow={1} flexShrink={1} minWidth={0}><Text color={T.sub} wrap="truncate-end">{pinned?displayLabel(turn.stages.slice(-2).join(" › "),Math.max(12,columns-9)):"Scrollback paused · Ctrl+E follow live"}</Text></Box></Box>}
  </Box>;
 }
 /** Keep the newest bounded display with an explicit truncation marker. Full

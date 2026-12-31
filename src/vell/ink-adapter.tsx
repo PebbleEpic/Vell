@@ -2,6 +2,7 @@
 import React,{useEffect,useLayoutEffect,useImperativeHandle,useMemo,useRef,useState} from "react";
 import type {DOMElement} from "ink";
 import {mouseEnabled} from "./ui-model.js";
+import {T} from "./theme.js";
 import {Box as InkBox,Text as InkText,measureElement,useStdout,useStdin,render} from "ink";
 import stringWidth from "string-width";
 export {render,measureElement,useApp,useStdin,Spacer,Newline} from "ink";
@@ -18,7 +19,7 @@ export function useInput(handler:(input:string,key:TerminalKey)=>void){
 }
 export {stringWidth};
 export const Box=React.forwardRef<any,any>(function Box(props,ref){return <InkBox {...props} ref={ref}/>});
-export function Text({dim,dimColor,...props}:any){return <InkText {...props} dimColor={dimColor??dim}/>;}
+export function Text({dim,dimColor,...props}:any){return <InkText color={T.fg} {...props} dimColor={dimColor??dim}/>;}
 export function useTerminalSize(){
  const {stdout}=useStdout(),read=()=>({columns:stdout.columns||80,rows:stdout.rows||24});
  const [size,setSize]=useState(read);useEffect(()=>{const update=()=>setSize(read());stdout.on("resize",update);update();return()=>{stdout.off("resize",update);};},[stdout]);return size;
@@ -32,10 +33,10 @@ export function AlternateScreen({children}:any){
  useLayoutEffect(()=>{if(!process.stdout.isTTY||process.env.TERM==="dumb")return;const mouse=mouseEnabled();process.stdout.write("\x1b[?1049h\x1b[H\x1b[?2004h"+(mouse?"\x1b[?1000h\x1b[?1006h":""));return()=>{process.stdout.write((mouse?"\x1b[?1006l\x1b[?1000l":"")+"\x1b[?2004l\x1b[?1049l");};},[]);
  return <>{children}</>;
 }
-export function ListItem({children,isFocused,description}:any){return <Box flexDirection="column"><Box gap={1}><Text bold={isFocused} color={isFocused?"#F1F1F3":"#BFC1C7"}>{isFocused?"›":" "}</Text><Text color={isFocused?"#F1F1F3":"#BFC1C7"} bold={isFocused}>{children}</Text></Box>{description&&<Box paddingLeft={2}><Text color="#858588">{description}</Text></Box>}</Box>;}
-export function SearchBox({query,placeholder="Search"}:any){return <Box gap={1}><Text color="#858588">⌕</Text><Text color={query?"#F1F1F3":"#858588"}>{query||placeholder}</Text><Text inverse> </Text></Box>;}
-export function Divider({width=40}:any){return <Text color="#54575c">{"─".repeat(Math.max(0,Math.min(300,width)))}</Text>;}
-export function Ansi({children,dimColor}:any){return <Text color="#BFC1C7" dimColor={dimColor}>{children}</Text>;}
+export function ListItem({children,isFocused,description}:any){return <Box flexDirection="column"><Box gap={1}><Text bold={isFocused} color={isFocused?T.accent:T.fg}>{isFocused?"›":" "}</Text><Text color={isFocused?T.accent:T.fg} bold={isFocused}>{children}</Text></Box>{description&&<Box paddingLeft={2}><Text color={T.dim}>{description}</Text></Box>}</Box>;}
+export function SearchBox({query,placeholder="Search"}:any){return <Box gap={1}><Text color={T.dim}>⌕</Text><Text color={query?T.strong:T.dim}>{query||placeholder}</Text><Text inverse> </Text></Box>;}
+export function Divider({width=40}:any){return <Text color={T.line}>{"─".repeat(Math.max(0,Math.min(300,width)))}</Text>;}
+export function Ansi({children,dimColor}:any){return <Text color={T.fg} dimColor={dimColor}>{children}</Text>;}
 export {StreamingMarkdown} from "./markdown.js";
 export type TerminalRect={left:number;top:number;right:number;bottom:number};
 /** Ink exposes DOMElement on Box refs. Its computed Yoga coordinates use

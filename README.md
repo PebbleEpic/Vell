@@ -14,7 +14,25 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.2.3 — Terminal Workspace
+## New in 0.2.4 — Appearance
+
+Vell now uses **Ember**, a dark ink-blue palette with warm copper controls,
+ice-blue links and distinct tool states, by default. The other built-in
+themes are Fjord (sea glass), Iris (lavender), and Graphite (neutral).
+Open `/theme` or press **Ctrl+X**, then **T** to choose one. Your theme is
+stored as a single local user preference; no conversation, model, API key,
+or project setting is changed. `--no-save` keeps the choice temporary.
+Set `VELL_THEME=ember|fjord|iris|graphite` (choose one) to override the
+saved theme at startup. The original animated V remains on welcome screens; active sessions use a
+compact folded mark, workspace breadcrumb, prominent title and dedicated
+header controls without repeated keyboard-hint clutter.
+
+Code fences now have a bounded, dependency-free lexical color pass for
+common JS/TS, Python, Rust, C-like, shell, and JSON fences. Unknown and
+large fences stay literal; diff signs retain semantic colors. `NO_COLOR`
+and dumb terminals remain uncolored. See [appearance](docs/appearance.md).
+
+## 0.2.3 — Terminal Workspace
 
 Vell's interactive terminal now has an adaptive, monochrome session rail
 with the actual provider and model, context planning estimate, last
@@ -143,7 +161,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.2.3.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.4.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -152,7 +170,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.2.3-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.3_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.4-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.4_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

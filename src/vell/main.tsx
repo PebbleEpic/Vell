@@ -1,6 +1,8 @@
 import React from "react";
 import {render} from "./ink-adapter.js";
 import {Console} from "./ui.js";
+import {activateTheme,initialTheme} from "./theme.js";
+import {readThemePreference} from "@vell/engine/core/appearance";
 import {parseArgs,HELP} from "@vell/engine/cli/args";
 import {readConfig,providerKeyName,PROVIDER_NAMES} from "@vell/engine/core/config";
 import {Workspace} from "@vell/engine/tools/workspace";
@@ -15,11 +17,13 @@ function delegate(){
 }
 process.stdout.on("error", e=>{if((e as NodeJS.ErrnoException).code==="EPIPE")process.exit(0);else throw e;});
 const args=parseArgs(process.argv.slice(2));
-if(args.command==="help"||args.command==="-h"){process.stdout.write(HELP.replace("VELL / 0.2.3","VELL / 0.2.3")+"\nInteractive: arrow model/provider selection · masked API key · Ctrl+X P commands · Ctrl+X B sidebar · Ctrl+O tool details · PgUp/PgDn transcript · Shift+Enter newline.\n");}
-else if(args.command==="version"||args.command==="-v"){process.stdout.write("vell 0.2.3\n");}
+if(args.command==="help"||args.command==="-h"){process.stdout.write(HELP.replace("VELL / 0.2.4","VELL / 0.2.4")+"\nInteractive: arrow model/provider selection · masked API key · Ctrl+X P commands · Ctrl+X B sidebar · Ctrl+O tool details · PgUp/PgDn transcript · Shift+Enter newline.\n");}
+else if(args.command==="version"||args.command==="-v"){process.stdout.write("vell 0.2.4\n");}
 else if(!process.stdin.isTTY||!process.stdout.isTTY||args.json||!["chat","setup","resume"].includes(args.command)){process.exitCode=await delegate();}
 else{
  try{
+  let savedAppearance:string|undefined;try{savedAppearance=await readThemePreference(args.save);}catch{/* Invalid preference cannot block startup. */}
+  const appearance=initialTheme(process.env.VELL_THEME,savedAppearance);activateTheme(appearance);
   const workspace=await Workspace.create(args.cwd??process.cwd());
   const store=args.save?await Sessions.open(workspace.root):undefined;
   let preferences:ModelPreferences,preferenceError:string|undefined;
@@ -41,7 +45,7 @@ else{
    if(!c)try{c=readConfig(base);}catch{/* interactive setup */}
    if(c?.model){try{modelIdentity(c.name,c.endpoint,c.model);s=freshSession(workspace.root,c.name,c.model,args.mode??"code",c.endpoint.href);}catch{c=null;s=null;}}
   }
-  const instance=await render(<Console workspace={workspace} store={store} initialConfig={c} initialSession={s} options={args} preferences={preferences} preferenceError={preferenceError} initialManaged={initialManaged} initialRecovery={initialRecovery} onStandalone={selection=>{standalone=selection;}}/>,{patchConsole:false,exitOnCtrlC:false});
+  const instance=await render(<Console workspace={workspace} store={store} initialConfig={c} initialSession={s} options={args} preferences={preferences} preferenceError={preferenceError} initialManaged={initialManaged} initialRecovery={initialRecovery} initialAppearance={appearance} onStandalone={selection=>{standalone=selection;}}/>,{patchConsole:false,exitOnCtrlC:false});
   await instance.waitUntilExit();
   if(standalone)process.exitCode=await openStandaloneAgent(standalone);
  }catch(e){process.stderr.write("vell: "+(e instanceof Error?e.message:"startup failed")+"\n");process.exitCode=1;}

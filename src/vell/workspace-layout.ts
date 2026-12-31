@@ -7,11 +7,11 @@ export function chatLayout(columns:number,rows:number,sidebarEnabled:boolean,app
  const gap=sidebar?2:0;
  return {outer,inner,sidebar,gap,main:inner-sidebar-gap};
 }
-export type LeaderAction="toggle-sidebar"|"commands"|"sessions"|"new-draft"|"files"|"context"|"tools";
+export type LeaderAction="toggle-sidebar"|"theme"|"commands"|"sessions"|"new-draft"|"files"|"context"|"tools";
 const LEADER_ACTIONS:Readonly<Record<string,LeaderAction>>=Object.freeze({
- b:"toggle-sidebar",p:"commands",l:"sessions",n:"new-draft",f:"files",k:"context",o:"tools"
+ b:"toggle-sidebar",t:"theme",p:"commands",l:"sessions",n:"new-draft",f:"files",k:"context",o:"tools"
 });
 export function leaderAction(input:string):LeaderAction|undefined{
  return /^[a-zA-Z]$/u.test(input)?LEADER_ACTIONS[input.toLowerCase()]:undefined;
 }
-export const LEADER_HINT="Ctrl+X · B sidebar · P commands · L sessions · N new · F files";
+export const LEADER_HINT="Ctrl+X · B sidebar · P commands · T theme · L sessions · N new";

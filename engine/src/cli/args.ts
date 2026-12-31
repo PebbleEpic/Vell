@@ -93,7 +93,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.2.3
+export const HELP=`VELL / 0.2.4
 A native-assisted local coding agent.
 
 Usage:
@@ -190,6 +190,7 @@ Environment:
   VELL_TOOL_SELECTION=full        Advertise every mode-permitted native tool
   VELL_SEARCH_ENGINE=blood        Opt into compiled Blood search
   VELL_NO_NATIVE=1                Force TypeScript search fallback
+  VELL_THEME=ember|fjord|iris|graphite    Override saved interactive appearance
   NO_COLOR=1                      Plain monochrome output
 `;
 export const CHAT_HELP=`  /help                    Commands

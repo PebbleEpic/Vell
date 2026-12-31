@@ -26,7 +26,7 @@ export function ToolInspector({line,scrollRef,sideBySide=false}:{line?:Line;scro
     <Box marginY={1} gap={1}><Text color={T.sub}>{phase==="done"?"Applied change":phase==="denied"?"Rejected proposal":"Proposed change"}</Text><Text color={T.dim}>{line.change.kind==="fragment"?"· exact fragment; relative line numbers":"· reviewed file contents"}</Text></Box>
     {view&&!view.exact&&<Text color={T.dim}>Large region · full before/after comparison, not a minimal diff.</Text>}
     {sideBySide&&columns>=90?<Box flexDirection="column"><Box><Box width="50%"><Text color={T.dim}>Before</Text></Box><Text color={T.dim}>After</Text></Box>{sides.map((r,i)=><Box key={i} flexDirection="row" flexShrink={0}><SideCell line={r.left} side="left"/><SideCell line={r.right} side="right"/></Box>)}</Box>:
-     rows.map((r,i)=><Box key={i} backgroundColor={r.kind==="remove"?"#33272a":r.kind==="add"?"#263129":undefined} paddingX={1} flexShrink={0}>
+     rows.map((r,i)=><Box key={i} backgroundColor={r.kind==="remove"?T.minusBg:r.kind==="add"?T.plusBg:undefined} paddingX={1} flexShrink={0}>
        <Box width={12} flexShrink={0}><Text color={r.kind==="remove"?T.minus:r.kind==="add"?T.plus:T.dim}>{String(r.left??"").padStart(4)} {String(r.right??"").padStart(4)} {r.kind==="remove"?"−":r.kind==="add"?"+":" "}</Text></Box>
        <Box flexShrink={1} minWidth={0}><Text color={r.kind==="remove"?T.minus:r.kind==="add"?T.plus:T.fg} wrap="wrap">{safeTerminal(r.text)||" "}</Text></Box>
      </Box>)}
@@ -42,5 +42,5 @@ export function ToolInspector({line,scrollRef,sideBySide=false}:{line?:Line;scro
 
 function SideCell({line,side}:{line?:ChangeLine;side:"left"|"right"}){
  const removed=line?.kind==="remove",added=line?.kind==="add";
- return <Box width="50%" minWidth={0} backgroundColor={removed?"#33272a":added?"#263129":undefined} paddingX={1} flexDirection="row"><Box width={6} flexShrink={0}><Text color={T.dim}>{String((side==="left"?line?.left:line?.right)??"").padStart(4)} </Text></Box><Box minWidth={0} flexShrink={1}><Text color={removed?T.minus:added?T.plus:T.fg} wrap="wrap">{safeTerminal(line?.text??"")||" "}</Text></Box></Box>;
+ return <Box width="50%" minWidth={0} backgroundColor={removed?T.minusBg:added?T.plusBg:undefined} paddingX={1} flexDirection="row"><Box width={6} flexShrink={0}><Text color={T.dim}>{String((side==="left"?line?.left:line?.right)??"").padStart(4)} </Text></Box><Box minWidth={0} flexShrink={1}><Text color={removed?T.minus:added?T.plus:T.fg} wrap="wrap">{safeTerminal(line?.text??"")||" "}</Text></Box></Box>;
 }

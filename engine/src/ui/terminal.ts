@@ -20,7 +20,7 @@ export class Terminal {
   banner(provider:string,model:string,mode:Mode,root:string){
     if(this.json)return;
     this.line();
-    this.line(this.color("1","  V E L L")+"  "+this.color("2","0.2.3 / local coding agent"));
+    this.line(this.color("1","  V E L L")+"  "+this.color("2","0.2.4 / local coding agent"));
     this.line(this.color("2","  ──────────────────────────────────────────────────────"));
     this.line("  "+this.clean(root));
     this.line("  "+this.color("1",this.clean(provider+" / "+model))+"  ·  "+this.color("2",mode));

@@ -1,6 +1,6 @@
 {
   "name": "@vell/engine",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "Local-first, cross-provider terminal coding agent",

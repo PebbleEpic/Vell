@@ -1,8 +1,9 @@
 import React,{useRef,useState,useEffect} from "react";
 import {Box,Text,useAnimationFrame} from "./ink-adapter.js";
+import {T} from "./theme.js";
 /** Terminal motion is optional and never drives application or consent logic. */
 export function reducedMotion(){return /^(1|true|on|yes)$/i.test(process.env.VELL_REDUCED_MOTION??"")||process.env.TERM==="dumb"||process.env.NO_COLOR!==undefined;}
-export const PALETTE={silver:"#b2b6c1",white:"#f0f1f3",shadow:"#40444e",ink:"#757b88",accent:"#d4d8e5"};
+export const PALETTE={get silver(){return T.logoDark},get white(){return T.logoLight},get shadow(){return T.line},get ink(){return T.dim},get accent(){return T.accent}};
 export function mix(a:string,b:string,t:number){
  const p=Math.max(0,Math.min(1,t)),aa=a.slice(1),bb=b.slice(1);
  return "#"+[0,2,4].map(i=>Math.round(parseInt(aa.slice(i,i+2),16)*(1-p)+parseInt(bb.slice(i,i+2),16)*p).toString(16).padStart(2,"0")).join("");
@@ -49,5 +50,5 @@ export function Orbit({step,started,label="Waiting for model"}:{step:number;star
  const reduce=reducedMotion();const [ref,t]=useAnimationFrame(reduce?null:90);
  const frames=["⠋","⠙","⠹","⠸","⠼","⠴","⠦","⠧","⠇","⠏"];
  const seconds=Math.max(0,Math.floor((Date.now()-started)/1000));
- return <Box ref={ref} gap={1} flexShrink={1} minWidth={0}><Text color={PALETTE.silver}>{reduce?"·":frames[Math.floor(t/90)%frames.length]}</Text><Box flexShrink={1} minWidth={0}><Text color={PALETTE.silver} wrap="truncate-end">{label}</Text></Box>{!reduce&&<Text color="#858588">{seconds}s elapsed</Text>}</Box>;
+ return <Box ref={ref} gap={1} flexShrink={1} minWidth={0}><Text color={T.accent}>{reduce?"·":frames[Math.floor(t/90)%frames.length]}</Text><Box flexShrink={1} minWidth={0}><Text color={T.link} wrap="truncate-end">{label}</Text></Box>{!reduce&&<Text color={T.dim}>{seconds}s elapsed</Text>}</Box>;
 }

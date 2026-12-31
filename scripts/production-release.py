@@ -34,7 +34,7 @@ PERMITTED = {
     "engine/notices/UNICODE-LICENSE.txt", "engine/notices/THIRD-PARTY-NOTICES.md",
 }
 PERMITTED.update(REPLAY_FILES)
-PERMITTED.update({"benchmarks/lsp-framing.json","benchmarks/lsp-navigation-smoke.json","benchmarks/scripts/lsp-framing.mjs","benchmarks/scripts/lsp-real-smoke.mjs","benchmarks/range-read-0.2.1.json","release/v0.2.0-notes.md","release/v0.2.1-notes.md"})
+PERMITTED.update({"benchmarks/lsp-framing.json","benchmarks/lsp-navigation-smoke.json","benchmarks/scripts/lsp-framing.mjs","benchmarks/scripts/lsp-real-smoke.mjs","benchmarks/range-read-0.2.1.json","release/v0.2.0-notes.md","release/v0.2.1-notes.md","release/v0.2.2-notes.md"})
 PREFIXES = ("src/vell/", "engine/src/", "engine/tests/", "engine/scripts/", "engine/vendor/tokenizer/",
             "tests/", "scripts/", ".github/workflows/", "examples/", "assets/", "engine/native/search/", "release/windows/")
 ALLOWED_EXT = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".py", ".sh", ".ps1",
@@ -100,6 +100,9 @@ def read_safe(root: Path, rel: str) -> bytes:
 # exact matched substring hash AND test path; never permit a real credential by
 # broad filename/pattern exclusion. All other matches block the release.
 FIXTURE_EXCEPTIONS = {
+    # Deliberately fake .invalid URL fixtures for Markdown redaction; exact substring hashes.
+    ("tests/markdown-code-tui.py","embedded-url-credential","dee95cbda659d401c77148ab7b0e9a0d78413668c397e0787415e4706fd088a5"),
+    ("tests/markdown-code-tui.py","embedded-url-credential","7fe4a7fb62b7883e7ce16b4e2ecb9e70f662508849a7ab16084563771608ea7b"),
     ("engine/tests/route-profiles.test.mjs","openai-token","3d123d12ae21ddddc88bc259ee62de8508a72a8ce8b0bd9fba88bd3c162dbac8"),
     ("engine/tests/worktree-lifecycle.test.mjs","private-key","3021d90eb9437b2d8f30e8363695c4418b5e5f1870801b5c317e9398ee0f572d"),
     ("engine/tests/dependency-graph.test.mjs","embedded-url-credential","093866188144b0216fb125431572e8ac2df8980dfeeb6ebeb3d9f3987d1e4c1d"),
@@ -400,6 +403,7 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
             run([sys.executable,"tests/codex-continuity-tui.py"],stage,env)
             run([sys.executable,"tests/mcp-call-tui.py"],stage,env)
             run([sys.executable,"tests/swarm-managed-tui.py"],stage,env)
+            run([sys.executable,"tests/workspace-ui-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

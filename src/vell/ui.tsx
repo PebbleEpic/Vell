@@ -51,6 +51,8 @@ import {Orbit} from "./motion.js";
 import {LiveProgress,startLiveTurn,observeLiveTurn,appendPublicText,type LiveTurn} from "./live-progress.js";
 import {parseLocalSlash,createPromptHistory,displayLabel,displayPath,createSourceFileFinder,mentionAtCaret,insertFileMention,recallPrompts,type SourceFileFinder,type MentionSpan} from "./source-bridge.js";
 import {Header,EmptyConversation,FeedLine,StatusLine,T,type Line} from "./presentation.js";
+import {SessionSidebar} from "./session-sidebar.js";
+import {chatLayout,leaderAction,LEADER_HINT} from "./workspace-layout.js";
 import {Approval} from "./review.js";
 import {reviewRows,paginate} from "./review-model.js";
 import {ContextPanel,contextEventTitle,contextEventDetail,type ContextCompaction} from "./context-panel.js";
@@ -60,10 +62,11 @@ import {checkForUpdate,automaticUpdateEnabled,type UpdateCheck} from "@vell/engi
 import {installUpdate} from "@vell/engine/update/install";
 import {toolTarget,toolLabel} from "@vell/engine/ui/tool-presentation";
 const commandHints=[
+ ["/palette","Search local commands · Ctrl+X P"],["/sidebar","Toggle session sidebar · Ctrl+X B"],
  ["/workspace","Open local operator workspace · Ctrl+W"],["/memory","Save, search and explicitly recall project memory"],["/brief","Repository inventory and evidence-based context"],["/skillpack","Manage reviewed versioned skill references"],["/worktree","Create and inspect isolated Git worktrees"],["/route","Configure and explicitly run model routes"],["/automation","Inspect durable schedules and reviewed due jobs"],["/eval","Run reproducible offline agent evaluations"],["/policy","Inspect additional project restrictions"],["/changes","Inspect multi-file change journal"],
  ["/runs","Browse completed and interrupted installed-agent turns"],["/run","Inspect a numbered local installed-agent turn"],["/trust","Review or revoke installed app launch trust"],["/disconnect","Revoke the active app and return to setup"],["/codex-session","Opt in to native saved Codex conversation"],["/clear","Clear the visible conversation (history preserved)"],["/pwd","Show the current workspace path"],["/version","Show the Vell version"],["/launch","Connect or launch an installed app"],["/connect","Connect an installed app or hosted API"],["/doctor","Inspect installed apps and connection status"],["/keys","Manage API credentials and connections"],["/connections","Provider connection settings"],["/update","Check or install a verified update"],["/model","Select a model from your provider"],["/effort","Choose reasoning effort for supported models"],["/key","Replace the current API key securely"],["/test-connection","Test provider catalogue / authentication"],["/apps","Discover installed AI apps"],["/commands","Show available commands"],["/model-default","Set or clear project default"],["/provider","Connect or change provider"],["/mode","Choose Code, Plan, Auto or Bypass"],["/context","Context panel · or attach a path"],["/files","Find project files or attach a reference"],["/dependencies","Inspect local import dependencies"],["/impact","Inspect reverse dependency impact"],["/prompts","Search recent submitted prompts"],["/skills","Discover local skills"],["/skill","Load a local skill"],["/plan","Show task plan"],["/goal","Start a durable coding goal"],["/goals","Manage saved goals"],["/workflow","Import or run reviewed workflows"],["/compare","Compare isolated implementations"],["/verify","Run reviewed project checks"],["/review","Run independent read-only review"],["/team","Run approved team graph"],["/swarm","Launch independent installed-agent workers"],["/progress","Inspect goal status"],["/tasks","List goal tasks"],["/pause","Pause a saved goal"],["/resume","Resume a saved goal"],["/cancel","Cancel a saved goal"],["/status","Context and session status"],["/agents","List available specialists"],["/mcp","List or call reviewed local MCP tools"],["/lsp","Inspect LSP configuration (no launch)"],["/tools","Browse actual tool activity"],["/sessions","Browse saved sessions"],["/session-name","Rename this session"],["/branch","Branch conversation"],["/git","Status, branches, stage, commit, history"],["/diff","Inspect unstaged changes"],["/history","Inspect local commits"],["/commit","Review local commit"],["/undo","Undo last tracked file change"],["/redo","Redo last tracked file change"],["/checkpoints","List tracked changes"],["/new","Start a fresh session"],["/compact","Keep recent turns; archive older context"],["/help","Show shortcuts"],["/exit","Quit Vell"],
 ];
-const MANAGED_COMMANDS=new Set(["/swarm","/team","/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/sessions","/runs","/run","/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/connections","/key","/test-connection","/update","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
+const MANAGED_COMMANDS=new Set(["/palette","/sidebar","/swarm","/team","/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/sessions","/runs","/run","/trust","/disconnect","/clear","/pwd","/version","/launch","/connect","/provider","/apps","/doctor","/keys","/connections","/key","/test-connection","/update","/model","/status","/context","/tools","/new","/prompts","/files","/commands","/help","/exit"]);
 const APP_ROWS=INSTALLED_AGENT_ROWS;
 const PROVIDER_LABELS:Record<string,string>={openai:"OpenAI",anthropic:"Anthropic",groq:"Groq",openrouter:"OpenRouter",ollama:"Ollama",nvidia:"NVIDIA",deepseek:"DeepSeek",mistral:"Mistral",gemini:"Google Gemini",cerebras:"Cerebras",together:"Together AI",fireworks:"Fireworks AI",xai:"xAI",huggingface:"Hugging Face",deepinfra:"DeepInfra",sambanova:"SambaNova",novita:"Novita AI",custom:"Custom OpenAI-compatible","anthropic-custom":"Custom Anthropic-compatible",lmstudio:"LM Studio",siliconflow:"SiliconFlow",perplexity:"Perplexity Orchestrator","vercel-gateway":"Vercel AI Gateway"};
 const EFFORT_INFO:Record<string,string>={auto:"Provider default · omit manual effort",none:"No reasoning where supported",minimal:"Minimal reasoning budget",low:"Lower reasoning budget",medium:"Balanced reasoning budget",high:"Higher reasoning budget",xhigh:"Highest documented reasoning budget"};
@@ -95,22 +98,26 @@ function historyFeed(s:any):Line[]{
  }
  return feed.reverse();
 }
-function Picker({title,subtitle,items,index,filter,footer,preservePath=false,enterAction="select",grouped=false}:{title:string;subtitle:string;items:any[];index:number;filter?:string;footer?:string;preservePath?:boolean;enterAction?:string;grouped?:boolean}){
- const {rows,columns}=useTerminalSize(),visible=Math.max(2,Math.min(grouped?10:9,Math.floor((rows-(grouped?13:10))/(grouped?2.6:2)))),start=Math.max(0,Math.min(index-Math.floor(visible/2),items.length-visible));
+function Picker({title,subtitle,items,index,filter,footer,preservePath=false,enterAction="select",grouped=false,rowRef}:{title:string;subtitle:string;items:any[];index:number;filter?:string;footer?:string;preservePath?:boolean;enterAction?:string;grouped?:boolean;rowRef?:(index:number,id:string,node:DOMElement|null)=>void}){
+ const {rows,columns}=useTerminalSize(),compact=columns>=88;
+ const visible=Math.max(2,Math.min(compact?14:9,Math.floor((rows-(grouped?13:10))/(compact?(grouped?1.9:1):(grouped?2.6:2))))),start=Math.max(0,Math.min(index-Math.floor(visible/2),items.length-visible));
+ const labelWidth=Math.max(14,Math.floor((columns-9)*.43)),descriptionWidth=Math.max(12,columns-labelWidth-12);
  return <Box flexDirection="column" paddingX={1} flexShrink={0}>
-  <Box gap={1}><Text bold color={T.strong}>{title}</Text><Spacer/><Text color={T.dim}>{items.length?index+1:0}/{items.length}</Text></Box>
+  <Box gap={1}><Text bold color={T.strong}>{title}</Text><Spacer/><Text color={T.dim}>{items.length?Math.min(index+1,items.length):0}/{items.length}</Text></Box>
   <Text color={T.sub}>{subtitle}</Text>
-  {filter!==undefined&&<Box marginTop={1}><SearchBox query={displayLabel(clean(filter),Math.max(8,columns-12))} placeholder="Search" borderless isFocused/></Box>}
+  {filter!==undefined&&<Box marginTop={1} paddingX={1} backgroundColor={T.panel}><SearchBox query={displayLabel(clean(filter),Math.max(8,columns-12))} placeholder="Search" borderless isFocused/></Box>}
   <Box marginY={1} flexDirection="column">
-   {items.slice(start,start+visible).map((item,i)=><React.Fragment key={item.id}>{grouped&&(!i||items[i+start-1]?.group!==item.group)&&<Box paddingTop={i?1:0}><Text color={T.dim} bold>{item.group}</Text></Box>}<Box backgroundColor={index===i+start?T.panel:undefined} paddingX={1} flexShrink={0}><ListItem isFocused={index===i+start} declareCursor={false} description={displayLabel(clean(item.description??""),Math.max(10,columns-12))}>{(preservePath?displayPath:displayLabel)(clean(item.label||item.id),Math.max(12,columns-12))}</ListItem></Box></React.Fragment>)}
+   {items.slice(start,start+visible).map((item,i)=>{const at=i+start,selected=index===at,label=(preservePath?displayPath:displayLabel)(clean(item.label||item.id),compact?labelWidth-2:Math.max(12,columns-12)),description=displayLabel(clean(item.description??""),compact?descriptionWidth:Math.max(10,columns-12));return <React.Fragment key={item.id}>{grouped&&(!i||items[at-1]?.group!==item.group)&&<Box paddingTop={i?1:0}><Text color={T.dim} bold>{item.group}</Text></Box>}<Box ref={node=>rowRef?.(at,String(item.id),node)} backgroundColor={selected?T.panel:undefined} paddingX={1} flexShrink={0}>
+     {compact?<Box flexDirection="row" flexGrow={1} gap={1}><Text color={selected?T.strong:T.dim}>{selected?"›":" "}</Text><Box width={labelWidth} flexShrink={0}><Text bold={selected} color={selected?T.strong:T.fg} wrap="truncate-end">{label}</Text></Box><Box flexShrink={1} minWidth={0}><Text color={T.dim} wrap="truncate-end">{description}</Text></Box></Box>:<ListItem isFocused={selected} declareCursor={false} description={description}>{label}</ListItem>}
+   </Box></React.Fragment>;})}
    {!items.length&&<Text color={T.dim}>No matches.</Text>}
   </Box>
   <Text color={T.dim} wrap="wrap">↑↓ navigate · Enter {enterAction} · Esc back{footer?" · "+footer:""}</Text>
  </Box>;
 }
-function InputField({value,secret,label,placeholder,cursor,active=true}:{value:string;secret?:boolean;label:string;placeholder:string;cursor:number;active?:boolean}){
+function InputField({value,secret,label,placeholder,cursor,active=true,width}:{value:string;secret?:boolean;label:string;placeholder:string;cursor:number;active?:boolean;width?:number}){
  const {columns}=useTerminalSize();const source=secret?"•".repeat(Array.from(value).length):value;
- const max=Math.max(12,columns-10),chars=Array.from(source);
+ const max=Math.max(12,(width??columns)-6),chars=Array.from(source);
  const wrapped:string[]=[];let line="",cells=0,lineNo=0,caretLine=0,caretColumn=0,caretIndex=0;
  for(let i=0;i<=chars.length;i++){
    if(i===cursor){caretLine=lineNo;caretColumn=cells;caretIndex=Array.from(line).length;}
@@ -129,7 +136,7 @@ function InputField({value,secret,label,placeholder,cursor,active=true}:{value:s
   </Box>
  </Box>;
 }
-type Screen="chat"|"providers"|"key"|"endpoint"|"models"|"sessions"|"loading"|"manual-model"|"external-path"|"modes"|"context"|"tools"|"tool-detail"|"files"|"file-loading"|"prompts"|"effort"|"app-info"|"managed-models"|"managed-effort"|"managed-history"|"managed-run-detail"|"connections"|"connection-settings"|"workspace";
+type Screen="chat"|"palette"|"providers"|"key"|"endpoint"|"models"|"sessions"|"loading"|"manual-model"|"external-path"|"modes"|"context"|"tools"|"tool-detail"|"files"|"file-loading"|"prompts"|"effort"|"app-info"|"managed-models"|"managed-effort"|"managed-history"|"managed-run-detail"|"connections"|"connection-settings"|"workspace";
 function recoveredLines(recovery:RecoveredConversation|undefined):Line[]{
  if(!recovery)return [];
  const rows:Line[]=[];
@@ -159,7 +166,11 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const [saved,setSaved]=useState<any[]>([]);
  const [managedHistory,setManagedHistory]=useState<RunRecord[]>([]),[historyRun,setHistoryRun]=useState<RunRecord|null>(null);
  const [recoverable,setRecoverable]=useState<RecoveredConversation|undefined>();
- const sessionButton=useRef<DOMElement|null>(null),historyRunScroll=useRef<any>(null);
+ const sessionButton=useRef<DOMElement|null>(null),paletteButton=useRef<DOMElement|null>(null),historyRunScroll=useRef<any>(null);
+ const pickerRows=useRef(new Map<number,{id:string;node:DOMElement;screen:Screen}>()),pickerPress=useRef<{id:string;index:number;screen:Screen;x:number;y:number}|null>(null);
+ const [sidebarEnabled,setSidebarEnabled]=useState(true),[leaderVisible,setLeaderVisible]=useState(false);const leaderUntil=useRef(0),leaderTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const clearLeader=()=>{leaderUntil.current=0;clearTimeout(leaderTimer.current);setLeaderVisible(false);};
+ useEffect(()=>()=>clearTimeout(leaderTimer.current),[]);
  const [index,setIndex]=useState(0);
  const [filter,setFilter]=useState("");
  const [fileBrowser,setFileBrowser]=useState<{inventory:PathInventory;finder:SourceFileFinder}|null>(null);
@@ -188,6 +199,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const contextTools=useMemo(()=>session?toolsForMode(normalizeMode(session.mode),schemas):[],[session?.mode]);
  const idleContext=useMemo(()=>session&&config?contextSnapshot(session,contextTools,lastUsage,config.endpoint.href):null,[session,config,contextTools,lastUsage]);
  const snapshot=busy&&liveContext?liveContext:idleContext;
+ const layout=chatLayout(columns,rows,sidebarEnabled,!!approval);
  const compactions:ContextCompaction[]=session?.contextHistory??transientCompactions;
  const activeTool=lines.find(l=>l.id===toolId);
  const contextRef=useRef<any>(null);
@@ -205,7 +217,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  useLayoutEffect(()=>{if(approval){setApprovalPage(0);setDecision(0);}},[columns,rows,approval]);
  // Supplied renderer exposes this invalidation hook for shrinking overlays.
  const mounted=useRef(true);useEffect(()=>()=>{mounted.current=false;abortRef.current?.abort();fileScan.current?.abort();approvalRef.current?.resolve(false);credentials.current.clear();void managedConnection.close().catch(()=>{});void codexConversation.close().catch(()=>{});},[]);
- useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.2.2",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
+ useEffect(()=>{if(!automaticUpdateEnabled(options.save,options.checkUpdates))return;const a=new AbortController();void checkForUpdate("0.2.3",a.signal).then(x=>{if(mounted.current&&!a.signal.aborted)setUpdateCheck(x);});return ()=>a.abort();},[]);
  const rememberEdit=()=>{if(screen==="chat"){undo.current.push({value:inputRef.current,cursor:caretRef.current});if(undo.current.length>80)undo.current.shift();redo.current=[];}};
  const resetInput=()=>{undo.current=[];redo.current=[];setValue("");setCursor(0);setHistoryPos(-1);setSlashIndex(0);};
  const notice=(text:string,technical=false)=>setLines(prev=>[...prev,{kind:"notice",text:clean(technical?text:safeNotice(text))}].slice(-200));
@@ -222,6 +234,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  async function toggleFavoriteModel(c:any,id:string){const key=modelKey(c,id);if(preferences){await preferences.toggleFavorite(modelIdentity(c.name,c.endpoint,id));syncPreferences();}else setFavorites(p=>p.includes(key)?p.filter(x=>x!==key):[key,...p].slice(0,50));}
  async function makeProjectDefault(c:any,id:string){if(!preferences)throw Error("Model preference store unavailable");await preferences.setDefault(modelIdentity(c.name,c.endpoint,id));syncPreferences();}
  useEffect(()=>{if(initialConfig?.model)rememberModel(initialConfig);},[]);
+ const openPalette=()=>{if(approvalRef.current||busyRef.current)return;setFilter("");setIndex(0);setScreen("palette");};
  const openContext=()=>{if(approvalRef.current)return;setScreen("context");};
  const openTool=(id:string)=>{if(approvalRef.current)return;setToolId(id);setSplitDiff(false);setScreen("tool-detail");};
  const openTools=()=>{if(approvalRef.current)return;setFilter("");setIndex(0);setScreen("tools");};
@@ -245,7 +258,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   if(managed!=="opencode"||!options.save)return;
   const ext=await ExternalStore.open(workspace.root),binding=await ext.managedBinding(managed,externalPath),recovery=await ext.recoverConversation(binding);
   if(recovery?.state!=="ready"){notice(recovery?.reason??"No verified saved conversation; use /new.");setScreen("chat");return;}
-  await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setManagedCurrent("");setManagedCurrentEffort("");setManagedModels([]);setManagedEfforts([]);setLines(recoveredLines(recovery));resetInput();setScreen("chat");setPinned(true);
+  await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setManagedCurrent("");setManagedCurrentEffort("");setManagedModels([]);setManagedEfforts([]);setLastUsage(undefined);setUsage({input:0,output:0});setLines(recoveredLines(recovery));resetInput();setScreen("chat");setPinned(true);
  }
  async function refreshApps(){const n=++scanning.current;setDiscovering(true);try{const result=await discoverInstalledAgents(workspace.root);if(mounted.current&&scanning.current===n)setInstalled(result);}catch{/* Discovery remains metadata-only and optional. */}finally{if(mounted.current&&scanning.current===n)setDiscovering(false);}}
  useEffect(()=>{void refreshApps();},[workspace]);
@@ -362,7 +375,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    notice(provider==="opencode"?"OpenCode · managed ACP chat. Trust the launch once for this project; each received tool permission stays separate. OpenCode owns its login.":provider==="codex"?"Codex managed mode · ephemeral by default. Use /codex-session on for reviewed native conversation continuity.":"Claude managed mode · supported API-key authentication only; consumer subscription is not bridged.");
  }
  async function clearManagedContinuation(){
-  setPendingSwarm(null);await managedConnection.close();await codexConversation.close();
+  setPendingSwarm(null);setLastUsage(undefined);setUsage({input:0,output:0});await managedConnection.close();await codexConversation.close();
   if(managed==="opencode"&&options.save)await (await ExternalStore.open(workspace.root)).resetConversation();
   managedSession.current=undefined;setManagedBlocked(false);
  }
@@ -398,8 +411,9 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  const fileItems=useMemo(()=>screen==="files"&&fileBrowser?fileBrowser.finder.search(filter,80).map(f=>({id:f.path,label:f.path,bytes:f.bytes,description:f.bytes>LIMITS.fileBytes?compactNumber(f.bytes)+" B · mention only":compactNumber(f.bytes)+" B"})):[],[screen,fileBrowser,filter]);
  const promptItems=useMemo(()=>screen==="prompts"?recallPrompts(promptChoices,filter,80).map((p,i)=>({id:String(i),prompt:p,label:clean(p).replace(/\s+/gu," "),description:p.includes("\n")?"Multiline draft":"Restore draft"})):[],[screen,promptChoices,filter]);
  const connectionOptions=[{id:"connect",label:"Connect and select model",description:"Choose a model for this provider"},...(PROVIDER_NAMES.includes(pendingProvider as ProviderName)&&providerKeyName(pendingProvider as ProviderName)?[{id:"set",label:"Set or replace API key",description:"Masked entry · memory only"},{id:"forget",label:"Forget key for this run",description:"Suppress inherited key until restart"},{id:"restore",label:"Restore environment key",description:"Use the original environment variable"}]:[]),{id:"test",label:"Test connection",description:"Catalogue only · no inference"},...(["custom","anthropic-custom"].includes(pendingProvider)?[{id:"endpoint",label:"Edit custom endpoint",description:"Only trusted endpoint; credentials scoped separately"}]:[]),{id:"back",label:"Back",description:"Other providers"}];
- const optionsShown=screen==="workspace"?fuzzyRank(OPERATOR_MENU.map(item=>({...item})),filter):screen==="connections"?fuzzyRank(providers.filter(p=>p.group!=="Installed apps").map(p=>({...p,description:credentialLabel(p.id)})),filter):screen==="connection-settings"?connectionOptions:screen==="files"?fileItems:screen==="prompts"?promptItems:screen==="providers"?fuzzyRank(onlyApps?providers.filter(p=>p.group==="Installed apps"):providers,filter):screen==="models"?filtered:screen==="managed-effort"?fuzzyRank([{id:"",label:"OpenCode default",description:"Start a fresh session using the installed agent default"},...managedEfforts.map(m=>({...m,description:m.id+(m.id===managedCurrentEffort?" · Active":"")}))],filter):screen==="managed-models"?fuzzyRank([{id:"",label:"OpenCode default",description:"Use the installed agent’s default model"},...managedModels.map(m=>({...m,description:m.id+(m.id===managedCurrent?" · Active":"")}))],filter):screen==="managed-history"?fuzzyRank([...(recoverable?.state==="ready"?[{id:"restore",label:"Restore verified OpenCode conversation",description:recoverable.runs.length+" completed turns · continue"}]:[]),...managedHistory.map(r=>({id:r.id,label:clean((r.transcript.find(t=>t.kind==="user")?.text??"No prompt recorded").replace(/\s+/gu," ").slice(0,120)),description:r.status+" · "+r.createdAt.slice(0,16).replace("T"," ")+" · inspect only"}))],filter):screen==="sessions"?fuzzyRank(saved.map(s=>({id:s.id,label:s.title,description:(s.id===session?.id?"Active · ":"")+(s.updated??"").slice(0,16)+" · "+s.model+(s.contextArchive?" · archive":s.interrupted?" · interrupted":"")})),filter):screen==="modes"?MODE_OPTIONS:screen==="effort"?effortItems:screen==="tools"?fuzzyRank(toolItems,filter):[];
  const visibleHints=managed?commandHints.filter(([c])=>MANAGED_COMMANDS.has(c)||(managed==="codex"&&c==="/codex-session")||(managed==="opencode"&&["/effort","/resume","/sessions"].includes(c))).map(([c,h])=>[c,c==="/model"?(managed==="opencode"?"Choose an advertised OpenCode model":"Set a documented model ID"):c==="/resume"?"Restore the last verified OpenCode conversation":c==="/sessions"?"Browse local history and verified continuation":c==="/context"?"Inspect external context limits":c==="/status"?"Context · technical checks executable":c==="/files"?"Find project file mentions":h]):commandHints;
+ const optionsShown=screen==="palette"?fuzzyRank(visibleHints.filter(([c])=>c!=="/palette").map(([id,description])=>({id,label:id,description})),filter,undefined,true):screen==="workspace"?fuzzyRank(OPERATOR_MENU.map(item=>({...item})),filter):screen==="connections"?fuzzyRank(providers.filter(p=>p.group!=="Installed apps").map(p=>({...p,description:credentialLabel(p.id)})),filter):screen==="connection-settings"?connectionOptions:screen==="files"?fileItems:screen==="prompts"?promptItems:screen==="providers"?fuzzyRank(onlyApps?providers.filter(p=>p.group==="Installed apps"):providers,filter):screen==="models"?filtered:screen==="managed-effort"?fuzzyRank([{id:"",label:"OpenCode default",description:"Start a fresh session using the installed agent default"},...managedEfforts.map(m=>({...m,description:m.id+(m.id===managedCurrentEffort?" · Active":"")}))],filter):screen==="managed-models"?fuzzyRank([{id:"",label:"OpenCode default",description:"Use the installed agent’s default model"},...managedModels.map(m=>({...m,description:m.id+(m.id===managedCurrent?" · Active":"")}))],filter):screen==="managed-history"?fuzzyRank([...(recoverable?.state==="ready"?[{id:"restore",label:"Restore verified OpenCode conversation",description:recoverable.runs.length+" completed turns · continue"}]:[]),...managedHistory.map(r=>({id:r.id,label:clean((r.transcript.find(t=>t.kind==="user")?.text??"No prompt recorded").replace(/\s+/gu," ").slice(0,120)),description:r.status+" · "+r.createdAt.slice(0,16).replace("T"," ")+" · inspect only"}))],filter):screen==="sessions"?fuzzyRank(saved.map(s=>({id:s.id,label:s.title,description:(s.id===session?.id?"Active · ":"")+(s.updated??"").slice(0,16)+" · "+s.model+(s.contextArchive?" · archive":s.interrupted?" · interrupted":"")})),filter):screen==="modes"?MODE_OPTIONS:screen==="effort"?effortItems:screen==="tools"?fuzzyRank(toolItems,filter):[];
+
  const slash=value.startsWith("/")&&!value.includes(" ")?fuzzyRank(visibleHints.map(c=>({id:c[0],label:c[0],description:c[1]})),value).filter(c=>c.id.startsWith(value)||value.length>1).slice(0,5).map(c=>[c.id,c.description]):[];
  function resolveApproval(yes:boolean,remember=false){
   const r=approvalRef.current;if(!r)return;approvalRef.current=null;setApproval(null);r.resolve(yes,remember);
@@ -526,7 +540,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
       const entry:Line={kind:"tool",id,name,phase,text:"",...(e.target?{externalTarget:clean(e.target)}:{}),...(provider==="opencode"?{externalMetadata:true}:{}),...(e.detail?{details:clean(e.detail)}:{})};
       setLines(p=>p.some(l=>l.id===id)?p.map(l=>l.id===id?{...l,...entry}:l):[...p,entry].slice(-200));
      }
-     else if(e.type==="usage")setUsage(u=>({input:u.input+e.usage.input,output:u.output+e.usage.output}));
+     else if(e.type==="usage"){setLastUsage(e.usage);setUsage(u=>({input:u.input+e.usage.input,output:u.output+e.usage.output}));}
    }});
    if(!streamed&&result.summary)setLines(p=>[...p,{kind:"assistant",text:clean(result.summary)}].slice(-200));
    if(provider==="opencode"){
@@ -671,6 +685,8 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   busyRef.current=true;
   try{
    if(cmd==="/exit"){exit();return;}
+   if(cmd==="/palette"){setFilter(arg.slice(0,256));setIndex(0);setScreen("palette");return;}
+   if(cmd==="/sidebar"){setSidebarEnabled(v=>!v);if(columns<116||rows<27)notice("Sidebar needs a wider terminal · preference changed");return;}
    if(cmd==="/swarm"){
     if(!arg||arg==="status"){notice(pendingSwarm?"Swarm draft · "+swarmLabel(pendingSwarm.counts)+" · waiting for objective":lastSwarmReport.current?"Last swarm: "+lastSwarmReport.current.jobs.filter(j=>j.status==="completed").length+"/"+lastSwarmReport.current.jobs.length+" completed. /swarm share or /swarm 3 claude 2 opencode : task":"Use /swarm 3 claude 2 opencode : task, or simply ask to launch sessions.");return;}
     if(arg==="cancel"){setPendingSwarm(null);notice("Swarm draft discarded. No worker started.");return;}
@@ -703,9 +719,9 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
     const ext=await ExternalStore.open(workspace.root),binding=await ext.managedBinding(managed,externalPath),recovery=await ext.recoverConversation(binding);
     if(!recovery){notice("No saved OpenCode continuity for this executable and project.");return;}
     if(recovery.state!=="ready"){setManagedBlocked(true);notice(recovery.reason??"Previous turn interrupted; use /new.");return;}
-    await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setLines(recoveredLines(recovery));return;
+    await managedConnection.close();managedSession.current=recovery.sessionId;setManagedBlocked(false);setManagedModel(recovery.model??"");setManagedEffort(recovery.effort??"");setLastUsage(undefined);setUsage({input:0,output:0});setLines(recoveredLines(recovery));return;
    }
-   if(cmd==="/version"){notice("Vell 0.2.2");return;}
+   if(cmd==="/version"){notice("Vell 0.2.3");return;}
    if(cmd==="/clear"){setLines([]);notice("Visible conversation cleared. Saved history and active external session were not deleted.");return;}
    if(cmd==="/launch"){if(!arg){showProviders(true);return;}const row=APP_ROWS.find(a=>a.id===arg);if(!row){notice("Choose a supported installed app with /apps.");return;}await connect((row.managed?"external:":"app:")+arg);return;}
    if(cmd==="/trust"||cmd==="/disconnect"){
@@ -720,7 +736,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/provider"||cmd==="/connect"){setPendingSwarm(null);if(arg){const match=providers.find(p=>p.id===arg||p.id==="external:"+arg||p.id==="app:"+arg);if(!match){showProviders();setFilter(arg);return;}await connect(match.id);}else showProviders();return;}
    if(cmd==="/doctor"){await foreground("Checking local app metadata",async(ui,signal)=>{const apps=await discoverInstalledAgents(workspace.root);if(signal.aborted)return;setInstalled(apps);ui.info(APP_ROWS.map(app=>{const found=apps.find(c=>c.id===app.id);return app.name+" · "+(found?.launchable?"Ready to configure (login unverified)":found?"Standalone only":"Not detected");}).join("\n")+"\n"+(managed?"Active: "+managed+" · official app owns authentication.":config?"Active: "+config.name+" / "+config.model+" · credentials not displayed. Use /test-connection.":"No active provider."));});return;}
    if(cmd==="/keys"||cmd==="/connections"){openConnections(arg||undefined);return;}
-   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.2.2",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.2.2",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
+   if(cmd==="/update"){await foreground("Checking official Vell release",async(ui,signal)=>{const result=await checkForUpdate("0.2.3",signal);setUpdateCheck(result);ui.info(result.detail);if(!arg&&result.status==="available"&&result.installable)ui.info("Use /update install to review and install.");if(arg==="install"&&result.status==="available"&&result.release&&result.installable){const release=result.release;if(await requestApproval({title:"Install Vell "+release.version,detail:"Download verified official release · "+release.size+" bytes · SHA256 "+release.sha256,risk:"execute"},signal)){await installUpdate("0.2.3",release,true,signal,setActivity);ui.info("Update installed. Restart Vell to use it.");}}});return;}
    if(cmd==="/commands") {
     const categories:Record<string,string[]>={connect:["/connect","/provider","/apps","/launch","/doctor","/keys","/key","/test-connection","/trust","/disconnect","/codex-session","/model","/effort","/model-default"],chat:["/tools","/context","/files","/prompts","/runs","/run","/new","/clear","/pwd","/version","/status","/help","/exit"],project:["/workspace","/memory","/brief","/skillpack","/worktree","/route","/automation","/eval","/policy","/changes","/mode","/dependencies","/impact","/skills","/skill","/plan","/goal","/goals","/workflow","/compare","/verify","/review","/team","/swarm","/progress","/tasks","/pause","/resume","/cancel","/agents","/mcp","/lsp","/sessions","/session-name","/branch","/git","/diff","/history","/commit","/undo","/redo","/checkpoints","/compact"]};
     if(arg&&!Object.hasOwn(categories,arg)){notice("Use /commands connect, /commands chat, or /commands project.");return;}
@@ -806,7 +822,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/model"||cmd==="/pick"){if(arg&&cmd==="/model")await selectModel({id:arg},config);else await loadModels(config.name);return;}
    if(cmd==="/new"){newSession(config);return;}
    if(cmd==="/mode"){if(arg)await switchMode(arg);else{setIndex(Math.max(0,MODE_OPTIONS.findIndex(m=>m.id===normalizeMode(session.mode))));setScreen("modes");setFilter("");}return;}
-   if(cmd==="/help"){notice(commandHints.map(([c,h])=>c+"   "+h).join("\n")+"\nCtrl+P project files · Ctrl+R prompt search · Ctrl+U undo · Ctrl+Y redo · Tab path completion · Ctrl+O tool details");return;}
+   if(cmd==="/help"){notice(commandHints.map(([c,h])=>c+"   "+h).join("\n")+"\nCtrl+X P command palette · Ctrl+X B sidebar · Ctrl+P project files · Ctrl+R prompt search · Ctrl+U undo · Ctrl+Y redo · Tab path completion · Ctrl+O tool details");return;}
    if(cmd==="/plan"){notice(formatPlan(session.plan));return;}
    if(cmd==="/status"){if(arg==="technical"){const b=turnBudget();notice("Session "+session.id+"\n"+b.maxSteps+" requests · "+b.maxCalls+" calls · "+b.maxReportedTokens+" max reported tokens"+(session.contextArchiveId?"\nLatest archive "+session.contextArchiveId:""),true);}else openContext();return;}
    if(cmd==="/context"&&!arg){openContext();return;}
@@ -835,7 +851,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(cmd==="/compact"){await compactNow(arg?Number(arg):4);return;}
    if(cmd==="/skills"){const skills=await listSkills(workspace);notice(skills.length?skills.map(x=>x.name+" · "+x.path).join("\n"):"No local skills found.");return;}
    if(cmd==="/session-name"){if(!store)throw Error("Session storage is disabled");await store.save(session);const renamed=await store.rename(session.id,arg);setSession(renamed);notice("Renamed session: "+renamed.title);return;}
-   if(cmd==="/branch"){if(!store)throw Error("Session storage is disabled");if(!session.contextArchive)await store.save(session);const branch=await store.branch(session.id,arg||undefined);setSession(branch);setLiveContext(null);setLines(historyFeed(branch));notice("Conversation branched · no files restored or tools replayed");return;}
+   if(cmd==="/branch"){if(!store)throw Error("Session storage is disabled");if(!session.contextArchive)await store.save(session);const branch=await store.branch(session.id,arg||undefined);setSession(branch);setLiveContext(null);setLastUsage(undefined);setUsage({input:0,output:0});setLines(historyFeed(branch));notice("Conversation branched · no files restored or tools replayed");return;}
    if(cmd==="/context"||cmd==="/skill"){
     await attachReference(cmd==="/context"?arg:"skills/"+arg+"/SKILL.md",cmd==="/skill"?arg:undefined);return;
    }
@@ -845,6 +861,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  }
  async function chooseItem(item:any){
   if(!item)return;
+  if(screen==="palette"){if(busyRef.current||!visibleHints.some(([c])=>c===item.id))return;const draft=String(item.id)+" ";applyDraft({value:draft,cursor:Array.from(draft).length});return;}
   if(screen==="workspace"){
    if(busyRef.current)return;
    const selected=OPERATOR_MENU.find(row=>row.id===item.id);
@@ -862,7 +879,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   if(screen==="effort"){try{const next=withEffort(config,item.id as ReasoningEffort);setConfig(next);setScreen("chat");notice("Reasoning effort · "+(next.effort??"auto"));}catch(e){fail(e instanceof Error?e.message:"Effort change rejected");}return;}
   if(screen==="modes"){if(busyRef.current)return;busyRef.current=true;try{await switchMode(item.id);}catch(e){fail(e instanceof Error?e.message:"Mode change failed");}finally{busyRef.current=false;}return;}
   if(screen==="managed-effort"){if(!item.id)try{await clearManagedContinuation();}catch(e){fail(e instanceof Error?e.message:"Could not reset session");return;}setManagedEffort(item.id);if(!item.id){setManagedCurrentEffort("");notice("OpenCode default effort · next request starts a fresh session.");}else notice("Next OpenCode effort: "+item.id);setScreen("chat");return;}
-  if(screen==="managed-models"){if(!item.id)try{await clearManagedContinuation();}catch(e){fail(e instanceof Error?e.message:"Could not reset session");return;}setManagedModel(item.id);setManagedEffort("");if(!item.id){setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default · next request starts a fresh session.");}else notice("Next OpenCode request: "+item.id);setScreen("chat");return;}
+  if(screen==="managed-models"){if(!item.id)try{await clearManagedContinuation();}catch(e){fail(e instanceof Error?e.message:"Could not reset session");return;}setManagedModel(item.id);setManagedEffort("");setLastUsage(undefined);setUsage({input:0,output:0});if(!item.id){setManagedCurrent("");setManagedCurrentEffort("");notice("OpenCode default · next request starts a fresh session.");}else notice("Next OpenCode request: "+item.id);setScreen("chat");return;}
   if(screen==="providers"||screen==="models"){if(busyRef.current)return;busyRef.current=true;try{if(screen==="providers")await connect(item.id);else await selectModel(item);}finally{busyRef.current=false;}return;}
   if(screen==="managed-history"){
    try{
@@ -887,16 +904,28 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
  }
  useInput((input,key)=>{
   if(key.mouse){
-   const {x,y,action}=key.mouse;
+   clearLeader();const {x,y,action}=key.mouse;
    // Mouse never accepts an approval, sends a prompt or changes providers.
    // Only a press+release on the same rendered tool row opens read-only detail.
-   if(approval||approvalRef.current||rows<20||columns<40){pressedTool.current=null;return;}
+   if(approval||approvalRef.current||rows<20||columns<40){pressedTool.current=null;pickerPress.current=null;return;}
    if(action==="wheel-up"||action==="wheel-down"){
     if(screen==="chat"&&scroll.current?.contains(x,y)){setPinned(false);scroll.current.scrollBy(action==="wheel-up"?-3:3);}
     else if(screen==="tool-detail")detailScroll.current?.scrollBy(action==="wheel-up"?-3:3);
     pressedTool.current=null;return;
    }
-   if(busyRef.current||busy||screen!=="chat"){pressedTool.current=null;return;}
+   if(busyRef.current||busy){pressedTool.current=null;pickerPress.current=null;return;}
+   if(screen!=="chat"){
+    if(!selectedScreen){pickerPress.current=null;return;}
+    const hit=[...pickerRows.current.entries()].find(([i,row])=>row.screen===screen&&String(optionsShown[i]?.id)===row.id&&containsCell(terminalRect(row.node),x,y));
+    if(action==="down"){pickerPress.current=hit?{index:hit[0],id:hit[1].id,screen,x,y}:null;return;}
+    const press=pickerPress.current;pickerPress.current=null;
+    if(action==="up"&&hit&&press&&press.screen===screen&&press.index===hit[0]&&press.id===hit[1].id&&press.x===x&&press.y===y)setIndex(hit[0]);
+    return;
+   }
+   if(containsCell(terminalRect(paletteButton.current),x,y)){
+    if(action==="down"){pressedTool.current={id:"command-palette",x,y};return;}
+    const press=pressedTool.current;pressedTool.current=null;if(action==="up"&&press?.id==="command-palette"&&press.x===x&&press.y===y)openPalette();return;
+   }
    if(containsCell(terminalRect(sessionButton.current),x,y)){
     if(action==="down"){pressedTool.current={id:"session-switcher",x,y};return;}
     const press=pressedTool.current;pressedTool.current=null;
@@ -910,8 +939,9 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(action==="up"&&press&&hit===press.id&&x===press.x&&y===press.y)openTool(hit);
    return;
   }
-  pressedTool.current=null;
+  pressedTool.current=null;pickerPress.current=null;
   if(key.ctrl&&input==="c"){
+   clearLeader();
    if(fileScan.current){fileScan.current.abort();fileScan.current=null;setScreen("chat");return;}
    if(approvalRef.current){resolveApproval(false);if(!abortRef.current)return;}
    if(abortRef.current){abortRef.current.abort();return;}
@@ -922,7 +952,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   if(rows<20||columns<40){if(approvalRef.current)resolveApproval(false);return;}
   if(approvalRef.current&&!approval)return;
   if(approval){
-   if(key.pageDown||key.rightArrow){setApprovalPage(p=>Math.min(pages.length-1,p+1));return;}
+   clearLeader();if(key.pageDown||key.rightArrow){setApprovalPage(p=>Math.min(pages.length-1,p+1));return;}
    if(key.pageUp||key.leftArrow){setDecision(0);setApprovalPage(p=>Math.max(0,p-1));return;}
    if(key.upArrow||key.downArrow){if(canAllow)setDecision(d=>((d+(key.downArrow?1:-1)+(approval.rememberLabel?3:2))%(approval.rememberLabel?3:2)));return;}
    if(input==="1"){setDecision(0);return;}
@@ -931,6 +961,19 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    if(key.escape||input==="n"||input==="N"){resolveApproval(false);return;}
    if(input==="y"||input==="Y"){if(canAllow)resolveApproval(true);return;}
    if(key.return){if(decision===0)resolveApproval(false);else if(canAllow)resolveApproval(true,decision===2&&!!approval.rememberLabel);return;}return;
+  }
+  if(screen==="chat"&&!busyRef.current&&!busy&&key.ctrl&&input==="x"){
+   clearTimeout(leaderTimer.current);leaderUntil.current=Date.now()+3000;setLeaderVisible(true);leaderTimer.current=setTimeout(clearLeader,3000);return;
+  }
+  if(leaderUntil.current){const valid=Date.now()<=leaderUntil.current&&screenRef.current==="chat"&&!busyRef.current&&!busy;clearLeader();
+   if(valid&&!key.ctrl&&!key.meta&&!key.paste){if(key.escape)return;const action=leaderAction(input);
+    if(action==="toggle-sidebar"){setSidebarEnabled(v=>!v);if(columns<116||rows<27)notice("Sidebar needs a wider terminal · preference changed");return;}
+    if(action==="commands"){openPalette();return;}
+    if(action==="sessions"){busyRef.current=true;void openSessions().finally(()=>{busyRef.current=false;});return;}
+    if(action==="new-draft"){applyDraft({value:"/new",cursor:4});return;}
+    if(action==="files"){const span=mentionAtCaret(inputRef.current,caretRef.current);void openFiles(span?.query??"",span);return;}
+    if(action==="context"){openContext();return;}if(action==="tools"){openTools();return;}
+   }
   }
   if(key.ctrl&&input==="w"&&screen==="chat"&&!busyRef.current&&!busy){openOperatorWorkspace();return;}
   if(key.ctrl&&input==="s"&&screen==="chat"&&!busyRef.current&&!busy){busyRef.current=true;void openSessions().finally(()=>{busyRef.current=false;});return;}
@@ -950,7 +993,7 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
    return;
   }
   if(screen==="app-info"){if(key.escape||key.return){showProviders(onlyApps);}return;}
-  if(["workspace","connections","connection-settings","providers","models","managed-models","managed-effort","sessions","managed-history","modes","tools","files","prompts","effort"].includes(screen)){
+  if(["palette","workspace","connections","connection-settings","providers","models","managed-models","managed-effort","sessions","managed-history","modes","tools","files","prompts","effort"].includes(screen)){
    if(busyRef.current)return;
    if(key.escape||(key.ctrl&&input==="o")){if(screen==="connection-settings"){openConnections();return;}setScreen(config?.model||managed?"chat":"providers");return;}
    if(key.upArrow){setIndex(i=>Math.max(0,i-1));return;}
@@ -1025,33 +1068,40 @@ export function Console({workspace,store,initialConfig,initialSession,options,pr
   if(key.delete||(key.ctrl&&input==="d")){if(caret<chars.length){rememberEdit();chars.splice(caret,1);setValue(chars.join(""));}return;}
   if((input&&!key.ctrl&&!key.meta&&!key.escape&&!key.tab&&!key.return)||key.paste){const incoming=Array.from(screen==="chat"?clean(input):clean(input).replace(/[\r\n\t]/gu,""));const next=[...chars.slice(0,caret),...incoming,...chars.slice(caret)].join("");if(Buffer.byteLength(next)<=LIMITS.promptBytes){rememberEdit();setValue(next);setCursor(c=>c+incoming.length);setSlashIndex(0);}}
  });
- const selectedScreen=["workspace","connections","connection-settings","providers","models","managed-models","managed-effort","sessions","managed-history","modes","tools","files","prompts","effort"].includes(screen);
+ const selectedScreen=["palette","workspace","connections","connection-settings","providers","models","managed-models","managed-effort","sessions","managed-history","modes","tools","files","prompts","effort"].includes(screen);
  const currentApp=APP_ROWS.find(a=>a.id===appInfo),candidateApp=installed.find(a=>a.id===appInfo);
  
  if(rows<20||columns<40)return <AlternateScreen><Box flexDirection="column"><Text bold>Vell</Text><Text>Resize terminal to at least 40 × 20.</Text><Text dimColor>Ctrl+C to quit.</Text></Box></AlternateScreen>;
  return <AlternateScreen>
   <Box flexDirection="column" width="100%" height={Math.max(12,rows)} paddingX={columns>65?1:0}>
-   <Header root={workspace.root} branch={branch} sessionTitle={managed?managedSession.current?"Active managed conversation":"Managed conversation":session?.title} sessionRef={screen==="chat"&&(managed||config?.model)&&!busy&&!approval?(node=>{sessionButton.current=node;}):undefined}/>
+   <Header compact={screen==="chat"&&lines.length>0} root={workspace.root} branch={branch} paletteRef={screen==="chat"&&(managed||config?.model)&&!busy&&!approval?(node=>{paletteButton.current=node;}):undefined} sessionTitle={managed?managedSession.current?"Active managed conversation":"Managed conversation":session?.title} sessionRef={screen==="chat"&&(managed||config?.model)&&!busy&&!approval?(node=>{sessionButton.current=node;}):undefined}/>
    {updateCheck?.status==="available"&&<Text color={T.sub}>Update {updateCheck.latestVersion} available · /update</Text>}
    {screen==="context"?<ContextPanel snapshot={snapshot} managed={managed} history={compactions} usage={usage} scrollRef={contextRef} busy={busy} activity={activity} started={started} archive={!!session?.contextArchive} toolScope={liveContext?.toolScope}/>:
     screen==="tool-detail"?<ToolInspector line={activeTool} scrollRef={detailScroll} sideBySide={splitDiff}/>:
     screen==="managed-run-detail"?<Box flexDirection="column" flexGrow={1} minHeight={0} paddingX={1}><Text bold color={T.strong}>Saved turn · {historyRun?.status??"unavailable"}</Text><Text color={T.dim}>Read-only local history · no session restored or prompt replayed</Text><ScrollBox ref={historyRunScroll} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>{historyRun?.transcript.filter(t=>t.kind==="user"||t.kind==="assistant").slice(0,24).map((t,i)=><FeedLine key={i} line={{kind:t.kind==="user"?"user":"assistant",text:clean(t.text.slice(0,4096)+(t.text.length>4096?"\n[Local preview truncated]":""))}}/>)}{historyRun?.transcriptTruncated&&<Text dimColor>Stored transcript was truncated.</Text>}</ScrollBox><Text color={T.dim}>Esc back · ↑↓ scroll · PgUp/PgDn page</Text></Box>:
-    selectedScreen?<Picker grouped={screen==="workspace"||screen==="providers"||screen==="connections"} title={screen==="workspace"?"Workspace":screen==="connections"?"Connections":screen==="connection-settings"?(PROVIDER_LABELS[pendingProvider]??pendingProvider):screen==="providers"?"Connect a provider":screen==="models"||screen==="managed-models"?"Select a model":screen==="modes"?"Agent mode":screen==="effort"||screen==="managed-effort"?"Reasoning effort":screen==="tools"?"Tool activity":screen==="files"?"Find a file":screen==="prompts"?"Recall a prompt":screen==="managed-history"?"Managed sessions":"Switch session"} subtitle={screen==="workspace"?"Local project operations · no implicit model request":screen==="connections"?(managed?"OpenCode owns credentials when connected · hosted keys editable here":"Hosted keys and local connections"):screen==="connection-settings"?credentialLabel(pendingProvider)+(connectionFeedback?" · "+connectionFeedback:""):screen==="providers"?"Installed CLI apps · hosted APIs · local and custom endpoints":screen==="effort"?(config?.model??"Current model")+" · only documented choices":screen==="managed-models"?"OpenCode · advertised ACP models only":screen==="managed-effort"?"OpenCode · advertised ACP effort choices only":screen==="models"?"Catalogue · "+(candidateConfig?.name??"provider"):screen==="modes"?"Choose your approval policy":screen==="tools"?"Actual calls, results and changes":screen==="files"?((fileBrowser?.finder.count??0)+" indexed files"+(fileBrowser?.inventory.truncated?" · bounded scan":"")+" · filenames only"):screen==="prompts"?"Recent and retained prompts · never submits automatically":screen==="managed-history"?"Latest verified continuation and local turns · historical turns are inspect-only":"Local conversations on the current provider and endpoint"} items={screen==="modes"?MODE_OPTIONS.map(o=>({...o,description:o.description})):optionsShown} index={index} filter={screen==="modes"||screen==="effort"?undefined:filter} preservePath={screen==="files"} enterAction={screen==="files"?"mention":screen==="prompts"?"restore":screen==="managed-history"?"inspect or restore":"select"} footer={screen==="workspace"?"Select a module · use /command help for more":screen==="providers"?"Tab connection settings · Ctrl+R refresh discovery":screen==="models"?"Tab manual ID · Ctrl+F favorite · Ctrl+G default · Ctrl+R refresh":screen==="files"?(managed?"Ctrl+R refresh":"Tab attach with approval · Ctrl+R refresh"):screen==="prompts"?"No automatic submission":undefined}/>:
+    selectedScreen?<Picker rowRef={(i,id,node)=>{if(node)pickerRows.current.set(i,{id,node,screen});else pickerRows.current.delete(i);}} grouped={screen==="workspace"||screen==="providers"||screen==="connections"} title={screen==="palette"?"Command palette":screen==="workspace"?"Workspace":screen==="connections"?"Connections":screen==="connection-settings"?(PROVIDER_LABELS[pendingProvider]??pendingProvider):screen==="providers"?"Connect a provider":screen==="models"||screen==="managed-models"?"Select a model":screen==="modes"?"Agent mode":screen==="effort"||screen==="managed-effort"?"Reasoning effort":screen==="tools"?"Tool activity":screen==="files"?"Find a file":screen==="prompts"?"Recall a prompt":screen==="managed-history"?"Managed sessions":"Switch session"} subtitle={screen==="palette"?"Search local actions · selection inserts a draft, never executes":screen==="workspace"?"Local project operations · no implicit model request":screen==="connections"?(managed?"OpenCode owns credentials when connected · hosted keys editable here":"Hosted keys and local connections"):screen==="connection-settings"?credentialLabel(pendingProvider)+(connectionFeedback?" · "+connectionFeedback:""):screen==="providers"?"Installed CLI apps · hosted APIs · local and custom endpoints":screen==="effort"?(config?.model??"Current model")+" · only documented choices":screen==="managed-models"?"OpenCode · advertised ACP models only":screen==="managed-effort"?"OpenCode · advertised ACP effort choices only":screen==="models"?"Catalogue · "+(candidateConfig?.name??"provider"):screen==="modes"?"Choose your approval policy":screen==="tools"?"Actual calls, results and changes":screen==="files"?((fileBrowser?.finder.count??0)+" indexed files"+(fileBrowser?.inventory.truncated?" · bounded scan":"")+" · filenames only"):screen==="prompts"?"Recent and retained prompts · never submits automatically":screen==="managed-history"?"Latest verified continuation and local turns · historical turns are inspect-only":"Local conversations on the current provider and endpoint"} items={screen==="modes"?MODE_OPTIONS.map(o=>({...o,description:o.description})):optionsShown} index={index} filter={screen==="modes"||screen==="effort"?undefined:filter} preservePath={screen==="files"} enterAction={screen==="palette"?"insert":screen==="files"?"mention":screen==="prompts"?"restore":screen==="managed-history"?"inspect or restore":"select"} footer={screen==="palette"?"Review draft in the composer · Enter to run":screen==="workspace"?"Select a module · use /command help for more":screen==="providers"?"Tab connection settings · Ctrl+R refresh discovery":screen==="models"?"Tab manual ID · Ctrl+F favorite · Ctrl+G default · Ctrl+R refresh":screen==="files"?(managed?"Ctrl+R refresh":"Tab attach with approval · Ctrl+R refresh"):screen==="prompts"?"No automatic submission":undefined}/>:
     screen==="file-loading"?<Box flexDirection="column" paddingX={1}><Orbit step={0} started={started} label="Indexing filenames"/><Text dimColor>Reading project filenames only · Esc cancels</Text></Box>:
     screen==="loading"?<Box flexDirection="column" paddingX={1}><Orbit step={0} started={started} label="Loading models"/><Text dimColor>Loading the provider catalogue… Esc cancels.</Text></Box>:
     screen==="app-info"?<Box flexDirection="column" paddingX={1}><Text bold>{currentApp?.name??"Installed app"}</Text><Text color={T.sub}>Standalone integration · the official app owns login, tools and permissions.</Text>{candidateApp?<Text color={T.fg} wrap="wrap">Detected: {clean(candidateApp.path)}</Text>:<Text color={T.warn}>Not detected. Install the official app, then refresh discovery.</Text>}<Text color={T.dim}>Install or refresh the official CLI, then select it here to launch. Vell does not emulate its session.</Text><Text color={T.dim}>Enter / Esc back</Text></Box>:screen==="external-path"?<Box flexDirection="column" paddingX={1}><Text bold>Connect installed {pendingProvider.slice(9)}</Text><Text dimColor>{pendingProvider==="external:opencode"?"Review the detected native executable. OpenCode owns its login; first prompt starts ACP after approval.":"Choose the trusted absolute executable path. No process or login is started yet."}</Text><InputField label="Executable path" placeholder={detectedCandidate||"C:\\path\\to\\agent.exe"} value={value} cursor={cursor}/>{detectedCandidate&&<Text dimColor>Detected installation · review the path before Enter. Ctrl+U clear · Home/End · Backspace/Delete edit.</Text>}<Text dimColor>Enter trusts displayed executable · no launch yet · Esc back</Text></Box>:screen==="manual-model"?<Box flexDirection="column" paddingX={1}><Text bold>Manual model identifier</Text><Text dimColor>Use an exact documented ID; access and tool support are not verified.</Text><InputField label="Model ID" placeholder="provider model identifier" value={value} cursor={cursor}/><Text dimColor>Enter select · Esc back</Text></Box>:screen==="key"||screen==="endpoint"?<Box flexDirection="column" paddingX={1}><Text bold>{pendingProvider} setup</Text><Text dimColor>{screen==="key"?"API key remains in process memory; never saved or shown. Enter to load catalogue.":"Enter the trusted API base URL."}</Text><InputField label={screen==="key"?"API key":"API base URL"} placeholder={screen==="key"?"Type or paste your key":"https://provider.example/v1"} value={value} secret={screen==="key"} cursor={cursor}/><Text dimColor>Enter continue · Esc back · Ctrl+U clear · Home/End · Backspace/Delete</Text></Box>:
-    <>
+    <Box flexDirection="row" gap={layout.gap} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+     <Box flexDirection="column" width={layout.main} flexShrink={0} minHeight={0}>
      <ScrollBox ref={scroll} flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="column" minHeight={1} stickyScroll={true}>
-      {lines.length?lines.map((l,i)=><FeedLine key={l.id??i} line={l} inspectable={!!l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")} rowRef={l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")?(node=>{if(node)toolRows.current.set(l.id!,node);else toolRows.current.delete(l.id!);}):undefined}/>):<EmptyConversation managed={managed} mode={session?.mode}/>}
+      {lines.length?lines.map((l,i)=><FeedLine key={l.id??i} line={l} width={layout.main} inspectable={!!l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")} rowRef={l.id&&(l.kind==="tool"||l.kind==="context"||l.kind==="job")?(node=>{if(node)toolRows.current.set(l.id!,node);else toolRows.current.delete(l.id!);}):undefined}/>):<EmptyConversation managed={managed} mode={session?.mode} wide={layout.main>=80}/>}
      </ScrollBox>
-     {approval?<Approval request={approval} decision={decision} page={page} pages={pages}/>:busy?(liveTurn?<LiveProgress turn={liveTurn} pinned={pinned} step={step}/>:<Box paddingX={1} marginBottom={1}><Orbit step={step} started={started} label={activity}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>):
+     {approval?<Approval request={approval} decision={decision} page={page} pages={pages}/>:busy?(liveTurn?<LiveProgress turn={liveTurn} pinned={pinned} step={step} width={layout.main}/>:<Box paddingX={1} marginBottom={1}><Orbit step={step} started={started} label={activity}/><Spacer/><Text dimColor>Ctrl+C cancel</Text></Box>):
       <Box flexDirection="column" flexShrink={0}>
-       {slash.length>0&&<Box paddingX={1} flexDirection="column">{slash.map(([c,h],i)=><ListItem key={c} isFocused={i===slashIndex} declareCursor={false}>{c} <Text dimColor>{h}</Text></ListItem>)}<Text dimColor>↑↓ choose · Tab complete · Enter run exact command</Text></Box>}
-       {toolItems.length>0&&<Box paddingX={1}><Text color={T.dim}>{mouseEnabled()?"Tool details · click › or Ctrl+O":"Tool details · Ctrl+O"}</Text></Box>}<Text color={T.line}>{"─".repeat(Math.max(1,columns-4))}</Text>
-       <InputField label={modeLabel(session?.mode??"code")} placeholder={pendingSwarm?"Describe the swarm objective · /swarm cancel":"Ask Vell · / commands · @ path"} value={value} cursor={cursor}/>
+       {slash.length>0&&<Box paddingX={1} flexDirection="column">{slash.map(([c,h],i)=><Box key={c} backgroundColor={i===slashIndex?T.panel:undefined}><Text color={T.dim}>{i===slashIndex?"› ":"  "}</Text><Text color={T.strong}>{c}</Text><Text color={T.dim} wrap="truncate-end">  {displayLabel(h,Math.max(6,layout.main-c.length-7))}</Text></Box>)}<Text dimColor>↑↓ choose · Tab complete · Enter run exact command</Text></Box>}
+       {leaderVisible&&<Box paddingX={1}><Text color={T.strong} wrap="truncate-end">{LEADER_HINT}</Text></Box>}
+       <Box flexDirection="column" backgroundColor={T.panel} borderStyle="single" borderLeft borderRight={false} borderTop={false} borderBottom={false} borderColor={T.sub} paddingY={1}>
+        <InputField width={layout.main} label={modeLabel(session?.mode??"code")} placeholder={pendingSwarm?"Describe the swarm objective · /swarm cancel":"Ask Vell · / commands · @ path"} value={value} cursor={cursor}/>
+        <Box marginTop={1} width="100%"><StatusLine width={layout.main-2} session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"default")):managedModel} managedEffort={managed==="opencode"?(managedCurrentEffort||(managedEffort?managedEffort+" (requested)":"")):undefined}/></Box>
+       </Box>
       </Box>}
-     <StatusLine session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"default")):managedModel} managedEffort={managed==="opencode"?(managedCurrentEffort||(managedEffort?managedEffort+" (requested)":"")):undefined}/>
-    </>}
+     {(approval||busy)&&<StatusLine width={layout.main} session={session} config={config} snapshot={snapshot} managed={managed} managedModel={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"default")):managedModel} managedEffort={managed==="opencode"?(managedCurrentEffort||(managedEffort?managedEffort+" (requested)":"")):undefined}/>}
+     {!approval&&!busy&&<Box paddingX={1} gap={1}><Text color={T.dim} wrap="truncate-end">{layout.main>=58?"Ctrl+X P commands · Ctrl+P files":"Ctrl+X P commands"}</Text><Spacer/><Text color={T.dim} wrap="truncate-end">{toolItems.length?"Ctrl+O tools · click ›":"Shift+Enter newline"}</Text></Box>}
+     </Box>
+     {layout.sidebar>0&&<SessionSidebar width={layout.sidebar} height={Math.max(0,rows-(lines.length?3:7)-(error?1:0)-(updateCheck?.status==="available"?1:0))} workspace={workspace.root} branch={branch} title={managed?"Managed conversation":session?.title} provider={managed??(config?.name==="custom"?"Custom API":config?.name==="anthropic-custom"?"Custom Anthropic":(PROVIDER_LABELS[config?.name]??config?.name??"Not connected"))} model={managed==="opencode"?(managedCurrent||(managedModel?managedModel+" (requested)":"")):managed?managedModel:config?.model} mode={managed?"Managed":modeLabel(session?.mode??"code")} managed={!!managed} snapshot={snapshot} reportedUsage={lastUsage?{input:lastUsage.input,output:lastUsage.output,scope:"last"}:null} activity={busy?activity:null} lines={lines}/>}
+    </Box>}
    {error&&<Box paddingX={1}><Text color={T.bad}>! {error}</Text></Box>}
   </Box>
  </AlternateScreen>;

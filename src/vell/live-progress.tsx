@@ -13,8 +13,8 @@ export function observeLiveTurn(turn:LiveTurn,label:string,observation:{text?:st
  const chars=observation.text?.length??0;
  return {...turn,label:safe,stages,lastEvent:Math.max(turn.started,now),chunks:turn.chunks+(chars>0?1:0),characters:turn.characters+chars,tools:turn.tools+(observation.newTool?1:0)};
 }
-export function LiveProgress({turn,pinned,step}:{turn:LiveTurn;pinned:boolean;step:number}){
- const {columns,rows}=useTerminalSize(),[,now]=useAnimationFrame(1000);
+export function LiveProgress({turn,pinned,step,width}:{turn:LiveTurn;pinned:boolean;step:number;width?:number}){
+ const terminal=useTerminalSize(),columns=width??terminal.columns,rows=terminal.rows,[,now]=useAnimationFrame(1000);
  const age=Math.max(0,Math.floor((now-turn.lastEvent)/1000)),last=age>0?age+"s since last update":"Update received";
  const response=turn.chunks?turn.chunks+" public text chunk"+(turn.chunks===1?"":"s")+" received":"No public reply text yet";
  const counts=turn.tools?" · "+turn.tools+" tool"+(turn.tools===1?"":"s")+" reported":"";

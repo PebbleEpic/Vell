@@ -22,10 +22,10 @@ function scoreWord(text:string,word:string):number{
  }
  return j===word.length?Math.max(1,1000-gaps*4-first):-1;
 }
-export function fuzzyRank<T extends PickerItem>(items:readonly T[],query:string,boost?:(item:T)=>number):T[]{
+export function fuzzyRank<T extends PickerItem>(items:readonly T[],query:string,boost?:(item:T)=>number,includeDescription=false):T[]{
  const words=query.toLowerCase().trim().split(/\s+/u).filter(Boolean).slice(0,12);
  return items.map((item,index)=>{
-  const hay=[item.id,item.label,item.group??""].join(" ").toLowerCase();let rating=boost?.(item)??0;
+  const hay=[item.id,item.label,item.group??"",...(includeDescription?[item.description??""]:[])].join(" ").toLowerCase();let rating=boost?.(item)??0;
   for(const word of words){const score=Math.max(scoreWord(item.id.toLowerCase(),word),scoreWord(item.label.toLowerCase(),word),scoreWord(hay,word));if(score<0)return {item,index,rating:-1};rating+=score;}
   return {item,index,rating};
  }).filter(x=>x.rating>=0).sort((a,b)=>b.rating-a.rating||a.index-b.index).map(x=>x.item);

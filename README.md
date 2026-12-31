@@ -14,7 +14,31 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.2.2 — Agent Swarm
+## New in 0.2.3 — Terminal Workspace
+
+Vell's interactive terminal now has an adaptive, monochrome session rail
+with the actual provider and model, context planning estimate, last
+provider receipt when available, real tool/worker activity, and project
+location. It hides automatically on smaller terminals and during an
+approval so the reviewed operation always gets the full viewport.
+
+- `Ctrl+X`, then `P`: searchable command palette. Selecting a command
+  inserts an editable draft; it never runs a command on selection.
+- `Ctrl+X`, then `B`: toggle the session rail for this process. Its
+  automatic minimum is 116 columns by 27 rows.
+- `Ctrl+X`, then `L`: saved session/managed history picker; the existing
+  `Ctrl+S` shortcut is unchanged.
+- `Ctrl+X`, then `N`: insert a new-session command for manual submission.
+- Existing `Ctrl+P` files, `Ctrl+O` tools, `Ctrl+K` context, and
+  `Ctrl+R` prompt recall continue to work.
+- Compact model/connection/command lists, mouse highlighting without
+  implicit execution, a charcoal composer with active context, quieter
+  session chrome, and width-aware code panels.
+
+Use `/palette` or `/sidebar` instead of a leader shortcut if preferred.
+Read [terminal workspace](docs/terminal-workspace.md) for behavior and scope.
+
+## 0.2.2 — Agent Swarm
 
 Ask Vell directly, even inside a managed Codex chat:
 
@@ -119,7 +143,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.2.2.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.3.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -128,7 +152,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.2.2-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.2_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.3-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.3_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

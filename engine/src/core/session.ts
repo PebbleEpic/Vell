@@ -113,10 +113,14 @@ function sessionFields(s:Session):Session{
 }
 export class Sessions{
   private constructor(readonly directory:string,readonly workspace:string,private readonly dirIdentity:{dev:bigint;ino:bigint}){}
-  static async open(workspace:string,base=process.env.VELL_STATE_DIR??path.join(os.homedir(),".vell","state")):Promise<Sessions>{
+  static async open(workspace:string,base=process.env.VELL_STATE_DIR??path.join(os.homedir(),".vell","state"),options:{create?:boolean}={}):Promise<Sessions>{
     const key=createHash("sha256").update(workspace).digest("hex").slice(0,32);
-    const dir=path.join(base,key);await mkdir(dir,{recursive:true,mode:0o700});
-    const info=await lstat(dir,{bigint:true});if(!info.isDirectory()||info.isSymbolicLink())throw Error("Invalid session directory");
+    const dir=path.join(base,key);
+    if(options.create!==false)await mkdir(dir,{recursive:true,mode:0o700});
+    const info=await lstat(dir,{bigint:true}).catch(error=>{
+      if(options.create===false&&(error as NodeJS.ErrnoException).code==="ENOENT")throw Error("No saved sessions for this project");
+      throw error;
+    });if(!info.isDirectory()||info.isSymbolicLink())throw Error("Invalid session directory");
     const canonical=await realpath(dir),resolved=await lstat(canonical,{bigint:true});
     if(!resolved.isDirectory()||resolved.dev!==info.dev||resolved.ino!==info.ino)throw Error("Session directory changed");
     return new Sessions(canonical,workspace,{dev:resolved.dev,ino:resolved.ino});
@@ -247,18 +251,18 @@ export class Sessions{
   }
   async toolEvidence(source:Session,ref:ToolEvidenceRef):Promise<string>{
     const {raw}=await this.snapshot(ref.id);
-    if(source.workspace!==this.workspace||raw.version!==1||raw.kind!=="tool-evidence"||raw.id!==ref.id||raw.workspace!==source.workspace||raw.provider!==source.provider||raw.endpointIdentity!==source.endpointIdentity||raw.callId!==ref.callId||raw.name!==ref.name||typeof raw.content!=="string")throw Error("Invalid or foreign tool evidence");
+    if(source.workspace!==this.workspace||raw.version!==1||raw.kind!=="tool-evidence"||raw.id!==ref.id||raw.workspace!==source.workspace||raw.provider!==source.provider||raw.endpointIdentity!==source.endpointIdentity||raw.callId!==ref.callId||raw.name!==ref.name||typeof raw.content!=="string"||byteLength(raw.content)>LIMITS.responseBytes/2)throw Error("Invalid or foreign tool evidence");
     return raw.content;
   }
   /** Traverse the actual archived snapshots, bounded for export/retrieval. The
    * caller controls how much history is read; no foreign-provider data is used. */
-  async contextAncestors(source:Session,max=4,maxBytes=1024*1024):Promise<Session[]>{
+  async contextAncestors(source:Session,max=4,maxBytes=1024*1024,requireImmutable=false):Promise<Session[]>{
     if(source.workspace!==this.workspace||!Number.isSafeInteger(max)||max<1||max>64||!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>32*1024*1024)throw Error("Invalid context archive limits");
     const out:Session[]=[],seen=new Set([source.id]);let id=source.contextArchiveId,bytes=0;
     while(id&&out.length<max){
       if(seen.has(id))throw Error("Context archive cycle");seen.add(id);
       const record=await this.load(id);
-      if(!(record.contextArchive||record.title.endsWith(" (context archive)"))||record.workspace!==source.workspace||record.provider!==source.provider||record.endpointIdentity!==source.endpointIdentity)throw Error("Incompatible context archive");
+      if(!(record.contextArchive||(!requireImmutable&&record.title.endsWith(" (context archive)")))||record.workspace!==source.workspace||record.provider!==source.provider||record.endpointIdentity!==source.endpointIdentity)throw Error("Incompatible context archive");
       const cost=historyBytes(record.messages)+byteLength(JSON.stringify(record.contextMemory??[]));if(bytes+cost>maxBytes)break;
       bytes+=cost;out.push(record);id=record.contextArchiveId;
     }

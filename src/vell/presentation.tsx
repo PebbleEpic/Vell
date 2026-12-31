@@ -47,7 +47,7 @@ export function Header({root,branch,sessionTitle,sessionRef,paletteRef,themeRef,
   {controls}
  </Box>;
  return <Box marginBottom={1} paddingX={1} flexShrink={0} alignItems="center" gap={1}>
-  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.2.4</Text></Box>
+  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.2.5</Text></Box>
   <Box flexGrow={1} flexShrink={1} minWidth={0} justifyContent="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,columns-29-controlBudget))}</Text></Box>
   {controls}
  </Box>;

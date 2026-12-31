@@ -5,7 +5,7 @@
 import {createHash} from "node:crypto";
 import {createRequire} from "node:module";
 import {canCacheSchema} from "./immutable-schema.js";
-import type {Message,ModelInfo,ToolSchema,Usage} from "./types.js";
+import type {Message,ModelInfo,ToolCall,ToolSchema,Usage} from "./types.js";
 
 export type ContextBreakdown={
   system:number;conversation:number;repository:number;tools:number;schemas:number;summary:number;
@@ -205,15 +205,17 @@ function countWithEncoding(encoding:Encoding|undefined,text:string):TokenCount{
   if(!text.length)return {tokens:0,exact:!!encoding};
   const bytes=Buffer.byteLength(text,"utf8");
   if(!encoding)return {tokens:Math.max(1,Math.ceil(bytes/2)),exact:false};
+  // UTF-8 hashing replaces an unpaired surrogate with U+FFFD. Do not let
+  // malformed text alias a valid, tokenizable string in either direction.
+  if(/[\ud800-\udfff]/u.test(text))return {tokens:bytes,exact:false};
   const key=encoding+"\0"+createHash("sha256").update(text).digest("hex");
   const cached=tokenCache.get(key);
   if(cached){tokenCache.delete(key);tokenCache.set(key,cached);return cached;}
   let result:TokenCount;
-  // Reject pathologically long dense / whitespace runs and lone high/low
-  // surrogates. A single linear scan avoids expensive pair merges.
+  // Reject pathologically long dense / whitespace runs.
   let dense=false;
   if(bytes<=128*1024)for(const run of text.matchAll(/\S+|\s+/gu))if(run[0].length>256){dense=true;break;}
-  if(bytes>128*1024||dense||/[\ud800-\udfff]/u.test(text)){
+  if(bytes>128*1024||dense){
     result={tokens:bytes,exact:false};
   }else{
     try{
@@ -254,6 +256,75 @@ function category(message:Message):Exclude<keyof ContextBreakdown,"schemas">{
   }
   return "conversation";
 }
+
+type Contribution={group:ReturnType<typeof category>;body:number;toolCalls:number;exact:boolean};
+type CallStamp=readonly [id:string,name:string,args:string];
+type MessageStamp={
+  encoding:Encoding|undefined;role:Message["role"];content:string;id:string|undefined;name:string|undefined;
+  calls:readonly CallStamp[];value:Contribution;
+};
+// History, tool loops, and compaction probes often reuse the same message
+// objects even when the *array* changes. A weak key alone cannot detect edits:
+// capture only the wire fields we counted and compare every one on reuse.
+// No raw text is written, sent, indexed by content, or retained independently
+// of the weak key. A first sighting leaves only a null marker: one-shot or
+// reconstructed history does not capture prompt strings. Both entries and
+// admitted string lengths (UTF-16 code units, counting replacements) are
+// capped per generation. Large, unusual messages bypass the snapshot cache.
+const MAX_STAMPS=4096,MAX_UNITS=1024*1024,MAX_MESSAGE_UNITS=32*1024,MAX_STAMPED_CALLS=16;
+let messageStamps=new WeakMap<Message,MessageStamp|null>(),admissions=0,admittedUnits=0;
+const noCalls:readonly CallStamp[]=[];
+function matchesCalls(calls:readonly ToolCall[]|undefined,stamps:readonly CallStamp[]):boolean{
+  if((calls?.length??0)!==stamps.length)return false;
+  for(let i=0;i<stamps.length;i++){
+    const call=calls![i]!,[id,name,args]=stamps[i]!;
+    if(call.id!==id||call.name!==name||call.arguments!==args)return false;
+  }
+  return true;
+}
+function measureMessage(message:Message,encoding:Encoding|undefined):Contribution{
+  const role=message.role,content=message.content;
+  const id=role==="tool"?message.id:undefined,name=role==="tool"?message.name:undefined;
+  const calls=role==="assistant"?message.tools:undefined;
+  const old=messageStamps.get(message);
+  if(old&&old.encoding===encoding&&old.role===role&&old.content===content&&old.id===id&&old.name===name&&matchesCalls(calls,old.calls))return old.value;
+
+  const first=countWithEncoding(encoding,content);
+  let body=first.tokens+6,exact=first.exact,toolCalls=0;
+  let units=content.length+(id?.length??0)+(name?.length??0);
+  let eligible=old!==undefined&&units<=MAX_MESSAGE_UNITS&&(calls?.length??0)<=MAX_STAMPED_CALLS;
+  let stamps:CallStamp[]|undefined;
+  if(role==="tool"){
+    const i=countWithEncoding(encoding,id!),n=countWithEncoding(encoding,name!);
+    body+=i.tokens+n.tokens+3;exact&&=i.exact&&n.exact;
+  }
+  if(calls?.length){
+    if(eligible)stamps=[];
+    for(const call of calls){
+      const {id:cid,name:cname,arguments:args}=call;
+      const i=countWithEncoding(encoding,cid),n=countWithEncoding(encoding,cname),a=countWithEncoding(encoding,args);
+      toolCalls+=i.tokens+n.tokens+a.tokens+12;exact&&=i.exact&&n.exact&&a.exact;
+      if(eligible){
+        units+=cid.length+cname.length+args.length;
+        if(units<=MAX_MESSAGE_UNITS)stamps!.push([cid,cname,args]);else eligible=false;
+      }
+    }
+  }
+  const value={group:category(message),body,toolCalls,exact};
+  if(eligible||old===undefined){
+    let isNew=old===undefined;
+    if((isNew&&admissions>=MAX_STAMPS)||(eligible&&admittedUnits+units>MAX_UNITS)){
+      messageStamps=new WeakMap();admissions=0;admittedUnits=0;
+      isNew=true;
+    }
+    if(isNew)admissions++;
+    if(eligible){
+      messageStamps.set(message,{encoding,role,content,id,name,calls:stamps??noCalls,value});
+      admittedUnits+=units;
+    }else messageStamps.set(message,null);
+  }else if(old)messageStamps.set(message,null);
+  return value;
+}
 const reasoningReserveModels=new Set(["gpt-5","gpt-5-mini","gpt-5.2","gpt-5.5","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra"]);
 function reserveOutput(provider:string,model:string,profile:ModelMetadata|undefined):number{
   // Official reasoning guide recommends allowing at least 25k tokens for
@@ -275,12 +346,9 @@ export function measureContext(provider:string,model:string,messages:readonly Me
   const breakdown:ContextBreakdown={system:0,conversation:3,repository:0,tools:0,schemas:0,summary:0};
   const encoding=encodingFor(provider,model,endpoint);
   let allExact=!!encoding;
-  const count=(text:string)=>{const c=countWithEncoding(encoding,text);allExact&&=c.exact;return c.tokens;};
   for(const m of messages){
-    breakdown[category(m)]+=count(m.content)+6;
-    if(m.role==="tool")breakdown[category(m)]+=count(m.id)+count(m.name)+3;
-    if(m.role==="assistant"&&m.tools?.length)
-      for(const tool of m.tools)breakdown.tools+=count(tool.id)+count(tool.name)+count(tool.arguments)+12;
+    const c=measureMessage(m,encoding);
+    breakdown[c.group]+=c.body;breakdown.tools+=c.toolCalls;allExact&&=c.exact;
   }
   for(const schema of tools){const value=countSchema(schema,encoding);allExact&&=value.exact;breakdown.schemas+=value.tokens+12;}
   const used=Object.values(breakdown).reduce((a,b)=>a+b,0);

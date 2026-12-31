@@ -1,0 +1,280 @@
+{
+  "scope": "In-process local context accounting only, not model inference, first startup, or complete CLI latency.",
+  "reproduction": "Build both engine checkouts with pinned TypeScript, then node benchmarks/scripts/context-message-meter.mjs BASELINE_ROOT CANDIDATE_ROOT",
+  "environment": {
+    "node": "v24.24.0",
+    "os": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V45 96-Core Processor"
+  },
+  "baseline": {
+    "version": "0.2.4",
+    "meterSourceSha256": "ab93e8b479939e0d6e60d4c2580b5f36f25f63a51978a5cb40e00b42d248124b",
+    "meterBuildSha256": "050f284a61f64150c20a03e0bf305a862596f040e3fb39f823da5a30b6a6cac5"
+  },
+  "candidate": {
+    "meterSourceSha256": "9494fbfcc65a15cd13c2338b26ee8a1ee560c3989aec8fcc5d3a89bf515333b7",
+    "meterBuildSha256": "f92d56b0c55a00fedec5b9c3d688266d7bda00bde98df0455f50e7f86ae23c00"
+  },
+  "fixture": {
+    "turns": 48,
+    "messages": 243,
+    "assistantToolCalls": 96,
+    "repositoryResults": 48,
+    "otherToolResults": 48,
+    "canonicalSchemas": 2,
+    "wireMessageJSONBytes": 123279,
+    "schemaJSONBytes": 362,
+    "localPlanningTokens": 37275
+  },
+  "method": {
+    "rounds": 21,
+    "warmupRounds": 3,
+    "snapshotsPerBatch": 32,
+    "alternateOrder": true,
+    "details": "Fresh arrays/objects prepared outside timing. Mutated tail cycles through 32 texts, so underlying tokenizer digest cache is warm in both versions. Median/p95 are per-snapshot averages derived from adjacent batch times, not per-event latency. Ratios = baseline / candidate; below 1 means slower."
+  },
+  "checks": {
+    "wholeSnapshotComparisons": 56,
+    "timedBatchChecks": 96,
+    "covers": "role, content, Unicode, dense fallback, tool id/name/arguments, reorder, insertion/deletion, category, mutable schema, endpoint/model, receipt; malformed UTF-16 alias bug is tested independently"
+  },
+  "results": [
+    {
+      "tokenizer": "OpenAI o200k_base",
+      "history": "stable",
+      "baseline": {
+        "medianMsPerSnapshot": 0.8513,
+        "p95MsPerSnapshot": 1.9903,
+        "rawBatchMs": [
+          23.7112,
+          23.7901,
+          61.9354,
+          27.24,
+          29.509,
+          27.6232,
+          29.9651,
+          26.5513,
+          72.8093,
+          29.1376,
+          30.3335,
+          52.532,
+          27.1887,
+          24.225,
+          24.6346,
+          24.3677,
+          26.1885,
+          27.4697,
+          63.6899,
+          23.9717,
+          23.7761
+        ]
+      },
+      "candidate": {
+        "medianMsPerSnapshot": 0.0182,
+        "p95MsPerSnapshot": 0.0252,
+        "rawBatchMs": [
+          0.5509,
+          0.4685,
+          0.6273,
+          0.7889,
+          0.519,
+          0.7978,
+          0.5066,
+          0.8068,
+          0.5222,
+          0.8185,
+          0.597,
+          0.6207,
+          0.5829,
+          0.5737,
+          0.7616,
+          0.5934,
+          0.4815,
+          0.625,
+          0.448,
+          0.3891,
+          0.5141
+        ]
+      },
+      "medianRatio": 46.7279
+    },
+    {
+      "tokenizer": "OpenAI o200k_base",
+      "history": "mutated-tail",
+      "baseline": {
+        "medianMsPerSnapshot": 0.7213,
+        "p95MsPerSnapshot": 1.7543,
+        "rawBatchMs": [
+          57.5316,
+          24.138,
+          28.3031,
+          22.5909,
+          22.7813,
+          22.9074,
+          23.0807,
+          54.8512,
+          22.5184,
+          22.7557,
+          23.0212,
+          23.2177,
+          23.1994,
+          55.9005,
+          22.8929,
+          22.55,
+          22.5936,
+          28.9383,
+          25.9574,
+          22.6268,
+          56.1364
+        ]
+      },
+      "candidate": {
+        "medianMsPerSnapshot": 0.0168,
+        "p95MsPerSnapshot": 0.0184,
+        "rawBatchMs": [
+          0.5516,
+          0.4719,
+          0.5312,
+          0.5904,
+          0.582,
+          0.4818,
+          0.504,
+          0.5895,
+          0.5421,
+          0.4177,
+          0.5865,
+          0.4213,
+          0.5495,
+          0.4371,
+          0.5431,
+          0.439,
+          0.5367,
+          0.4323,
+          0.5544,
+          0.422,
+          0.5725
+        ]
+      },
+      "medianRatio": 43.0024
+    },
+    {
+      "tokenizer": "unknown/UTF-8 estimate",
+      "history": "stable",
+      "baseline": {
+        "medianMsPerSnapshot": 0.0472,
+        "p95MsPerSnapshot": 0.0515,
+        "rawBatchMs": [
+          1.5107,
+          1.5106,
+          1.5066,
+          1.6458,
+          1.6493,
+          1.5186,
+          1.5084,
+          1.5233,
+          1.4904,
+          1.5219,
+          1.5286,
+          1.5046,
+          1.5057,
+          1.5234,
+          1.5242,
+          1.545,
+          1.5018,
+          1.4816,
+          1.4948,
+          1.4954,
+          1.6679
+        ]
+      },
+      "candidate": {
+        "medianMsPerSnapshot": 0.0076,
+        "p95MsPerSnapshot": 0.0087,
+        "rawBatchMs": [
+          0.279,
+          0.2364,
+          0.261,
+          0.2358,
+          0.2456,
+          0.2623,
+          0.2428,
+          0.2363,
+          0.2425,
+          0.2486,
+          0.2426,
+          0.2372,
+          0.327,
+          0.2384,
+          0.2406,
+          0.2376,
+          0.2556,
+          0.2358,
+          0.2543,
+          0.2357,
+          0.24
+        ]
+      },
+      "medianRatio": 6.2295
+    },
+    {
+      "tokenizer": "OpenAI o200k_base",
+      "history": "fresh-identities",
+      "baseline": {
+        "medianMsPerSnapshot": 0.7385,
+        "p95MsPerSnapshot": 1.6907,
+        "rawBatchMs": [
+          23.2234,
+          23.4142,
+          23.4042,
+          53.5445,
+          23.4377,
+          24.3085,
+          23.5594,
+          23.5196,
+          24.2072,
+          23.2814,
+          23.6335,
+          23.5712,
+          56.7913,
+          23.9434,
+          23.5902,
+          23.5306,
+          23.6597,
+          54.1018,
+          24.0084,
+          24.4096,
+          24.2072
+        ]
+      },
+      "candidate": {
+        "medianMsPerSnapshot": 0.7934,
+        "p95MsPerSnapshot": 1.7441,
+        "rawBatchMs": [
+          23.8426,
+          51.2545,
+          24.877,
+          25.3878,
+          24.9923,
+          24.7482,
+          55.0341,
+          25.1303,
+          26.3112,
+          53.693,
+          24.1581,
+          23.5695,
+          29.4889,
+          28.1212,
+          24.945,
+          55.81,
+          24.0381,
+          26.3059,
+          26.1744,
+          24.3531,
+          56.6558
+        ]
+      },
+      "medianRatio": 0.9309
+    }
+  ]
+}

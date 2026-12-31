@@ -4,10 +4,12 @@
  * restricted even if a model ignores the advertised tool schemas.
  */
 import {performance} from "node:perf_hooks";
-import {asObject,byteLength,safeTerminal} from "./limits.js";
+import {byteLength,safeTerminal} from "./limits.js";
 import {webSchemas} from "../tools/web-schema.js";
 import {gitSchemas} from "../tools/git-schema.js";
 import {measureContext} from "./token-context.js";
+import {validateToolArguments} from "./tool-validation.js";
+import {addUsage} from "./turn-admission.js";
 import type {Message,Provider,Reply,ToolCall,ToolSchema,Usage} from "./types.js";
 
 export const DELEGATE_ROLES = ["explorer","reviewer","test-planner","researcher"] as const;
@@ -29,7 +31,7 @@ export type DelegationReport = {
 };
 export type DelegationOptions = {
   provider:Provider;invoke:Invoke;role:DelegateRole;task:string;signal?:AbortSignal;
-  onEvent?:(event:DelegationEvent)=>void;onUsage?:(usage:Usage)=>void;redact?:(text:string)=>string;
+  onEvent?:(event:DelegationEvent)=>void;onUsage?:(usage:Usage)=>void;redact?:(text:string)=>string;beforeRequest?:()=>void;beforeTool?:(call:ToolCall)=>void;
 };
 
 const sharedInstructions = "You are a delegated read-only Vell specialist, not the parent coding agent. "+
@@ -95,17 +97,13 @@ function validateBatch(reply:Reply,remaining:number,ids:Set<string>,operations:S
     if(typeof call.id!=="string"||!call.id||byteLength(call.id)>256||/[\u0000-\u001f\u007f-\u009f]/u.test(call.id)||batchIds.has(call.id)||ids.has(call.id))
       throw Error("Duplicate or invalid specialist tool identifier");
     if(typeof call.arguments!=="string"||byteLength(call.arguments)>DELEGATION_LIMITS.argumentsBytes)throw Error("Specialist tool arguments exceed limit");
-    let args:Record<string,unknown>;
-    try{args=asObject(JSON.parse(call.arguments));}catch{throw Error("Invalid specialist tool JSON");}
     const name=call.name as DelegateTool;
-    const def=allowed.find(s=>s.name===name)!,props=asObject(def.parameters.properties),required=def.parameters.required as string[];
-    if(required.some(k=>!Object.hasOwn(args,k))||Object.keys(args).some(k=>!Object.hasOwn(props,k)))throw Error("Invalid specialist tool arguments");
+    const def=allowed.find(s=>s.name===name)!;
+    let args:Record<string,unknown>;
+    try{args=validateToolArguments(call.arguments,def);}catch{throw Error("Invalid specialist tool arguments");}
+    // Specialist-specific lower text bounds remain stricter than general schemas.
     for(const [k,v] of Object.entries(args)){
-      const spec=asObject(props[k]),type=spec.type;
-      if(type==="string"&&(typeof v!=="string"||!v.length||byteLength(v)>(k==="url"?2048:k==="query"&&name==="web_search"?800:1024)))throw Error("Invalid specialist tool arguments");
-      if(type==="boolean"&&typeof v!=="boolean")throw Error("Invalid specialist tool arguments");
-      if(type==="integer"&&(!Number.isSafeInteger(v)||(typeof spec.minimum==="number"&&Number(v)<spec.minimum)||(typeof spec.maximum==="number"&&Number(v)>spec.maximum)))throw Error("Invalid specialist tool arguments");
-      if(!["string","boolean","integer"].includes(String(type)))throw Error("Invalid specialist tool arguments");
+      if(typeof v==="string"&&(!v.length||byteLength(v)>(k==="url"?2048:k==="query"&&name==="web_search"?800:1024)))throw Error("Invalid specialist tool arguments");
     }
     const canonical=JSON.stringify(Object.fromEntries(Object.keys(args).sort().map(k=>[k,args[k]])));
     const identity=name+":"+canonical;
@@ -151,14 +149,14 @@ export async function runDelegation(options:DelegationOptions):Promise<Delegatio
       };
       if(!fits(messages))return result(false,"Specialist model context budget reached.","Context limit");
       const meter=measureContext(provider.name,provider.model,messages,tools,undefined,provider.endpoint);
+      options.beforeRequest?.();
       steps++;
       onEvent?.({type:"request",role,step:steps});
       // Use the provider's actual streaming transport, not forwarding internal or
       // intermediate child text as parent assistant output. Report only final text.
       const reply=await provider.complete(messages,tools,()=>{},signal);
-      if(reply.usage&&validCount(reply.usage.input)&&validCount(reply.usage.output)&&
-          validCount(usage.input+reply.usage.input)&&validCount(usage.output+reply.usage.output)){
-        usageReports++;usage.input+=reply.usage.input;usage.output+=reply.usage.output;
+      if(reply.usage){
+        const total=addUsage(usage,reply.usage);usageReports++;usage.input=total.input;usage.output=total.output;
         if(meter.limit!==null)calibrationMargin=Math.max(calibrationMargin,Math.max(0,reply.usage.input-meter.used));
         for(const key of ["cachedInput","cacheWriteInput"] as const){
           const value=reply.usage[key];if(value!==undefined&&validCount(value)&&value<=reply.usage.input&&validCount((usage[key]??0)+value))usage[key]=(usage[key]??0)+value;
@@ -184,6 +182,7 @@ export async function runDelegation(options:DelegationOptions):Promise<Delegatio
       messages.push(assistant);
       for(const [i,call] of batch.entries()){
         if(signal?.aborted)return cancelled();
+        options.beforeTool?.(call);
         const start=performance.now();
         onEvent?.({type:"tool",role,name:call.name,phase:"running"});
         let raw:Awaited<ReturnType<Invoke>>;

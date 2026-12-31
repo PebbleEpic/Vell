@@ -111,12 +111,13 @@ test("interrupted multi-tool batch retains completed real tool results, discards
   const malformed=s.messages.map(m=>m.role==="tool"?{...m,name:"write_file"}:m);
   assert.throws(()=>validatedHistory(malformed),/Unexpected saved tool result/);
 });
-test("live interrupted batch preserves actual successful write, never executes unscheduled call",async t=>{
+test("over-budget batch stops before any write and retains interrupted session",async t=>{
   const {w,s,store}=await fixture(t);const calls=[call("write_file",{path:"first.txt",content:"yes"},"first"),call("write_file",{path:"second.txt",content:"no"},"second")];
-  const result=await new Agent(stub(async()=>reply(calls)),new Registry(w,async()=>true,x=>x),s,store,()=>{},{...turnBudget({}),maxCalls:1}).turn("make first only");
-  assert.equal(result.ok,false);assert.equal(await w.read("first.txt"),"yes");await assert.rejects(w.read("second.txt"));
+  let approvals=0;
+  const result=await new Agent(stub(async()=>reply(calls)),new Registry(w,async()=>{approvals++;return true;},x=>x),s,store,()=>{},{...turnBudget({}),maxCalls:1}).turn("make first only");
+  assert.equal(result.ok,false);assert.equal(approvals,0);await assert.rejects(w.read("first.txt"));await assert.rejects(w.read("second.txt"));
   const loaded=await store.load(s.id);assert.equal(loaded.interrupted,true);
-  assert.equal(loaded.messages.at(-1).id,"first");assert.deepEqual(loaded.messages.at(-2).tools,[calls[0]]);
+  assert.equal(loaded.journal.length,0);assert.ok(!loaded.messages.some(m=>m.role==="tool"));
 });
 test("oversized serialized tool batch rejected before a single approval or effect",async t=>{
   const {s,w}=await fixture(t);

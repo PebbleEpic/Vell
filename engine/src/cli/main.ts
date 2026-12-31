@@ -178,14 +178,14 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.2.4");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.2.5");return 0;}
     if(a.command==="update"){
       const install=a.values[0]==="install";
       if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
       const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
       const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
       try{
-        const result=await checkForUpdate("0.2.4",abort.signal);
+        const result=await checkForUpdate("0.2.5",abort.signal);
         ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
         if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
         if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}
@@ -285,7 +285,7 @@ async function main():Promise<number>{
       try{ui.info(JSON.stringify(await (await import("./lsp-command.js")).runLspCommand(workspace,a.values,controller.signal),null,2));return 0;}
       finally{process.removeListener("SIGINT",cancel);}
     }
-    const store=a.save||a.command==="sessions"||a.command==="resume"?await Sessions.open(workspace.root):undefined;
+    const store=a.save||a.command==="sessions"||a.command==="resume"?await Sessions.open(workspace.root,undefined,{create:!(a.command==="sessions"&&a.values[0]==="evidence")}):undefined;
     if(a.command==="checkpoints"){
       const journal=await checkpointHistory(workspace,store?.directory);
       const [action,id,...rest]=a.values;
@@ -297,12 +297,13 @@ async function main():Promise<number>{
     if(a.command==="sessions"){
       if(!store)throw Error("Session storage unavailable");
       const [action,id,...rest]=a.values;
+      if(action==="evidence"&&id){await (await import("./session-evidence-command.js")).runSessionEvidence(store,id,rest,a.json,text=>ui.info(text));return 0;}
       if(!action||action==="list"){await printSessions(ui,store);return 0;}
       if(action==="search"){for(const s of await store.search([id,...rest].filter(Boolean).join(" ")))ui.info(s.id+" · "+s.title);return 0;}
       if(action==="rename"&&id){const s=await store.rename(id,rest.join(" "));ui.info(s.id+" · "+s.title);return 0;}
       if(action==="branch"&&id){const s=await store.branch(id,rest.join(" ")||undefined);ui.info(s.id+" · "+s.title+" · no effects replayed");return 0;}
       if((action==="export"||action==="export-history")&&id&&!rest.length){const data=action==="export-history"?await store.exportHistory(id):await store.exportJson(id);if(a.json)ui.info(data);else process.stdout.write(data+"\n");return 0;}
-      throw Error("Use vell sessions list|search QUERY|rename ID TITLE|branch ID [TITLE]|export ID|export-history ID");
+      throw Error("Use vell sessions list|search QUERY|rename ID TITLE|branch ID [TITLE]|export ID|export-history ID|evidence ID [INDEX_OR_UUID|list [PAGE]]");
     }
     let saved:Session|undefined;
     if(a.command==="resume"){

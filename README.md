@@ -12,9 +12,20 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 </div>
 
-Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
+Vell combines a compact, customizable terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.2.4 — Appearance
+## New in 0.2.5 — Engine Reliability
+
+- Strict tool arguments are validated before any operation in a model batch
+  receives approval; malformed or duplicate batches are rejected.
+- Parent and specialist model requests and tool calls share turn budgets.
+- Completed interrupted-batch evidence remains available through
+  `vell sessions evidence SESSION` and paginated local inspection.
+- Context accounting reuses bounded, mutation-checked measurements for
+  retained messages. See the [local benchmark](benchmarks/context-message-meter-0.2.5.json)
+  and [engine guide](docs/engine-admission.md).
+
+## 0.2.4 — Appearance
 
 Vell now uses **Ember**, a dark ink-blue palette with warm copper controls,
 ice-blue links and distinct tool states, by default. The other built-in
@@ -161,7 +172,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.2.4.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.5.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -170,7 +181,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.2.4-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.4_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.5-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.4_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

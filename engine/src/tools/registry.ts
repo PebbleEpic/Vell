@@ -15,6 +15,7 @@ import {webSchemas} from "./web-schema.js";
 import {changeSetSchema} from "./change-set-schema.js";
 import {probePolicyNamespace,policyStateBase} from "../policy/probe.js";
 import {freezeCanonicalSchema} from "../core/immutable-schema.js";
+import {validateToolArguments} from "../core/tool-validation.js";
 import {DELEGATE_ROLES} from "../core/delegation.js";
 const S=(description:string)=>({type:"string",description});
 const schema=(name:string,description:string,properties:Record<string,unknown>,required:string[]):ToolSchema=>({name,description,parameters:{type:"object",properties,required,additionalProperties:false}});
@@ -155,13 +156,9 @@ export class Registry{
     let effectStarted=false;
     try{
       if(signal?.aborted)return {status:"cancelled",content:"Cancelled before execution"};
-      if(byteLength(call.arguments)>LIMITS.promptBytes)throw Error("Tool arguments too large");
-      const a=asObject(JSON.parse(call.arguments));
       const definition=schemas.find(x=>x.name===call.name);if(!definition)throw Error("Unknown tool");
       if(!toolsForMode(this.mode,schemas).some(x=>x.name===call.name))throw Error("Tool unavailable in this mode");
-      const properties=asObject(definition.parameters.properties);
-      if(Object.keys(a).some(k=>!Object.hasOwn(properties,k)))throw Error("Unknown tool argument");
-      const required=definition.parameters.required;if(Array.isArray(required)&&required.some(k=>typeof k==="string"&&!Object.hasOwn(a,k)))throw Error("Missing required tool argument");
+      const a=validateToolArguments(call.arguments,definition);
       await this.workspace.verifyRoot();
       const policyGate=await this.policyGate(call);if(policyGate.blocked)return policyGate.blocked;
       forceReview=forceReview||policyGate.review;

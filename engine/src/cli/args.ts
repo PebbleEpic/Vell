@@ -60,7 +60,7 @@ export function validateCommandArgs(a:Args):void{
     case "effort":must(!act||act==="list"&&exact(0));break;
     case "models":must(!act||oneOf(["list","refresh","recent"])&&exact(0)||act==="favorites"&&(exact(0)||exact(1)&&rest[0]==="toggle")||act==="default"&&(exact(0)||exact(1)&&["set","clear"].includes(rest[0]!)));break;
     case "sessions":
-      must(!act||act==="list"&&exact(0)||act==="search"&&prompt(rest)||act==="rename"&&n>=2&&prompt(rest.slice(1))||act==="branch"&&n>=1||oneOf(["export","export-history"])&&exact(1));
+      must(!act||act==="list"&&exact(0)||act==="search"&&prompt(rest)||act==="rename"&&n>=2&&prompt(rest.slice(1))||act==="branch"&&n>=1||oneOf(["export","export-history"])&&exact(1)||act==="evidence"&&n>=1&&n<=3);
       if(!a.save&&oneOf(["rename","branch"]))throw Error("Saved-session changes are unavailable with --no-save");
       break;
     case "checkpoints":
@@ -93,7 +93,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.2.4
+export const HELP=`VELL / 0.2.5
 A native-assisted local coding agent.
 
 Usage:
@@ -109,6 +109,8 @@ Usage:
   vell sessions search QUERY       Search saved titles
   vell sessions rename ID TITLE    Rename saved session
   vell sessions branch ID [TITLE]  Branch validated conversation
+  vell sessions evidence ID [INDEX_OR_UUID [PAGE]]  Inspect archived tool output locally
+  vell sessions evidence ID list [PAGE]  List verified records without showing their contents
   vell sessions export ID          Print active private session JSON
   vell sessions export-history ID  Export active context, archives and clipped evidence
   vell resume <session-id>        Resume a session
@@ -224,7 +226,7 @@ const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
   run:{usage:"vell run PROMPT",detail:"One bounded native model turn. Use -- before literal prompt arguments beginning with flags; --json emits event JSON."},
   plan:{usage:"vell plan PROMPT",detail:"Read-only planning with approved local inspection; no file edits or commands."},
   models:{usage:"vell models [list|refresh|favorites [toggle]|recent|default [set|clear]]",detail:"Catalog discovery uses the selected provider. Preferences are local; catalog presence does not prove inference access. Toggle/set need an exact configured provider/model."},
-  sessions:{usage:"vell sessions [list|search QUERY|rename ID TITLE|branch ID [TITLE]|export ID|export-history ID]",detail:"Inspect or edit local private conversation state; exports may contain sensitive history. Rename/branch require persistence."},
+  sessions:{usage:"vell sessions [list|search QUERY|rename ID TITLE|branch ID [TITLE]|export ID|export-history ID|evidence ID [INDEX_OR_UUID [PAGE]]|evidence ID list [PAGE]]",detail:"Evidence lists verified records from this session and its bounded archive chain. Open one locally by index or exact ID; pages start at 1. No inference, replay or edits. Output and exports may contain sensitive history. Rename/branch require persistence."},
   resume:{usage:"vell resume SESSION_ID",detail:"Interactive resume with the original saved provider and endpoint. Requires saved-session access; in-session commands can switch model/mode."},
   providers:{usage:"vell providers [list|doctor|test]",detail:"List and doctor are local diagnostics. Test explicitly requests provider catalog/auth metadata without model inference or project contents."},
   effort:{usage:"vell effort [list]",detail:"Display documented supported reasoning effort for the selected provider/model. Use --effort LEVEL or /effort in chat; auto sends no override."},

@@ -17,8 +17,8 @@ function delegate(){
 }
 process.stdout.on("error", e=>{if((e as NodeJS.ErrnoException).code==="EPIPE")process.exit(0);else throw e;});
 const args=parseArgs(process.argv.slice(2));
-if(args.command==="help"||args.command==="-h"){process.stdout.write(HELP.replace("VELL / 0.2.4","VELL / 0.2.4")+"\nInteractive: arrow model/provider selection · masked API key · Ctrl+X P commands · Ctrl+X B sidebar · Ctrl+O tool details · PgUp/PgDn transcript · Shift+Enter newline.\n");}
-else if(args.command==="version"||args.command==="-v"){process.stdout.write("vell 0.2.4\n");}
+if(args.command==="help"||args.command==="-h"){process.stdout.write(HELP.replace("VELL / 0.2.5","VELL / 0.2.5")+"\nInteractive: arrow model/provider selection · masked API key · Ctrl+X P commands · Ctrl+X B sidebar · Ctrl+O tool details · PgUp/PgDn transcript · Shift+Enter newline.\n");}
+else if(args.command==="version"||args.command==="-v"){process.stdout.write("vell 0.2.5\n");}
 else if(!process.stdin.isTTY||!process.stdout.isTTY||args.json||!["chat","setup","resume"].includes(args.command)){process.exitCode=await delegate();}
 else{
  try{

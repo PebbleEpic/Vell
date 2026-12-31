@@ -42,7 +42,7 @@ test("read-only loop and call budget stop provider churn",async t=>{
  const f=await fixture(t);const r=await run(f,async()=>request(tool("list_files",{path:"."})));
  assert.equal(r.ok,false);assert.match(r.reason,/identical tool loop/);assert.equal(f.s.journal.length,3);
  const g=await fixture(t);const limited=await run(g,async()=>request(tool("list_files",{path:"."}),tool("get_plan",{},"other")),{...turnBudget({}),maxCalls:1});
- assert.equal(limited.ok,false);assert.match(limited.reason,/call budget/);assert.equal(g.s.journal.length,1);
+ assert.equal(limited.ok,false);assert.match(limited.reason,/call budget/);assert.equal(g.s.journal.length,0);
 });
 test("reported token cap prevents side effects; unknown arguments fail closed",async t=>{
  const f=await fixture(t);const r=await run(f,async()=>({...request(tool("write_file",{path:"a.txt",content:"no"})),usage:{input:10,output:1}}),{...turnBudget({}),maxReportedTokens:10});
@@ -87,4 +87,53 @@ test("read-only mode rejects an entire mixed batch before any approval or filesy
  });
  assert.equal(result.ok,false);assert.equal(approvals,0);assert.equal(await f.w.read("a.txt"),"safe");
  const store=await Sessions.open(f.w.root,path.join(f.w.root,"state"));await store.save(f.s);assert.equal((await store.load(f.s.id)).mode,"read-only");
+});
+
+test("whole native batch is validated before any proposed journal row, approval, or effect",async t=>{
+ let approvals=0;const f=await fixture(t,async()=>{approvals++;return true;});
+ const r=await run(f,async()=>request(tool("write_file",{path:"a.txt",content:"should-not-write"}),tool("read_file",{path:123},"bad")));
+ assert.equal(r.ok,false);assert.equal(f.s.journal.length,0);assert.equal(approvals,0);await assert.rejects(f.w.read("a.txt"));
+ assert.ok(!f.events.some(e=>e.type==="tool"));
+});
+test("duplicate and denied operations reject the entire later batch before unrelated effects",async t=>{
+ let approvals=0;const f=await fixture(t,async()=>{approvals++;return false;});await writeFile(path.join(f.w.root,"a.txt"),"original");
+ let n=0;const r=await run(f,async()=>++n===1?request(tool("edit_file",{path:"a.txt",old:"original",new:"changed"})):
+ request(tool("write_file",{path:"b.txt",content:"bad"},"other"),tool("edit_file",{new:"changed",old:"original",path:"a.txt"},"retry")));
+ assert.equal(r.ok,false);assert.match(r.reason,/Repeated denied/);assert.equal(approvals,1);assert.equal(f.s.journal.length,1);await assert.rejects(f.w.read("b.txt"));
+ const g=await fixture(t,async()=>{assert.fail("duplicate batch requested approval");});
+ const duplicate=await run(g,async()=>request(tool("write_file",{path:"x",content:"same"}),tool("write_file",{content:"same",path:"x"},"different")));
+ assert.equal(duplicate.ok,false);assert.match(duplicate.reason,/Duplicate operation/);assert.equal(g.s.journal.length,0);await assert.rejects(g.w.read("x"));
+});
+test("last reserved model request never launches unconsumable tool effects",async t=>{
+ const f=await fixture(t,async()=>assert.fail("last request prompted for approval"));
+ const r=await run(f,async()=>request(tool("write_file",{path:"a.txt",content:"not written"})),{...turnBudget({}),maxSteps:1});
+ assert.equal(r.ok,false);assert.equal(r.steps,1);assert.match(r.reason,/request budget/);assert.equal(f.s.journal.length,0);await assert.rejects(f.w.read("a.txt"));
+});
+test("native and delegated model requests use one shared total request budget with final parent slot",async t=>{
+ const f=await fixture(t);let calls=0;
+ const r=await run(f,async(messages,schemas)=>{
+  calls++;
+  if(calls===1)return request(tool("delegate",{role:"explorer",task:"Review tree"}));
+  if(calls===2){assert.match(messages[0].content,/delegated read-only/);return request(tool("list_files",{path:"."},"child"));}
+  assert.equal(calls,3);assert.match(messages.at(-1).content,/Specialist could not complete|request budget/);return stop;
+ },{...turnBudget({}),maxSteps:3});
+ assert.equal(r.ok,true);assert.equal(r.steps,3);assert.equal(calls,3);
+});
+test("parent call reservations leave no child tool slots when budget is exhausted",async t=>{
+ const f=await fixture(t);let req=0;
+ const r=await run(f,async(messages)=>{
+  if(++req===1)return request(tool("delegate",{role:"explorer",task:"Review"}),tool("get_plan",{},"next"));
+  if(req===2)return request(tool("list_files",{path:"."},"child"));
+  assert.match(JSON.stringify(messages),/Shared tool call budget reached/);return stop;
+ },{...turnBudget({}),maxCalls:2});
+ assert.equal(r.ok,true);assert.equal(f.s.journal.length,2);assert.equal(req,3);assert.equal(r.toolOutcomes.error,1);
+});
+test("completed intermediate result survives interrupted multi-call batch without replay",async t=>{
+ const f=await fixture(t);const store=await Sessions.open(f.w.root,path.join(f.w.root,"state"));const stopSignal=new AbortController();let providerCalls=0;
+ const p=provider(async()=>{providerCalls++;return request(tool("write_file",{path:"first.txt",content:"approved"}, "first"),tool("write_file",{path:"second.txt",content:"never"}, "second"));});
+ const r=await new Agent(p,f.registry,f.s,store,e=>{f.events.push(e);if(e.type==="tool"&&e.phase==="done")stopSignal.abort();}).turn("archive completed evidence",stopSignal.signal);
+ assert.equal(r.ok,false);assert.equal(providerCalls,1);assert.equal(await f.w.read("first.txt"),"approved");await assert.rejects(f.w.read("second.txt"));
+ const loaded=await store.load(f.s.id);assert.equal(loaded.interrupted,true);assert.ok(!loaded.messages.some(m=>m.role==="assistant"&&m.tools?.some(x=>x.id==="second")));
+ assert.equal(loaded.journal.length,1);assert.equal(loaded.journal[0].status,"ok");assert.equal(loaded.toolEvidence.length,1);
+ assert.match(await store.toolEvidence(loaded,loaded.toolEvidence[0]),/Wrote first.txt/);
 });

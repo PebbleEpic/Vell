@@ -9,7 +9,7 @@ process.stdout.on("error",e=>{if(e.code==="EPIPE")process.exit(0);else throw e;}
 try{
   const args=parseArgs(process.argv.slice(2));
   if(args.command==="version"||args.command==="-v"){
-    const text="vell 0.2.4";process.stdout.write((args.json?JSON.stringify({type:"info",text}):text)+"\n");
+    const text="vell 0.2.5";process.stdout.write((args.json?JSON.stringify({type:"info",text}):text)+"\n");
   }else if(args.command==="help"||args.command==="-h"){
     const text=args.values[0]?commandHelp(args.values[0]):HELP+"\nInteractive: arrow model/provider selection · masked API key · Ctrl+X T theme · Ctrl+X P commands · Ctrl+O tool details · PgUp/PgDn transcript · Shift+Enter newline.";
     process.stdout.write((args.json?JSON.stringify({type:"info",text}):text)+"\n");

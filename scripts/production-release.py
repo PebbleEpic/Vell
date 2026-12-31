@@ -23,10 +23,10 @@ PERMITTED = {
     "build.sh", "build.ps1", "launch.mjs", "vell", "vell.cmd", "install.cmd", "scripts/install.mjs",
     "engine/package.json", "engine/package-lock.json", "engine/tsconfig.json",
     "reports/platform-compatibility.md", "reports/production-readiness.md",
-    "docs/installation.md", "docs/production-release.md", "docs/updater.md", "release/v0.0.7-notes.md", "release/v0.0.8-notes.md",
+    "docs/installation.md", "docs/production-release.md", "docs/updater.md", "release/v0.0.7-notes.md", "release/v0.0.8-notes.md", "release/v0.0.9-notes.md",
     "reports/source-provenance.md", "reports/integration-status.md", "reports/unused-code.md",
     "reports/file-inventory.json", "reports/dependency-graph.json", "reports/tool-coverage.json",
-    "benchmarks/scripts/bench.py", "benchmarks/scripts/compare-0.10.py", "benchmarks/scripts/coding_fixture.py", "reports/command-status.md",
+    "benchmarks/scripts/major-0.1.py", "benchmarks/scripts/bench.py", "benchmarks/scripts/compare-0.10.py", "benchmarks/scripts/coding_fixture.py", "reports/command-status.md",
     "reports/tool-status.md", "reports/agent-status.md", "reports/provider-status.md",
     "reports/benchmark-status.md", "reports/ui-status.md",
     "notices/public/yoga-layout-3.2.1-LICENSE.txt",
@@ -99,6 +99,8 @@ def read_safe(root: Path, rel: str) -> bytes:
 # exact matched substring hash AND test path; never permit a real credential by
 # broad filename/pattern exclusion. All other matches block the release.
 FIXTURE_EXCEPTIONS = {
+    ("engine/tests/route-profiles.test.mjs","openai-token","3d123d12ae21ddddc88bc259ee62de8508a72a8ce8b0bd9fba88bd3c162dbac8"),
+    ("engine/tests/worktree-lifecycle.test.mjs","private-key","3021d90eb9437b2d8f30e8363695c4418b5e5f1870801b5c317e9398ee0f572d"),
     ("engine/tests/dependency-graph.test.mjs","embedded-url-credential","093866188144b0216fb125431572e8ac2df8980dfeeb6ebeb3d9f3987d1e4c1d"),
     ("engine/tests/git.test.mjs","embedded-url-credential","d75feb350e6b6493f6215c277754056ee6fdb31188c1c816eeefaa58a0dc3a75"),
     ("engine/tests/model-preferences.test.mjs","embedded-url-credential","093866188144b0216fb125431572e8ac2df8980dfeeb6ebeb3d9f3987d1e4c1d"),
@@ -391,6 +393,7 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
             run([sys.executable,"tests/opencode-recovery-tui.py"],stage,env)
             run([sys.executable,"tests/connections-tui.py"],stage,env)
             run([sys.executable,"tests/live-stream-tui.py"],stage,env)
+            run([sys.executable,"tests/operator-workspace-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

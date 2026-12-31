@@ -16,25 +16,25 @@ Run the scanner after final clean build and package filtering. See `file-invento
 <!-- AUDIT-SNAPSHOT-BEGIN -->
 ## Measured static snapshot
 
-Project package: `@vell/cli`, version `0.0.9`. Parser: TypeScript 5.9.3.
+Project package: `@vell/cli`, version `0.1.0`. Parser: TypeScript 5.9.3.
 
 | Evidence | Count |
 |---|---:|
-| Regular files classified | 431 / 431 |
-| TypeScript/JavaScript AST source files | 155 |
+| Regular files classified | 558 / 558 |
+| TypeScript/JavaScript AST source files | 223 |
 | AST syntax diagnostics | 0 |
 | Unresolved/undeclared literal import candidates | 0 |
 | Computed require/import sites | 6 |
 | Literal runtime import SCC cycles | 0 |
 | Actual local UI bundle input files (build metadata) | 16 |
-| Runtime-reachable source files | 82 |
-| Runtime source with candidate literal test path | 61 / 82 |
+| Runtime-reachable source files | 127 |
+| Runtime source with candidate literal test path | 104 / 127 |
 | Type-only contracts | 2 |
 | Unproven/other-role review queue | 5 |
 | Known archived-original full-file/path matches | not compared |
 | Archived-original inputs named by build metadata | not compared |
 
-Source-package allowlist snapshot: **269 classified regular files + 14 derived audit/report paths = 283 candidate paths**; 0 unclassified candidate paths. 162 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
+Source-package allowlist snapshot: **351 classified regular files + 15 derived audit/report paths = 366 candidate paths**; 0 unclassified candidate paths. 207 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
 
 | Lockfile | Package records | Required missing runtime declaration edges |
 |---|---:|---:|

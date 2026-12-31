@@ -19,8 +19,8 @@ export function parseMode(value:unknown):ActiveMode{
 export const modeLabel=(value:unknown)=>MODE_OPTIONS.find(x=>x.id===normalizeMode(value))!.label;
 export const modeDescription=(value:unknown)=>MODE_OPTIONS.find(x=>x.id===normalizeMode(value))!.description;
 export const modeConfirmation=(value:unknown)=>MODE_OPTIONS.find(x=>x.id===normalizeMode(value))!.confirmation;
-const planning=new Set(["list_files","read_file","search_text","search_repository","inspect_project","repository_dependencies","get_plan","update_plan"]);
-const readOnly=new Set(["read_file","list_files","search_text","search_repository","inspect_project","repository_dependencies","get_plan","update_plan","delegate","delegate_parallel",
+const planning=new Set(["list_files","read_file","search_text","search_repository","project_brief","inspect_project","repository_dependencies","get_plan","update_plan"]);
+const readOnly=new Set(["read_file","list_files","search_text","search_repository","project_brief","inspect_project","repository_dependencies","get_plan","update_plan","delegate","delegate_parallel",
   "git_status","git_diff","git_branches","git_history","git_show","git_blame","git_remotes","web_search","web_fetch"]);
 const readAuto=new Set(["read_file","search_text","search_repository"]);
 const writeAuto=new Set(["edit_file","write_file","apply_patch","make_directory"]);

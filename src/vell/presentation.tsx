@@ -21,7 +21,7 @@ export function Header({root,branch,sessionTitle,sessionRef}:{root:string;branch
  const project=clean(root.split(/[\\/]/u).filter(Boolean).at(-1)??root);
  const location=project+(branch&&columns>=64?" · "+clean(branch):"");
  return <Box marginBottom={1} paddingX={1} flexShrink={0} alignItems="center">
-  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.0.9</Text></Box>
+  <BrandMark/><Box flexDirection="column" flexShrink={0}><Text color={T.strong} bold>vell</Text><Text color={T.dim}>0.1.0</Text></Box>
   <Spacer/><Box width={Math.max(8,Math.min(44,columns-27))} flexShrink={1} flexDirection="column" alignItems="flex-end"><Text color={T.sub} wrap="truncate-start">{displayPath(location,Math.max(8,Math.min(44,columns-27)))}</Text>{sessionRef&&<Box ref={sessionRef} gap={1} flexShrink={0}><Text color={T.strong}>Sessions</Text>{columns>=60&&<Text color={T.dim}>· Ctrl+S</Text>}<Text color={T.sub}>⌄</Text></Box>}{sessionTitle&&columns>=76&&<Text color={T.dim} wrap="truncate-end">{displayLabel(clean(sessionTitle),Math.min(44,columns-27))}</Text>}</Box>
  </Box>;
 }

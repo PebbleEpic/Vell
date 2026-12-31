@@ -2,7 +2,7 @@
   "schema": 1,
   "parser": "TypeScript 5.9.3",
   "coverage": {
-    "parsedSourceFiles": 155,
+    "parsedSourceFiles": 223,
     "originalArchiveMetadataNodes": 0,
     "parseDiagnostics": []
   },
@@ -39,6 +39,8 @@
     "engine/dist/cli/git-command.js",
     "engine/dist/cli/goal-command.js",
     "engine/dist/cli/main.js",
+    "engine/dist/cli/operator-command.js",
+    "engine/dist/cli/operator-grammar.js",
     "engine/dist/cli/team-command.js",
     "engine/dist/core/agent.js",
     "engine/dist/core/budgets.js",
@@ -58,9 +60,12 @@
     "engine/dist/external/runtime.js",
     "engine/dist/external/standalone.js",
     "engine/dist/external/store.js",
+    "engine/dist/intelligence/project-brief.js",
+    "engine/dist/memory/recall.js",
     "engine/dist/protocol/lsp.js",
     "engine/dist/protocol/mcp.js",
     "engine/dist/providers/index.js",
+    "engine/dist/skillpacks/context.js",
     "engine/dist/tools/checkpoint.js",
     "engine/dist/tools/dependency-graph.js",
     "engine/dist/tools/git.js",
@@ -70,17 +75,35 @@
     "engine/dist/ui/tool-presentation.js",
     "engine/dist/update/client.js",
     "engine/dist/update/install.js",
+    "engine/src/automation/runner.ts",
+    "engine/src/automation/schedule.ts",
+    "engine/src/automation/store.ts",
+    "engine/src/automation/types.ts",
+    "engine/src/changes/journal.ts",
+    "engine/src/changes/model.ts",
+    "engine/src/changes/snapshot.ts",
     "engine/src/cli/args.ts",
+    "engine/src/cli/automation-command.ts",
+    "engine/src/cli/brief-command.ts",
+    "engine/src/cli/changes-command.ts",
     "engine/src/cli/compare-command.ts",
+    "engine/src/cli/eval-command.ts",
     "engine/src/cli/external-command.ts",
     "engine/src/cli/git-command.ts",
     "engine/src/cli/goal-command.ts",
     "engine/src/cli/lsp-command.ts",
     "engine/src/cli/main.ts",
     "engine/src/cli/mcp-command.ts",
+    "engine/src/cli/memory-command.ts",
     "engine/src/cli/model-preferences-command.ts",
+    "engine/src/cli/operator-command.ts",
+    "engine/src/cli/operator-grammar.ts",
+    "engine/src/cli/policy-command.ts",
+    "engine/src/cli/route-command.ts",
+    "engine/src/cli/skillpack-command.ts",
     "engine/src/cli/team-command.ts",
     "engine/src/cli/verify-command.ts",
+    "engine/src/cli/worktree-command.ts",
     "engine/src/core/agent.ts",
     "engine/src/core/budgets.ts",
     "engine/src/core/compare-runtime.ts",
@@ -103,6 +126,11 @@
     "engine/src/core/token-context.ts",
     "engine/src/core/verification.ts",
     "engine/src/core/workflow.ts",
+    "engine/src/eval/builtin.ts",
+    "engine/src/eval/manifest.ts",
+    "engine/src/eval/report.ts",
+    "engine/src/eval/run.ts",
+    "engine/src/eval/scripted-provider.ts",
     "engine/src/external/claude.ts",
     "engine/src/external/codex.ts",
     "engine/src/external/deadline.ts",
@@ -113,12 +141,31 @@
     "engine/src/external/store.ts",
     "engine/src/external/t3-interop.ts",
     "engine/src/external/team.ts",
+    "engine/src/intelligence/brief-search.ts",
+    "engine/src/intelligence/brief-types.ts",
+    "engine/src/intelligence/project-brief.ts",
+    "engine/src/memory/recall.ts",
+    "engine/src/memory/search.ts",
+    "engine/src/memory/store.ts",
+    "engine/src/memory/types.ts",
+    "engine/src/policy/files.ts",
+    "engine/src/policy/index.ts",
+    "engine/src/policy/schema.ts",
+    "engine/src/policy/store.ts",
     "engine/src/protocol/lsp.ts",
     "engine/src/protocol/mcp.ts",
     "engine/src/providers/anthropic.ts",
     "engine/src/providers/http.ts",
     "engine/src/providers/index.ts",
     "engine/src/providers/openai.ts",
+    "engine/src/routes/profiles.ts",
+    "engine/src/routes/runtime.ts",
+    "engine/src/routes/store.ts",
+    "engine/src/skillpacks/context.ts",
+    "engine/src/skillpacks/draft.ts",
+    "engine/src/skillpacks/manifest.ts",
+    "engine/src/skillpacks/store.ts",
+    "engine/src/tools/change-set.ts",
     "engine/src/tools/checkpoint.ts",
     "engine/src/tools/dependency-graph.ts",
     "engine/src/tools/git.ts",
@@ -137,6 +184,9 @@
     "engine/src/update/client.ts",
     "engine/src/update/install.ts",
     "engine/src/update/zip.ts",
+    "engine/src/worktrees/git-worktree.ts",
+    "engine/src/worktrees/persistence.ts",
+    "engine/src/worktrees/service.ts",
     "engine/vendor/tokenizer/base64-js.cjs",
     "engine/vendor/tokenizer/lite.cjs",
     "install.cmd",
@@ -285,6 +335,11 @@
     {
       "output": "dist/vell.mjs",
       "specifier": "../engine/dist/tools/path-inventory.js",
+      "kind": "import-statement"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/cli/operator-grammar.js",
       "kind": "import-statement"
     },
     {
@@ -479,6 +534,26 @@
     },
     {
       "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/intelligence/project-brief.js",
+      "kind": "dynamic-import"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/memory/recall.js",
+      "kind": "dynamic-import"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/skillpacks/context.js",
+      "kind": "dynamic-import"
+    },
+    {
+      "output": "dist/vell.mjs",
+      "specifier": "../engine/dist/cli/operator-command.js",
+      "kind": "dynamic-import"
+    },
+    {
+      "output": "dist/vell.mjs",
       "specifier": "../engine/dist/cli/args.js",
       "kind": "import-statement"
     },
@@ -589,17 +664,35 @@
     }
   ],
   "generatedMappings": {
+    "engine/dist/automation/runner.js": "engine/src/automation/runner.ts",
+    "engine/dist/automation/schedule.js": "engine/src/automation/schedule.ts",
+    "engine/dist/automation/store.js": "engine/src/automation/store.ts",
+    "engine/dist/automation/types.js": "engine/src/automation/types.ts",
+    "engine/dist/changes/journal.js": "engine/src/changes/journal.ts",
+    "engine/dist/changes/model.js": "engine/src/changes/model.ts",
+    "engine/dist/changes/snapshot.js": "engine/src/changes/snapshot.ts",
     "engine/dist/cli/args.js": "engine/src/cli/args.ts",
+    "engine/dist/cli/automation-command.js": "engine/src/cli/automation-command.ts",
+    "engine/dist/cli/brief-command.js": "engine/src/cli/brief-command.ts",
+    "engine/dist/cli/changes-command.js": "engine/src/cli/changes-command.ts",
     "engine/dist/cli/compare-command.js": "engine/src/cli/compare-command.ts",
+    "engine/dist/cli/eval-command.js": "engine/src/cli/eval-command.ts",
     "engine/dist/cli/external-command.js": "engine/src/cli/external-command.ts",
     "engine/dist/cli/git-command.js": "engine/src/cli/git-command.ts",
     "engine/dist/cli/goal-command.js": "engine/src/cli/goal-command.ts",
     "engine/dist/cli/lsp-command.js": "engine/src/cli/lsp-command.ts",
     "engine/dist/cli/main.js": "engine/src/cli/main.ts",
     "engine/dist/cli/mcp-command.js": "engine/src/cli/mcp-command.ts",
+    "engine/dist/cli/memory-command.js": "engine/src/cli/memory-command.ts",
     "engine/dist/cli/model-preferences-command.js": "engine/src/cli/model-preferences-command.ts",
+    "engine/dist/cli/operator-command.js": "engine/src/cli/operator-command.ts",
+    "engine/dist/cli/operator-grammar.js": "engine/src/cli/operator-grammar.ts",
+    "engine/dist/cli/policy-command.js": "engine/src/cli/policy-command.ts",
+    "engine/dist/cli/route-command.js": "engine/src/cli/route-command.ts",
+    "engine/dist/cli/skillpack-command.js": "engine/src/cli/skillpack-command.ts",
     "engine/dist/cli/team-command.js": "engine/src/cli/team-command.ts",
     "engine/dist/cli/verify-command.js": "engine/src/cli/verify-command.ts",
+    "engine/dist/cli/worktree-command.js": "engine/src/cli/worktree-command.ts",
     "engine/dist/core/agent.js": "engine/src/core/agent.ts",
     "engine/dist/core/budgets.js": "engine/src/core/budgets.ts",
     "engine/dist/core/compare-runtime.js": "engine/src/core/compare-runtime.ts",
@@ -623,6 +716,11 @@
     "engine/dist/core/types.js": "engine/src/core/types.ts",
     "engine/dist/core/verification.js": "engine/src/core/verification.ts",
     "engine/dist/core/workflow.js": "engine/src/core/workflow.ts",
+    "engine/dist/eval/builtin.js": "engine/src/eval/builtin.ts",
+    "engine/dist/eval/manifest.js": "engine/src/eval/manifest.ts",
+    "engine/dist/eval/report.js": "engine/src/eval/report.ts",
+    "engine/dist/eval/run.js": "engine/src/eval/run.ts",
+    "engine/dist/eval/scripted-provider.js": "engine/src/eval/scripted-provider.ts",
     "engine/dist/external/claude.js": "engine/src/external/claude.ts",
     "engine/dist/external/codex.js": "engine/src/external/codex.ts",
     "engine/dist/external/deadline.js": "engine/src/external/deadline.ts",
@@ -634,12 +732,31 @@
     "engine/dist/external/t3-interop.js": "engine/src/external/t3-interop.ts",
     "engine/dist/external/team.js": "engine/src/external/team.ts",
     "engine/dist/external/types.js": "engine/src/external/types.ts",
+    "engine/dist/intelligence/brief-search.js": "engine/src/intelligence/brief-search.ts",
+    "engine/dist/intelligence/brief-types.js": "engine/src/intelligence/brief-types.ts",
+    "engine/dist/intelligence/project-brief.js": "engine/src/intelligence/project-brief.ts",
+    "engine/dist/memory/recall.js": "engine/src/memory/recall.ts",
+    "engine/dist/memory/search.js": "engine/src/memory/search.ts",
+    "engine/dist/memory/store.js": "engine/src/memory/store.ts",
+    "engine/dist/memory/types.js": "engine/src/memory/types.ts",
+    "engine/dist/policy/files.js": "engine/src/policy/files.ts",
+    "engine/dist/policy/index.js": "engine/src/policy/index.ts",
+    "engine/dist/policy/schema.js": "engine/src/policy/schema.ts",
+    "engine/dist/policy/store.js": "engine/src/policy/store.ts",
     "engine/dist/protocol/lsp.js": "engine/src/protocol/lsp.ts",
     "engine/dist/protocol/mcp.js": "engine/src/protocol/mcp.ts",
     "engine/dist/providers/anthropic.js": "engine/src/providers/anthropic.ts",
     "engine/dist/providers/http.js": "engine/src/providers/http.ts",
     "engine/dist/providers/index.js": "engine/src/providers/index.ts",
     "engine/dist/providers/openai.js": "engine/src/providers/openai.ts",
+    "engine/dist/routes/profiles.js": "engine/src/routes/profiles.ts",
+    "engine/dist/routes/runtime.js": "engine/src/routes/runtime.ts",
+    "engine/dist/routes/store.js": "engine/src/routes/store.ts",
+    "engine/dist/skillpacks/context.js": "engine/src/skillpacks/context.ts",
+    "engine/dist/skillpacks/draft.js": "engine/src/skillpacks/draft.ts",
+    "engine/dist/skillpacks/manifest.js": "engine/src/skillpacks/manifest.ts",
+    "engine/dist/skillpacks/store.js": "engine/src/skillpacks/store.ts",
+    "engine/dist/tools/change-set.js": "engine/src/tools/change-set.ts",
     "engine/dist/tools/checkpoint.js": "engine/src/tools/checkpoint.ts",
     "engine/dist/tools/dependency-graph.js": "engine/src/tools/dependency-graph.ts",
     "engine/dist/tools/git.js": "engine/src/tools/git.ts",
@@ -657,7 +774,10 @@
     "engine/dist/ui/tool-presentation.js": "engine/src/ui/tool-presentation.ts",
     "engine/dist/update/client.js": "engine/src/update/client.ts",
     "engine/dist/update/install.js": "engine/src/update/install.ts",
-    "engine/dist/update/zip.js": "engine/src/update/zip.ts"
+    "engine/dist/update/zip.js": "engine/src/update/zip.ts",
+    "engine/dist/worktrees/git-worktree.js": "engine/src/worktrees/git-worktree.ts",
+    "engine/dist/worktrees/persistence.js": "engine/src/worktrees/persistence.ts",
+    "engine/dist/worktrees/service.js": "engine/src/worktrees/service.ts"
   },
   "lockfiles": [
     {
@@ -2348,6 +2468,306 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/automation/runner.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/project-profile.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/verification.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/automation/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/automation/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/automation/schedule.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/automation/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/automation/schedule.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/automation/store.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 11,
+          "type": "builtin",
+          "target": "node:sqlite"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/src/automation/schedule.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/src/automation/types.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 112,
+          "type": "builtin",
+          "target": "node:sqlite"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/automation/types.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/automation/schedule.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/changes/journal.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:sqlite"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 60,
+          "type": "builtin",
+          "target": "node:sqlite"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/changes/model.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/changes/snapshot.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/cli/args.ts",
       "edges": [
         {
@@ -2355,28 +2775,144 @@
           "typeOnly": false,
           "line": 1,
           "type": "local",
-          "target": "engine/src/external/discovery.ts"
+          "target": "engine/src/cli/operator-grammar.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 2,
           "type": "local",
-          "target": "engine/src/core/mode-policy.ts"
+          "target": "engine/src/external/discovery.ts"
         },
         {
           "kind": "import",
-          "typeOnly": true,
+          "typeOnly": false,
           "line": 3,
           "type": "local",
-          "target": "engine/src/core/types.ts"
+          "target": "engine/src/core/mode-policy.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
           "line": 4,
           "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
           "target": "engine/src/core/config.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/automation-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/ui/terminal.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/automation/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/automation/schedule.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/automation/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/automation/runner.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/brief-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/intelligence/project-brief.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/changes-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/ui/terminal.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/changes/journal.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/changes/snapshot.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
         }
       ],
       "parseErrorCount": 0
@@ -2432,6 +2968,47 @@
           "line": 7,
           "type": "local",
           "target": "engine/src/core/limits.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/eval-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/eval/builtin.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/eval/run.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/eval/report.ts"
         }
       ],
       "parseErrorCount": 0
@@ -2664,238 +3241,259 @@
           "typeOnly": false,
           "line": 2,
           "type": "local",
-          "target": "engine/src/cli/args.ts"
+          "target": "engine/src/cli/operator-grammar.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 3,
           "type": "local",
-          "target": "engine/src/core/config.ts"
+          "target": "engine/src/cli/args.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 4,
           "type": "local",
-          "target": "engine/src/core/session.ts"
+          "target": "engine/src/core/config.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 5,
           "type": "local",
-          "target": "engine/src/core/context.ts"
+          "target": "engine/src/core/session.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 6,
           "type": "local",
-          "target": "engine/src/providers/index.ts"
+          "target": "engine/src/core/context.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 7,
           "type": "local",
-          "target": "engine/src/core/reasoning.ts"
+          "target": "engine/src/providers/index.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 8,
           "type": "local",
-          "target": "engine/src/cli/model-preferences-command.ts"
+          "target": "engine/src/core/reasoning.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 9,
           "type": "local",
-          "target": "engine/src/core/model-preferences.ts"
+          "target": "engine/src/cli/model-preferences-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 10,
           "type": "local",
-          "target": "engine/src/cli/compare-command.ts"
+          "target": "engine/src/core/model-preferences.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 11,
           "type": "local",
-          "target": "engine/src/cli/goal-command.ts"
+          "target": "engine/src/cli/compare-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 12,
           "type": "local",
-          "target": "engine/src/cli/verify-command.ts"
+          "target": "engine/src/cli/goal-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 13,
           "type": "local",
-          "target": "engine/src/core/model-catalog.ts"
+          "target": "engine/src/cli/verify-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 14,
           "type": "local",
-          "target": "engine/src/external/discovery.ts"
+          "target": "engine/src/core/model-catalog.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 15,
           "type": "local",
-          "target": "engine/src/tools/dependency-graph.ts"
+          "target": "engine/src/external/discovery.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 16,
           "type": "local",
-          "target": "engine/src/tools/checkpoint.ts"
+          "target": "engine/src/tools/dependency-graph.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 17,
           "type": "local",
-          "target": "engine/src/tools/workspace.ts"
+          "target": "engine/src/tools/checkpoint.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 18,
           "type": "local",
-          "target": "engine/src/tools/registry.ts"
+          "target": "engine/src/tools/workspace.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 19,
           "type": "local",
-          "target": "engine/src/core/mode-policy.ts"
+          "target": "engine/src/tools/registry.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 20,
           "type": "local",
-          "target": "engine/src/cli/git-command.ts"
+          "target": "engine/src/core/mode-policy.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 21,
           "type": "local",
-          "target": "engine/src/cli/external-command.ts"
+          "target": "engine/src/cli/git-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 22,
           "type": "local",
-          "target": "engine/src/cli/team-command.ts"
+          "target": "engine/src/cli/external-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 23,
           "type": "local",
-          "target": "engine/src/cli/mcp-command.ts"
+          "target": "engine/src/cli/team-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 24,
           "type": "local",
-          "target": "engine/src/cli/lsp-command.ts"
+          "target": "engine/src/cli/mcp-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 25,
           "type": "local",
-          "target": "engine/src/tools/search.ts"
+          "target": "engine/src/cli/lsp-command.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 26,
           "type": "local",
-          "target": "engine/src/core/agent.ts"
+          "target": "engine/src/tools/search.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 27,
           "type": "local",
-          "target": "engine/src/core/delegation.ts"
+          "target": "engine/src/core/agent.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 28,
           "type": "local",
-          "target": "engine/src/ui/terminal.ts"
+          "target": "engine/src/core/delegation.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 29,
           "type": "local",
-          "target": "engine/src/core/plan.ts"
+          "target": "engine/src/ui/terminal.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 30,
           "type": "local",
-          "target": "engine/src/core/skills.ts"
+          "target": "engine/src/core/plan.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 31,
           "type": "local",
+          "target": "engine/src/core/skills.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 32,
+          "type": "local",
           "target": "engine/src/core/limits.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 32,
+          "line": 33,
           "type": "local",
           "target": "engine/src/core/types.ts"
         },
         {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 95,
+          "type": "local",
+          "target": "engine/src/cli/operator-command.ts"
+        },
+        {
           "kind": "import-type",
           "typeOnly": true,
-          "line": 97,
+          "line": 106,
           "type": "local",
           "target": "engine/src/core/config.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 190,
+          "line": 199,
           "type": "local",
           "target": "engine/src/update/client.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 201,
+          "line": 210,
           "type": "local",
           "target": "engine/src/update/install.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 254,
+          "type": "local",
+          "target": "engine/src/cli/operator-command.ts"
         }
       ],
       "parseErrorCount": 0
@@ -2921,6 +3519,54 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/cli/memory-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/memory/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/memory/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/memory/search.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/memory/recall.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/cli/model-preferences-command.ts",
       "edges": [
         {
@@ -2936,6 +3582,266 @@
           "line": 5,
           "type": "local",
           "target": "engine/src/core/model-preferences.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/operator-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/cli/operator-grammar.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/cli/memory-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/cli/automation-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/cli/worktree-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/src/cli/route-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/src/cli/skillpack-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 14,
+          "type": "local",
+          "target": "engine/src/cli/eval-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 15,
+          "type": "local",
+          "target": "engine/src/cli/policy-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 16,
+          "type": "local",
+          "target": "engine/src/cli/changes-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "local",
+          "target": "engine/src/cli/brief-command.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/operator-grammar.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/policy-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/registry.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/policy/index.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/policy/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/policy/schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/route-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/routes/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/routes/profiles.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/routes/runtime.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/skillpack-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/session.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/skillpacks/draft.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/skillpacks/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/skillpacks/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/skillpacks/context.ts"
         }
       ],
       "parseErrorCount": 0
@@ -3053,6 +3959,40 @@
           "line": 4,
           "type": "local",
           "target": "engine/src/core/verification.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/cli/worktree-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/worktrees/service.ts"
         }
       ],
       "parseErrorCount": 0
@@ -4035,6 +4975,260 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/eval/builtin.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/eval/manifest.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/budgets.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/eval/report.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/eval/run.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/eval/run.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/core/agent.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/core/session.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/tools/registry.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/src/eval/scripted-provider.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 66,
+          "type": "builtin",
+          "target": "node:url"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/eval/scripted-provider.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:util"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/eval/manifest.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/external/claude.ts",
       "edges": [
         {
@@ -4498,6 +5692,421 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/intelligence/brief-search.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/path-inventory.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/intelligence/brief-types.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/intelligence/project-brief.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/path-inventory.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-search.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/memory/recall.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/session.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/context-memory.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/memory/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/memory/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/memory/search.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/memory/search.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/memory/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/memory/store.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/memory/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/memory/types.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/policy/files.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/policy/schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/policy/index.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/policy/files.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/policy/store.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/policy/schema.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": true,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/policy/schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/policy/schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/policy/store.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/policy/files.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/policy/schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/protocol/lsp.ts",
       "edges": [
         {
@@ -4788,6 +6397,376 @@
           "line": 6,
           "type": "local",
           "target": "engine/src/core/token-context.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/routes/profiles.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/config.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/reasoning.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/model-preferences.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/routes/runtime.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/agent.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/session.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/providers/index.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/config.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/core/token-context.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/core/reasoning.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/tools/registry.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/routes/profiles.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/routes/store.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/routes/profiles.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/skillpacks/context.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/skillpacks/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/skillpacks/store.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/skillpacks/draft.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/skillpacks/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/session.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/skillpacks/manifest.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/skillpacks/store.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/skillpacks/manifest.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/change-set.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/patch.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/changes/journal.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/changes/snapshot.ts"
         }
       ],
       "parseErrorCount": 0
@@ -5241,7 +7220,28 @@
           "typeOnly": false,
           "line": 19,
           "type": "local",
+          "target": "engine/src/tools/change-set.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 20,
+          "type": "local",
+          "target": "engine/src/policy/index.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 21,
+          "type": "local",
           "target": "engine/src/core/delegation.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 170,
+          "type": "local",
+          "target": "engine/src/intelligence/project-brief.ts"
         }
       ],
       "parseErrorCount": 0
@@ -5624,6 +7624,516 @@
           "line": 7,
           "type": "builtin",
           "target": "node:crypto"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/worktrees/git-worktree.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/process.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/worktrees/persistence.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/worktrees/persistence.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/worktrees/service.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/worktrees/persistence.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/worktrees/git-worktree.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/automation-benchmark.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/automation/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/automation/schedule.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/automation/types.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/automation-runner.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/automation/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/automation/schedule.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/automation/runner.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/cli/automation-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/automation-schedule.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/automation/schedule.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/automation-store.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/automation/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/automation/schedule.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/automation/types.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/change-set.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/tools/change-set.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/changes/journal.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/changes/model.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/dist/cli/changes-command.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 237,
+          "type": "builtin",
+          "target": "node:fs"
         }
       ],
       "parseErrorCount": 0
@@ -6294,6 +8804,123 @@
           "line": 33,
           "type": "local",
           "target": "engine/dist/tools/project-profile.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/eval-manifest.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/eval/builtin.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/eval/manifest.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/eval/scripted-provider.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/eval-runtime.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/eval/builtin.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/eval/run.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/eval/report.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/cli/eval-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
         }
       ],
       "parseErrorCount": 0
@@ -7106,6 +9733,234 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/memory-search.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/memory/search.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/memory/recall.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/memory/types.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/memory-session.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/core/session.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/memory/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/memory/search.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/memory/recall.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/cli/memory-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/dist/memory/types.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/dist/core/context-memory.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/memory-store.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/memory/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/memory/types.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/model-preferences.test.mjs",
       "edges": [
         {
@@ -7258,6 +10113,171 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/operator-cli.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/cli/operator-grammar.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/operator-grammar.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/cli/operator-grammar.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/cli/args.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/operator-integration.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/tools/checkpoint.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/cli/policy-command.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/patch.test.mjs",
       "edges": [
         {
@@ -7368,6 +10388,165 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/policy-cli.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/policy/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/policy/index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/cli/policy-command.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/policy-store.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/policy/index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/policy/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/dist/policy/schema.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/process-tree.test.mjs",
       "edges": [
         {
@@ -7411,6 +10590,82 @@
           "line": 6,
           "type": "local",
           "target": "engine/dist/tools/process.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/project-brief.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/intelligence/project-brief.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/intelligence/brief-search.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 109,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 110,
+          "type": "local",
+          "target": "engine/dist/core/mode-policy.js"
         }
       ],
       "parseErrorCount": 0
@@ -7751,6 +11006,226 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/route-benchmark.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/routes/profiles.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/route-cli.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/cli/route-command.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/route-profiles.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/routes/profiles.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/routes/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/routes/runtime.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/route-runtime.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:http"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/routes/profiles.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/routes/runtime.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/runtime05.test.mjs",
       "edges": [
         {
@@ -7957,6 +11432,130 @@
           "kind": "import",
           "typeOnly": false,
           "line": 6,
+          "type": "local",
+          "target": "engine/dist/core/session.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/skillpack-context.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/skillpacks/manifest.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/skillpacks/context.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 70,
+          "type": "local",
+          "target": "engine/dist/skillpacks/draft.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/skillpack-lifecycle.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/cli/skillpack-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/skillpacks/store.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/skillpacks/manifest.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/skillpacks/context.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 244,
           "type": "local",
           "target": "engine/dist/core/session.js"
         }
@@ -8523,6 +12122,89 @@
           "line": 12,
           "type": "local",
           "target": "engine/dist/providers/http.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/worktree-lifecycle.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/worktrees/service.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/worktrees/persistence.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/cli/worktree-command.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 257,
+          "type": "builtin",
+          "target": "node:fs/promises"
         }
       ],
       "parseErrorCount": 0
@@ -9631,210 +13313,245 @@
           "typeOnly": false,
           "line": 27,
           "type": "local",
-          "target": "engine/dist/cli/compare-command.js"
+          "target": "engine/dist/cli/operator-grammar.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 28,
           "type": "local",
-          "target": "engine/dist/cli/goal-command.js"
+          "target": "engine/dist/cli/compare-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 29,
           "type": "local",
-          "target": "engine/dist/cli/team-command.js"
+          "target": "engine/dist/cli/goal-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 30,
           "type": "local",
-          "target": "engine/dist/core/verification.js"
+          "target": "engine/dist/cli/team-command.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 31,
           "type": "local",
-          "target": "engine/dist/tools/checkpoint.js"
+          "target": "engine/dist/core/verification.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 32,
           "type": "local",
-          "target": "engine/dist/tools/git.js"
+          "target": "engine/dist/tools/checkpoint.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 33,
           "type": "local",
-          "target": "engine/dist/cli/git-command.js"
+          "target": "engine/dist/tools/git.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 34,
           "type": "local",
+          "target": "engine/dist/cli/git-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 35,
+          "type": "local",
           "target": "engine/dist/core/budgets.js"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 35,
+          "line": 36,
           "type": "local",
           "target": "engine/dist/external/types.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 36,
+          "line": 37,
           "type": "local",
           "target": "engine/dist/external/store.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 37,
+          "line": 38,
           "type": "local",
           "target": "engine/dist/external/standalone.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 38,
+          "line": 39,
           "type": "local",
           "target": "engine/dist/external/runtime.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 39,
+          "line": 40,
           "type": "local",
           "target": "engine/dist/tools/registry.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 40,
+          "line": 41,
           "type": "local",
           "target": "engine/dist/protocol/lsp.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 41,
+          "line": 42,
           "type": "local",
           "target": "engine/dist/protocol/mcp.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 42,
+          "line": 43,
           "type": "local",
           "target": "engine/dist/core/limits.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 43,
+          "line": 44,
           "type": "local",
           "target": "engine/dist/core/skills.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 44,
+          "line": 45,
           "type": "local",
           "target": "engine/dist/core/plan.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 45,
+          "line": 46,
           "type": "local",
           "target": "src/vell/motion.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 46,
+          "line": 47,
           "type": "local",
           "target": "src/vell/live-progress.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 47,
+          "line": 48,
           "type": "local",
           "target": "src/vell/source-bridge.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 48,
+          "line": 49,
           "type": "local",
           "target": "src/vell/presentation.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 49,
+          "line": 50,
           "type": "local",
           "target": "src/vell/review.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 50,
+          "line": 51,
           "type": "local",
           "target": "src/vell/review-model.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 51,
+          "line": 52,
           "type": "local",
           "target": "src/vell/context-panel.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 52,
+          "line": 53,
           "type": "local",
           "target": "src/vell/tool-inspector.tsx"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 53,
+          "line": 54,
           "type": "local",
           "target": "src/vell/ui-model.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 54,
+          "line": 55,
           "type": "local",
           "target": "engine/dist/update/client.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 55,
+          "line": 56,
           "type": "local",
           "target": "engine/dist/update/install.js"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 56,
+          "line": 57,
           "type": "local",
           "target": "engine/dist/ui/tool-presentation.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 590,
+          "type": "local",
+          "target": "engine/dist/intelligence/project-brief.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 597,
+          "type": "local",
+          "target": "engine/dist/memory/recall.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 606,
+          "type": "local",
+          "target": "engine/dist/skillpacks/context.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 613,
+          "type": "local",
+          "target": "engine/dist/cli/operator-command.js"
         }
       ],
       "parseErrorCount": 0

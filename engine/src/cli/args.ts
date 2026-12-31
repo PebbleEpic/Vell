@@ -1,3 +1,4 @@
+import {isOperatorName,OPERATOR_USAGE,OPERATOR_NAMES,validateOperatorArguments} from "./operator-grammar.js";
 import {isStandaloneAgent} from "../external/discovery.js";
 import {parseMode} from "../core/mode-policy.js";
 import type {Mode} from "../core/types.js";
@@ -29,13 +30,14 @@ export function parseArgs(argv:string[]):Args{
   }
   if(help){a.values=command&&a.command!=="help"?[a.command]:a.command==="help"?a.values:[];a.command="help";}
   else if(version){a.command="version";a.values=[];}
-  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","goal","goals","workflow","workflows","compare","verify","update"].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
+  if(!help&&!version&&["providers","effort","models","sessions","checkpoints","git","external","auth","mcp","lsp","teams","goal","goals","workflow","workflows","compare","verify","update",...OPERATOR_NAMES].includes(a.command)&&a.values.length===1&&a.values[0]==="help"){a.values=[a.command];a.command="help";}
   validateCommandArgs(a);
   return a;
 }
 /** Static usage validation runs before workspace/config/store/network access, and
  * also runs in the lazy launch path. Literal prompt/child argv still requires --. */
 export function validateCommandArgs(a:Args):void{
+  if(isOperatorName(a.command)){validateOperatorArguments(a.command,a.values);return;}
   const v=a.values,act=v[0],rest=v.slice(1),n=rest.length;
   const fail=()=>{throw Error("Usage: "+commandHelp(a.command).split("\n")[0]);};
   const must=(yes:unknown)=>{if(!yes)fail();};
@@ -83,7 +85,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.0.9
+export const HELP=`VELL / 0.1.0
 A native-assisted local coding agent.
 
 Usage:
@@ -125,6 +127,15 @@ Usage:
   vell checkpoints list|undo|redo|resolve|forget  Review local edit checkpoints
   vell mcp list|add|remove|inspect|doctor
   vell lsp list|inspect|symbols|definition|hover|diagnostics
+  vell policy [status|show|set|audit]   Restrictive project policy
+  vell changes [list|show|reconcile]  Multi-file change journal
+  vell memory [list|search|add|recall]  Persistent local memory and session recall
+  vell brief [inventory|search QUERY]   Project evidence and architecture
+  vell skillpack [list|validate|import|evaluate]  Reviewed local skill library
+  vell worktree [create|list|diff|promote]       Isolated local task branches
+  vell route [list|show|import|run]              Explicit native model routing
+  vell automation [list|due|run-due]            Durable reviewed schedules
+  vell eval [list|run|show|compare]              Reproducible offline evaluation lab
   vell update [check|install]     Check official release / approve managed update
   vell doctor                     Local diagnostics (no network)
   vell version                    Print version
@@ -172,6 +183,8 @@ Environment:
   NO_COLOR=1                      Plain monochrome output
 `;
 export const CHAT_HELP=`  /help                    Commands
+  /workspace               Operator workspace menu
+  /memory /brief /skillpack /worktree /route /automation /eval /policy /changes  Local operator commands
   /mode code|plan|auto|bypass|read-only   Choose permission mode
   /pick [filter]           Fetch and select model
   /provider <name> <id>    Switch provider, new session
@@ -194,6 +207,7 @@ export const CHAT_HELP=`  /help                    Commands
 `;
 
 const COMMAND_USAGE:Record<string,{usage:string,detail:string}>={
+  ...OPERATOR_USAGE,
   chat:{usage:"vell chat",detail:"Interactive terminal conversation (default). Use run or plan for headless requests."},
   setup:{usage:"vell setup",detail:"Interactive provider/model selection; no model inference starts until a request is submitted."},
   run:{usage:"vell run PROMPT",detail:"One bounded native model turn. Use -- before literal prompt arguments beginning with flags; --json emits event JSON."},

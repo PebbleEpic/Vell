@@ -83,10 +83,20 @@ export class OpenAIProvider implements Provider {
       // models on direct OpenAI require max_completion_tokens.
       req[router?"max_tokens":"max_completion_tokens"]=outputTokenReserve(this.name,this.model,this.endpoint);
     }
+    // Explicit routes opt into a stricter wire contract. Ordinary adapter
+    // behavior (including aliases and compatible endpoint parameters) is unchanged.
+    if(this.c.routePolicy){
+      delete req.max_tokens; delete req.max_completion_tokens;
+      req[this.c.routePolicy.outputParameter]=this.c.routePolicy.maxOutputTokens;
+      if(router)req.provider={allow_fallbacks:false,require_parameters:true};
+    }
+    const verifyModel=(value:unknown)=>{
+      if(this.c.routePolicy&&value!==this.model)throw new ProviderError("Route response did not identify the exact requested model");
+    };
     const resp=await response(this.c,"/chat/completions","POST",req,signal);
     if (!this.c.stream || !isEventStream(resp)) {
       emit({type:"stream",phase:"buffered"});
-      const data=asObject(await jsonBody(resp));
+      const data=asObject(await jsonBody(resp));verifyModel(data.model);
       const choices=data.choices; if(!Array.isArray(choices)||choices.length!==1||!choices[0]) throw new ProviderError("Provider returned no choices");
       const choice=asObject(choices[0]), m=asObject(choice.message);
       if(choice.index!==undefined&&choice.index!==0)throw new ProviderError("Unexpected choice index");
@@ -98,13 +108,19 @@ export class OpenAIProvider implements Provider {
     }
     emit({type:"stream",phase:"connected"});
     let text="", stop:Reply["finish"]="incomplete", done=false, finalized=false, reasoning=false, u:Usage|undefined;
-    let rawFinish:unknown,nativeFinish:unknown,accountingSeen=false;
+    let rawFinish:unknown,nativeFinish:unknown,accountingSeen=false,modelSeen=false;
     const calls=new Map<number,ToolCall>();
     for await (const e of sse(resp)) {
       if(signal?.aborted)throw new ProviderError("Provider request cancelled or timed out");
       if(e.data==="[DONE]"){done=true;break;}
       let v:Record<string,unknown>; try {v=asObject(JSON.parse(e.data));}catch{throw new ProviderError("Invalid streaming event");}
       if(v.error) throw new ProviderError("Provider stream reported an error");
+      // A content-bearing frame needs a verified exact identity; late or
+      // conflicting declarations must not enable tool execution.
+      if(this.c.routePolicy){
+        if(v.model!==undefined){verifyModel(v.model);modelSeen=true;}
+        if(!modelSeen)throw new ProviderError("Route stream omitted its exact model identity");
+      }
       const measured=openAIUsage(v.usage)??(groq&&v.x_groq&&typeof v.x_groq==="object"&&!Array.isArray(v.x_groq)?openAIUsage(asObject(v.x_groq).usage):undefined);
       if(!Array.isArray(v.choices))throw new ProviderError("Missing stream choices");
       if(!v.choices.length){u=measured??u;continue;}

@@ -36,10 +36,12 @@ Local/undeclared import review queue (0):
 Runtime SCC count: 0. Type-only and dynamically computed edges are excluded. A missing candidate literal test link is not equivalent to uncovered code because the terminal and command entrypoints are also exercised by executable/PTY tests.
 
 Runtime source with no literal test path detected:
+- `engine/src/cli/brief-command.ts`
 - `engine/src/cli/compare-command.ts`
 - `engine/src/cli/external-command.ts`
 - `engine/src/cli/goal-command.ts`
 - `engine/src/cli/main.ts`
+- `engine/src/cli/operator-command.ts`
 - `engine/src/cli/team-command.ts`
 - `engine/src/core/stream-activity.ts`
 - `engine/src/ui/terminal.ts`

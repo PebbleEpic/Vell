@@ -54,12 +54,15 @@ export class AnthropicProvider implements Provider {
   }
   async complete(messages:Message[],tools:ToolSchema[],emit:Emit,signal?:AbortSignal):Promise<Reply>{
     requestEffortParameters(this.c);
-    const req:Record<string,unknown>={model:this.model,...anthropicWire(messages),max_tokens:outputTokenReserve(this.name,this.model,this.endpoint),stream:this.c.stream};
+    const req:Record<string,unknown>={model:this.model,...anthropicWire(messages),max_tokens:this.c.routePolicy?.maxOutputTokens??outputTokenReserve(this.name,this.model,this.endpoint),stream:this.c.stream};
     if(tools.length)req.tools=tools.map(t=>({name:t.name,description:t.description,input_schema:t.parameters}));
+    const verifyModel=(value:unknown)=>{
+      if(this.c.routePolicy&&value!==this.model)throw new ProviderError("Route response did not identify the exact requested model");
+    };
     const r=await response(this.c,"/messages","POST",req,signal);
     if(!this.c.stream||!isEventStream(r)){
       emit({type:"stream",phase:"buffered"});
-      const d=asObject(await jsonBody(r));if(!Array.isArray(d.content))throw new ProviderError("Invalid message blocks");
+      const d=asObject(await jsonBody(r));verifyModel(d.model);if(!Array.isArray(d.content))throw new ProviderError("Invalid message blocks");
       let text="",thinking=false;const calls:ToolCall[]=[];
       for(const x of d.content){const b=asObject(x);
         if(b.type==="text"&&typeof b.text==="string")text+=b.text;
@@ -85,7 +88,7 @@ export class AnthropicProvider implements Provider {
       let d:Record<string,unknown>;try{d=asObject(JSON.parse(event.data));}catch{throw new ProviderError("Invalid Messages streaming event");}
       if(event.type!=="message"&&event.type!==d.type)throw new ProviderError("Mismatched Messages streaming event");
       if(d.type==="error")throw new ProviderError("Provider stream error");
-      if(d.type==="message_start"){if(started)throw new ProviderError("Duplicate message start");started=true;updateUsage(usage,asObject(d.message).usage);}
+      if(d.type==="message_start"){if(started)throw new ProviderError("Duplicate message start");started=true;const initial=asObject(d.message);verifyModel(initial.model);updateUsage(usage,initial.usage);}
       if(d.type==="ping")continue;
       if(!started)throw new ProviderError("Missing message start");
       if(d.type==="content_block_start"){

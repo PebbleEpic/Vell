@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {isOperatorName,parseOperatorArguments} from "./operator-grammar.js";
 import {parseArgs,HELP,CHAT_HELP,commandHelp,type Args} from "./args.js";
 import {readConfig,PROVIDER_NAMES,providerKeyName,providerIsLocal,redactor,effortOptions,withEffort,type Config} from "../core/config.js";
 import {freshSession,endpointIdentity,Sessions,type Session} from "../core/session.js";
@@ -87,6 +88,14 @@ async function chat(a:Args,ui:Terminal,c:Config,workspace:Workspace,store:Sessio
     try{
       if(command==="/exit"||command==="/quit")break;
       if(command==="/help"){ui.info(CHAT_HELP);continue;}
+      if(command==="/workspace"){ui.info("Local operator commands:\n/memory /brief /skillpack /worktree /route /automation /eval\nUse a command with help for its exact syntax.");continue;}
+      const operator=command?.slice(1)??"";
+      if(command?.startsWith("/")&&isOperatorName(operator)){
+        const controller=new AbortController();ui.setAbort(controller);
+        try{await (await import("./operator-command.js")).runOperatorCommand(operator,parseOperatorArguments(rest),ui,workspace,a.save,controller.signal);}
+        finally{ui.setAbort(undefined);}
+        continue;
+      }
       if(command==="/status"){ui.info("  "+c.name+" / "+c.model+" · "+modeLabel(session.mode)+" · effort "+(c.effort??"auto")+"\n  "+modeDescription(session.mode));continue;}
       if(command==="/context"&&!rest){
         ui.info(JSON.stringify(contextSnapshot(session,toolsForMode(session.mode,schemas),undefined,c.endpoint.href),null,2));continue;
@@ -183,14 +192,14 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.0.9");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.1.0");return 0;}
     if(a.command==="update"){
       const install=a.values[0]==="install";
       if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
       const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
       const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
       try{
-        const result=await checkForUpdate("0.0.9",abort.signal);
+        const result=await checkForUpdate("0.1.0",abort.signal);
         ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
         if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
         if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}
@@ -237,9 +246,14 @@ async function main():Promise<number>{
       return 0;
     }
     if(a.command==="tools"){for(const t of schemas)ui.info(t.name+" · "+t.description);return 0;}
-    if(!["chat","run","plan","models","setup","sessions","resume","mcp","lsp","external","auth","teams","git","checkpoints","goals","goal","workflow","workflows","verify","review","dependencies","impact","compare"].includes(a.command)){ui.info(HELP);return 2;}
+    if(!isOperatorName(a.command)&&!["chat","run","plan","models","setup","sessions","resume","mcp","lsp","external","auth","teams","git","checkpoints","goals","goal","workflow","workflows","verify","review","dependencies","impact","compare"].includes(a.command)){ui.info(HELP);return 2;}
     if(["chat","setup","resume"].includes(a.command)&&!ui.interactive)throw Error("Interactive "+a.command+" requires a terminal and cannot use --json; use run or plan");
     const workspace=await Workspace.create(a.cwd??process.cwd());
+    if(isOperatorName(a.command)){
+      const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);ui.setAbort(controller);
+      try{return await (await import("./operator-command.js")).runOperatorCommand(a.command,a.values,ui,workspace,a.save,controller.signal);}
+      finally{ui.setAbort(undefined);process.removeListener("SIGINT",cancel);}
+    }
     if(a.command==="external"||a.command==="auth")return await runExternalCommand(a,ui,workspace.root);
     if(a.command==="git"){
       const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);ui.setAbort(controller);

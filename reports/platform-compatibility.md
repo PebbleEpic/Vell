@@ -40,3 +40,7 @@ macOS package/user setup smoke passed. This update adds no native binary code.
 477 automated tests passed on Linux Node 24.24.0; delayed local subprocess and
 HTTP fixtures verify early public text and actual activity. The new version's
 cross-platform artifact publication still requires its own native CI.
+
+### 0.1.0 follow-up
+
+The owner confirmed the 0.0.9 Windows managed updater installed successfully. The 0.1.0 additions are exercised in local Linux test fixtures; Windows/macOS release workflow checks and real provider accounts are separate verification scopes.

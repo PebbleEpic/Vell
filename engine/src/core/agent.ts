@@ -103,7 +103,10 @@ export class Agent {
           await this.store?.save(this.session);
           emitTool("proposed","Queued");
           let result:Awaited<ReturnType<Registry["invoke"]>>={status:"error",content:"Invalid tool call"};
-          if(call.name==="get_plan"){emitTool("running","Reading task plan");result={status:"ok",content:formatPlan(this.session.plan)};}
+          const special=["get_plan","update_plan","delegate","delegate_parallel"].includes(call.name);
+          const restriction=special?await this.registry.reviewSpecialPolicy(call,signal,(phase,detail)=>emitTool(phase,detail),call.name.startsWith("delegate")):null;
+          if(restriction)result=restriction;
+          else if(call.name==="get_plan"){emitTool("running","Reading task plan");result={status:"ok",content:formatPlan(this.session.plan)};}
           else if(call.name==="update_plan"){
             emitTool("running","Updating task plan");
             try{this.session.plan=parsePlan(asObject(JSON.parse(call.arguments)).items);result={status:"ok",content:formatPlan(this.session.plan)};}

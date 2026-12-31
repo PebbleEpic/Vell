@@ -40,3 +40,7 @@ The release starts from the reviewed 0.0.8 source and the exact subsequent
 public installer-smoke corrections. New live-event parsing, UI, deadlines and
 tests are independent project work using the linked official protocol references.
 No private archive modules or third-party implementations were imported.
+
+### 0.1.0 follow-up
+
+The release starts from the reviewed 0.0.9 source tree. Project intelligence, memory, skillpacks, worktrees, model routing, automation, evaluation, policies and coordinated changes are independently written code and tests; upstream documentation is a reference only. The prior private archive is not an input or a new audit target.

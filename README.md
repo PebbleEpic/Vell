@@ -14,7 +14,24 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.0.9
+## New in 0.1.0 — Vell Workbench
+
+A major local-agent architecture release, designed for deliberate, inspectable work across providers.
+
+- **Workspace intelligence:** bounded lexical project briefs, exact path/line/digest evidence, scoped project guidance, and explicit native context attachment.
+- **Memory:** durable project-scoped records and session search, indexed lexical recall, exact user-reviewed attachments, recoverable storage.
+- **Skillpacks:** immutable reviewed Markdown skill versions and provenance, bounded reference selection, explicit session-to-draft capture, deterministic skill evaluations.
+- **Worktrees:** managed detached Git task isolation and explicit reviewed promotion of a safe direct commit.
+- **Routes:** native exact provider/model routing profiles, capability verification, per-run usage budgets and independent disclosure.
+- **Automation:** persistent UTC recurring job ledger, at-most-once claims, explicit reviewed due execution and failure recovery.
+- **Evaluation lab:** original reproducible offline coding and safety tasks with evidence reports, comparisons and cancellation.
+- **Project policies:** restrictive per-project native tool rules, with visible decisions and no implicit permission grants.
+- **Multi-file change sets:** coordinated complete reviews, all-file preflight, status journals and cautious compensating rollback.
+- **Workspace menu:** /workspace or Ctrl+W, with terminal-friendly discovery for the new modules.
+
+No unverified claim of general model superiority: see [evaluation lab](docs/evaluation-lab.md) and measured [major release evaluation](reports/major-evaluation.md).
+
+### Previous: 0.0.9
 
 - Live public assistant text and observed work activity across hosted APIs, local inference, OpenCode ACP, Claude Code stream-json and compatible Codex JSONL events.
 - Managed-turn default increased from two to fifteen minutes; bounded configurable deadline (up to one hour) and honest wait states when no public update arrives.
@@ -47,7 +64,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.0.9.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.1.0.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -56,7 +73,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.0.9-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.0.9_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.1.0-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.1.0_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 
@@ -97,6 +114,24 @@ Select real model IDs and check that your provider supports standard tool calls.
 Trust is bound to the selected app executable and workspace. In that project Vell restores the trusted managed connection on next startup and starts the app automatically when you send a prompt. A changed executable/workspace requires a new review; OpenCode's individually requested permissions are still presented. Use `/trust status`, `/trust revoke` or `/disconnect` to control it. Completed OpenCode conversations also recover across restarts when saving is enabled, without replaying prompts; interrupted turns require an explicit `/new`. Inspect local turn evidence with `/runs` and `/run NUMBER`. For standalone apps, select them in `/apps` or use `/launch antigravity` to hand the terminal to the installed CLI, without copying a command.
 
 See [installed-agent setup and boundaries](docs/installed-agents.md). Never trust an executable merely because its name matches an application.
+
+## Workbench commands
+
+From an active Vell console, use **/workspace** (Ctrl+W) to discover the modules. Each CLI handler also works locally from an ordinary terminal; inspection commands do not require a paid account.
+
+| Module | Example | Purpose |
+| --- | --- | --- |
+| [Project brief](docs/project-brief.md) | vell brief search authentication | Exact local file/line evidence |
+| [Memory](docs/memory.md) | vell memory search "auth session" | Explicit cross-session project recall |
+| [Skillpacks](docs/skillpacks.md) | vell skillpack list | Reviewed versioned references |
+| [Worktrees](docs/worktrees.md) | vell worktree list | Safe isolated Git task bench |
+| [Routes](docs/routes.md) | vell route list | Explicit native provider profiles |
+| [Automation](docs/automation.md) | vell automation due | Durable, reviewed scheduled work |
+| [Evaluation lab](docs/evaluation-lab.md) | vell eval run builtin 3 | Reproducible offline runtime tests |
+| [Policy](docs/policy.md) | vell policy status | Restrictive native tool decisions |
+| [Change sets](docs/change-sets.md) | vell changes list | Inspect coordinated edit evidence |
+
+Use **vell help MODULE** for complete syntax. In a native conversation, /brief attach QUERY, /memory attach "QUERY" [sessions], and /skillpack attach NAME QUERY show the exact reference and provider destination before attachment; nothing is sent until a subsequent explicit user prompt. Installed-agent sessions retain their own context and permissions.
 
 ## Commands
 

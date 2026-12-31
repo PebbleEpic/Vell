@@ -93,7 +93,7 @@ test("noninteractive run does not approve writes",async t=>{
  const f=await fixture(t);const r=await f.run("run","write");assert.equal(r.code,0);assert.match(r.stdout,/denied/i);await assert.rejects(readFile(path.join(f.root,"new.txt")));
 });
 test("plan mode only sends local read-only planning schemas",async t=>{
- const f=await fixture(t);const r=await f.run("plan","plan something");assert.equal(r.code,0);const names=f.requests[0].body.tools.map(t=>t.function.name);assert.ok(names.includes("read_file"));assert.ok(names.every(n=>["list_files","read_file","search_text","search_repository","inspect_project","repository_dependencies","get_plan","update_plan"].includes(n)));
+ const f=await fixture(t);const r=await f.run("plan","plan something");assert.equal(r.code,0);const names=f.requests[0].body.tools.map(t=>t.function.name);assert.ok(names.includes("read_file"));assert.ok(names.every(n=>["list_files","read_file","search_text","search_repository","project_brief","inspect_project","repository_dependencies","get_plan","update_plan"].includes(n)));
 });
 test("auth/rate/redirect failures are safe and accurately nonzero",async t=>{
  const f=await fixture(t);

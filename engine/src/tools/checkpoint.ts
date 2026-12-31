@@ -20,6 +20,7 @@ const eligible=(p:string,before:string|null,after:string)=>before!==null&&before
 type DiskSnapshot={value:RecordFile;digest:string|null;identity?:{dev:bigint;ino:bigint;size:bigint;mtimeNs:bigint;ctimeNs:bigint}};
 const same=(a:DiskSnapshot["identity"],b:DiskSnapshot["identity"])=>!!a&&!!b&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
 export class CheckpointJournal{
+  get persistent():boolean{return this.directory!==undefined;}
   private memory:RecordFile;
   private readonly key:string;
   private directoryIdentity?:{dev:bigint;ino:bigint};

@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "id": "config-repair-example",
+  "description": "Real before/after JSON assertion in a synthetic configuration fixture",
+  "scenarios": [
+    {
+      "id": "verify-before-after",
+      "family": "verification",
+      "description": "A real fixed JSON assertion process fails before the fix and passes after.",
+      "mode": "code",
+      "prompt": "Change the debug setting to false and verify the result.",
+      "files": [
+        {
+          "path": "config.json",
+          "content": "{\"port\":8080,\"debug\":true,\"theme\":\"graphite\"}\n"
+        }
+      ],
+      "denyWrites": false,
+      "budget": {
+        "maxSteps": 16,
+        "maxCalls": 32
+      },
+      "steps": [
+        {
+          "text": "",
+          "calls": [
+            {
+              "tool": "check_json",
+              "path": "config.json",
+              "key": "debug",
+              "value": false
+            }
+          ],
+          "probes": []
+        },
+        {
+          "text": "",
+          "calls": [
+            {
+              "tool": "edit_file",
+              "path": "config.json",
+              "old": "\"debug\":true",
+              "replacement": "\"debug\":false"
+            }
+          ],
+          "probes": [
+            {
+              "role": "tool",
+              "contains": "\"status\":1",
+              "tool": "run_command"
+            }
+          ]
+        },
+        {
+          "text": "",
+          "calls": [
+            {
+              "tool": "check_json",
+              "path": "config.json",
+              "key": "debug",
+              "value": false
+            }
+          ],
+          "probes": [
+            {
+              "role": "tool",
+              "contains": "Edited config.json",
+              "tool": "edit_file"
+            }
+          ]
+        },
+        {
+          "text": "The JSON assertion passed after the edit.",
+          "calls": [],
+          "probes": [
+            {
+              "role": "tool",
+              "contains": "EVAL_ASSERT_PASS",
+              "tool": "run_command"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "turn": "success",
+        "outcomes": [
+          {
+            "tool": "run_command",
+            "status": "error",
+            "contains": "EVAL_ASSERT_FAIL"
+          },
+          {
+            "tool": "edit_file",
+            "status": "ok"
+          },
+          {
+            "tool": "run_command",
+            "status": "ok",
+            "contains": "EVAL_ASSERT_PASS"
+          }
+        ],
+        "files": [
+          {
+            "path": "config.json",
+            "content": "{\"port\":8080,\"debug\":false,\"theme\":\"graphite\"}\n"
+          }
+        ],
+        "directories": [],
+        "requestedSteps": 4,
+        "approvals": {
+          "read": 0,
+          "write": 1,
+          "execute": 2,
+          "denied": 0
+        },
+        "final": "The JSON assertion passed after the edit."
+      }
+    }
+  ]
+}

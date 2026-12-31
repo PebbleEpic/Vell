@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import { LIMITS } from "./limits.js";
 import {parseReasoningEffort,type ReasoningEffort} from "./reasoning.js";
 export {REASONING_EFFORTS, effortOptions, withEffort, type ReasoningEffort} from "./reasoning.js";
-export type Config = { name: ProviderName; model: string; endpoint: URL; key: string; protocol: "openai" | "anthropic"; stream: boolean; timeout: number; effort?: ReasoningEffort };
+export type Config = { name: ProviderName; model: string; endpoint: URL; key: string; protocol: "openai" | "anthropic"; stream: boolean; timeout: number; effort?: ReasoningEffort; routePolicy?: {maxOutputTokens:number; outputParameter:"max_tokens"|"max_completion_tokens"; strictModel:true} };
 const providers = {
   openai: ["https://api.openai.com/v1", "OPENAI_API_KEY", "openai"],
   anthropic: ["https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", "anthropic"],

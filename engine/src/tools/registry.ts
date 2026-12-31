@@ -16,6 +16,8 @@ import type {CheckpointJournal} from "./checkpoint.js";
 import {modeApproval,normalizeMode,toolsForMode} from "../core/mode-policy.js";
 import {gitSchemas,invokeGit} from "./git.js";
 import {webSchemas,invokeWeb} from "./web.js";
+import {applyChanges,changeSetSchema} from "./change-set.js";
+import {loadProjectPolicy} from "../policy/index.js";
 import {DELEGATE_ROLES} from "../core/delegation.js";
 const S=(description:string)=>({type:"string",description});
 const schema=(name:string,description:string,properties:Record<string,unknown>,required:string[]):ToolSchema=>({name,description,parameters:{type:"object",properties,required,additionalProperties:false}});
@@ -29,6 +31,7 @@ export const schemas:ToolSchema[]=[
   schema("lsp_query","Request symbols, definition, hover or diagnostics from explicitly configured local language server. Requires approval to launch executable.",{path:S("Project-relative file"),action:{type:"string",enum:["symbols","definition","hover","diagnostics"]},line:{type:"integer",minimum:0},character:{type:"integer",minimum:0}},["path","action"]),
   schema("search_repository","Find file paths and heuristic declaration hints; refreshes bounded incremental index after user approval.",{query:S("Nonempty search"),directory:S("Project-relative directory or ."),kind:{type:"string",enum:["file","symbol","all"]}},["query","directory","kind"]),
   schema("get_plan","Read the current agent-reported plan.",{},[]),
+  schema("project_brief","Retrieve task-relevant bounded project evidence after read approval, including scoped guidance as untrusted reference data. Exact excerpts are not executed.",{query:S("Focused project question or file path")},["query"]),
   schema("inspect_project","Inspect bounded root manifests, declared dependencies and candidate verification commands after read approval. Does not execute anything.",{},[]),
   schema("list_files","List safe project files and folders.",{path:S("Project-relative directory or .")},["path"]),
   schema("read_file","Read bounded UTF-8 project file with approval.",{path:S("Project-relative file")},["path"]),
@@ -37,6 +40,7 @@ export const schemas:ToolSchema[]=[
   schema("write_file","Create or replace a bounded UTF-8 file with approval.",{path:S("File"),content:S("Full replacement text")},["path","content"]),
   schema("make_directory","Create one absent directory with existing parent, after approval.",{path:S("Directory name")},["path"]),
   schema("run_command","Run explicit argv in project root. Full OS permissions, no shell by default, explicit approval.",{argv:{type:"array",items:{type:"string"},minItems:1,maxItems:128}},["argv"]),
+  changeSetSchema,
   ...dependencySchemas,
   ...gitSchemas,
   ...webSchemas,
@@ -107,6 +111,26 @@ export class Registry{
   async approveDelegation(role:string,task:string,signal?:AbortSignal,jobs=1):Promise<boolean>{
     return await this.approve({title:"Delegate "+role,detail:"Read-only specialist work, up to "+(4*jobs)+" additional model requests. Each content read still requires approval. Task:\n"+this.redact(task),risk:"read"},signal)&&!signal?.aborted;
   }
+  private async policyGate(call:ToolCall):Promise<{blocked:ToolResult|null;review:boolean}>{
+    const policy=await loadProjectPolicy(this.workspace);
+    const decision=policy.decide(call.name,call.arguments);
+    const blocked=decision.action==="deny";
+    if(this.checkpoints?.persistent&&!(await policy.recordDecision(call.name,decision,blocked?"not-executed":decision.action==="review"?"review-requested":"unknown")))
+      return {blocked:{status:"denied",content:"Project policy audit unavailable; no operation executed."},review:false};
+    return {blocked:blocked?{status:"denied",content:"Project policy denied this tool; no operation executed."}:null,review:decision.action==="review"};
+  }
+  async reviewSpecialPolicy(call:ToolCall,signal:AbortSignal,onPhase:(phase:"awaiting_approval"|"running",detail:string)=>void,alreadyReviewed=false):Promise<ToolResult|null>{
+    if(signal.aborted)return {status:"cancelled",content:"Cancelled before execution"};
+    await this.workspace.verifyRoot();
+    const gate=await this.policyGate(call);if(gate.blocked)return gate.blocked;
+    if(gate.review&&!alreadyReviewed){
+      onPhase("awaiting_approval","Project policy review");
+      const yes=await this.approve({title:"Project policy: "+call.name,detail:this.redactArguments(call.arguments),risk:"read"},signal);
+      if(signal.aborted)return {status:"cancelled",content:"Cancelled before execution"};
+      if(!yes)return denied();
+    }
+    return null;
+  }
   async invoke(call:ToolCall,signal?:AbortSignal,onPhase:(phase:"awaiting_approval"|"running",detail:string,change?:ChangePreview)=>void=()=>{},forceReview=false):Promise<ToolResult>{
     let effectStarted=false;
     try{
@@ -119,6 +143,8 @@ export class Registry{
       if(Object.keys(a).some(k=>!Object.hasOwn(properties,k)))throw Error("Unknown tool argument");
       const required=definition.parameters.required;if(Array.isArray(required)&&required.some(k=>typeof k==="string"&&!Object.hasOwn(a,k)))throw Error("Missing required tool argument");
       await this.workspace.verifyRoot();
+      const policyGate=await this.policyGate(call);if(policyGate.blocked)return policyGate.blocked;
+      forceReview=forceReview||policyGate.review;
       const active=()=>{if(signal?.aborted)throw Error("Cancelled before execution");};
       const checkedResult=(result:ToolResult)=>{active();return result;};
       const text=(s:string)=>checkedResult({status:"ok",content:outputText(this.redact(s))});
@@ -139,12 +165,21 @@ export class Registry{
         if(yes){onPhase("running",title,change);active();await this.workspace.verifyRoot();active();}return yes;
       };
       switch(call.name){
+        case "project_brief":{
+          const query=stringField(a,"query",4096);
+          const {buildProjectBrief,formatProjectBrief,validateBriefQuery}=await import("../intelligence/project-brief.js");
+          validateBriefQuery(query);
+          if(!await permit("Project evidence brief","Scan a bounded set of project files for: "+this.redact(query)+"\nMatching excerpts and scoped guidance will be sent to the configured model as untrusted source data. No command or network operation is executed by this tool.","read"))return denied();
+          const brief=await buildProjectBrief(this.workspace,query,signal?{signal}:{});
+          return text(formatProjectBrief(brief,24*1024).text);
+        }
         case "inspect_project":{
           if(!await permit("Inspect project manifests","Root manifest metadata and declared dependency ranges will be sent to the configured model. No scripts run.","read"))return denied();
           return json(await inspectProject(this.workspace,signal),["declaredDependencies","verificationCandidates","files","notes"]);
         }
         case "list_files":{
           const p=stringField(a,"path",1024);await this.workspace.checked(p,"directory");
+          if(forceReview&&!await permit("List project paths",p+"\nPaths will be sent to the configured model.","read"))return denied();
           onPhase("running","Listing project paths");active();return json(await this.workspace.list(p,250,signal),["files"]);
         }
         case "search_repository":{
@@ -166,6 +201,11 @@ export class Registry{
           if(!await permit("Search project",JSON.stringify({path:p,query:q})+"\nMatching lines will be sent to your model.","read"))return denied();
           const collected=await this.workspace.collect(p,signal);active();const r=await search(collected.files,q,this.workspace.root,signal);
           return json({...r,truncated:r.truncated||collected.truncated},["hits"]);
+        }
+        case "apply_changes":{
+          effectStarted=true;
+          const result=await applyChanges(this.workspace,a,this.approve,{save:this.checkpoints?.persistent===true,...(signal?{signal}:{}),redact:this.redact,onStatus:(phase,detail)=>onPhase(phase,detail)});
+          return jsonResult(result,this.redact,["files"],result.status==="applied"?"ok":result.status==="denied"?"denied":result.status==="cancelled"?"cancelled":"error");
         }
         case "apply_patch":{
           const patch=await preparePatch(this.workspace,a,signal);

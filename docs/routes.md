@@ -214,8 +214,8 @@ has exited before recovering local state. Existing profile files are never
 automatically replaced after a corrupt read.
 
 A failed provider request, quota error, invalid response, identity mismatch,
-expired deadline or denied approval stops the route. Vell does not retry,
-fall back, re-execute an approved effect, or roll back earlier approved changes.
+expired deadline or denied approval stops the route. Vell does not retry inference POSTs,
+fall back, re-execute an approved effect, or roll back earlier approved changes. A catalogue GET may retry once before a response body on eligible transient errors under its bounded deadline; route counters track logical catalogue checks rather than transport attempts.
 Never infer that an interrupted write or command had no effect; review the
 workspace and the observed tool results.
 

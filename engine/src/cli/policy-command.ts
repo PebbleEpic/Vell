@@ -29,7 +29,7 @@ const mutating=new Set(["init","set","unset","default","enable","disable","remov
 const fail=():never=>{throw Error(POLICY_HELP);};
 function knownTool(name:unknown):string{
   const valid=toolName(name);
-  if(!schemas.some(s=>s.name===valid))throw Error("Unknown native tool; use a tool name from Vell's registered native tools");
+  if(valid!=="discover_tools"&&!schemas.some(s=>s.name===valid))throw Error("Unknown native tool; use a tool name from Vell's registered native tools");
   return valid;
 }
 function limit(s:string|undefined):number{

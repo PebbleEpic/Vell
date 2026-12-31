@@ -4,20 +4,17 @@ import {lstat} from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import {Workspace,replaceUnique} from "./workspace.js";
-import {runProcess} from "./process.js";
-import {search} from "./search.js";
-import {RepositoryIndex} from "./repository-index.js";
-import {preparePatch,commitPatch} from "./patch.js";
-import {McpStore,withMcpServer} from "../protocol/mcp.js";
-import {readLspConfig,runLsp,type LspRequest} from "../protocol/lsp.js";
-import {dependencySchemas,invokeDependencies} from "./dependency-graph.js";
-import {inspectProject} from "./project-profile.js";
+import type {runProcess} from "./process.js";
+import type {RepositoryIndex} from "./repository-index.js";
+import type {LspRequest} from "../protocol/lsp.js";
+import {dependencySchemas} from "./dependency-graph-schema.js";
 import type {CheckpointJournal} from "./checkpoint.js";
 import {modeApproval,normalizeMode,toolsForMode} from "../core/mode-policy.js";
-import {gitSchemas,invokeGit} from "./git.js";
-import {webSchemas,invokeWeb} from "./web.js";
-import {applyChanges,changeSetSchema} from "./change-set.js";
-import {loadProjectPolicy} from "../policy/index.js";
+import {gitSchemas} from "./git-schema.js";
+import {webSchemas} from "./web-schema.js";
+import {changeSetSchema} from "./change-set-schema.js";
+import {probePolicyNamespace,policyStateBase} from "../policy/probe.js";
+import {freezeCanonicalSchema} from "../core/immutable-schema.js";
 import {DELEGATE_ROLES} from "../core/delegation.js";
 const S=(description:string)=>({type:"string",description});
 const schema=(name:string,description:string,properties:Record<string,unknown>,required:string[]):ToolSchema=>({name,description,parameters:{type:"object",properties,required,additionalProperties:false}});
@@ -45,6 +42,8 @@ export const schemas:ToolSchema[]=[
   ...gitSchemas,
   ...webSchemas,
 ];
+for(const definition of schemas)freezeCanonicalSchema(definition);
+Object.freeze(schemas);
 export type ToolResult={status:"ok"|"denied"|"error"|"cancelled";content:string};
 /** Tool results must be byte-bounded without splitting UTF-8 or JSON. The
  * core boundedText helper is intended for display, not structured protocol data. */
@@ -84,8 +83,8 @@ function jsonResult(value:unknown,redact:(s:string)=>string,fields:string[]=[],s
   }
   return {status:"error",content:JSON.stringify({error:"Tool output exceeds display limit; the operation may have executed. Inspect a narrower result rather than assuming failure or retrying an effect.",truncated:true})};
 }
-function commandResult(value:Awaited<ReturnType<typeof runProcess>>,redact:(s:string)=>string):ToolResult{
-  const data={...value,stdout:redact(value.stdout),stderr:redact(value.stderr)};
+function commandResult(value:Awaited<ReturnType<typeof runProcess>>,redact:(s:string)=>string,failure?:string):ToolResult{
+  const data={...value,stdout:redact(value.stdout),stderr:redact(value.stderr),...(failure?{error:outputText(redact(failure),1024)}:{})};
   let body=JSON.stringify(data);
   // Escape-heavy output may fit the raw process cap but exceed the JSON
   // result cap. Retain exit status and flags while shortening text safely.
@@ -95,8 +94,9 @@ function commandResult(value:Awaited<ReturnType<typeof runProcess>>,redact:(s:st
     if(!points.length)break;
     data[field]=points.slice(0,Math.floor(points.length/2)).join("");data.truncated=true;body=JSON.stringify(data);
   }
-  return {status:data.status===0&&!data.timedOut&&!data.truncated?"ok":"error",content:body};
+  return {status:data.termination.reason==="cancelled"?"cancelled":data.status===0&&!data.timedOut&&!data.truncated&&!data.cleanupUnconfirmed&&!failure&&data.termination.reason==="completed"?"ok":"error",content:body};
 }
+class PolicyChangedError extends Error{}
 const denied=():ToolResult=>({status:"denied",content:"Action denied by user. Do not retry or bypass."});
 function reviewable(s:string):boolean {
   return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(s)&&!/\r(?!\n)/u.test(s);
@@ -112,12 +112,31 @@ export class Registry{
     return await this.approve({title:"Delegate "+role,detail:"Read-only specialist work, up to "+(4*jobs)+" additional model requests. Each content read still requires approval. Task:\n"+this.redact(task),risk:"read"},signal)&&!signal?.aborted;
   }
   private async policyGate(call:ToolCall):Promise<{blocked:ToolResult|null;review:boolean}>{
-    const policy=await loadProjectPolicy(this.workspace);
+    const base=policyStateBase();
+    if(await probePolicyNamespace(base)==="absent")return {blocked:null,review:false};
+    const {loadProjectPolicy}=await import("../policy/index.js");
+    const policy=await loadProjectPolicy(this.workspace,base);
     const decision=policy.decide(call.name,call.arguments);
     const blocked=decision.action==="deny";
     if(this.checkpoints?.persistent&&!(await policy.recordDecision(call.name,decision,blocked?"not-executed":decision.action==="review"?"review-requested":"unknown")))
       return {blocked:{status:"denied",content:"Project policy audit unavailable; no operation executed."},review:false};
     return {blocked:blocked?{status:"denied",content:"Project policy denied this tool; no operation executed."}:null,review:decision.action==="review"};
+  }
+  /** Re-read policy following a human approval; a new denial is not covered
+   * by the preceding approval and must never execute. */
+  async recheckApprovedPolicy(call:ToolCall):Promise<ToolResult|null>{
+    await this.workspace.verifyRoot();
+    const current=await this.policyGate(call);
+    return current.blocked;
+  }
+  private approvalFor(call:ToolCall):Approve{
+    return async(request,signal)=>{
+      const yes=await this.approve(request,signal);
+      if(!yes||signal?.aborted)return false;
+      const blocked=await this.recheckApprovedPolicy(call);
+      if(blocked)throw new PolicyChangedError(blocked.content);
+      return !signal?.aborted;
+    };
   }
   async reviewSpecialPolicy(call:ToolCall,signal:AbortSignal,onPhase:(phase:"awaiting_approval"|"running",detail:string)=>void,alreadyReviewed=false):Promise<ToolResult|null>{
     if(signal.aborted)return {status:"cancelled",content:"Cancelled before execution"};
@@ -128,6 +147,7 @@ export class Registry{
       const yes=await this.approve({title:"Project policy: "+call.name,detail:this.redactArguments(call.arguments),risk:"read"},signal);
       if(signal.aborted)return {status:"cancelled",content:"Cancelled before execution"};
       if(!yes)return denied();
+      const blocked=await this.recheckApprovedPolicy(call);if(blocked)return blocked;
     }
     return null;
   }
@@ -145,22 +165,23 @@ export class Registry{
       await this.workspace.verifyRoot();
       const policyGate=await this.policyGate(call);if(policyGate.blocked)return policyGate.blocked;
       forceReview=forceReview||policyGate.review;
+      const approval=this.approvalFor(call);
       const active=()=>{if(signal?.aborted)throw Error("Cancelled before execution");};
       const checkedResult=(result:ToolResult)=>{active();return result;};
       const text=(s:string)=>checkedResult({status:"ok",content:outputText(this.redact(s))});
       const json=(value:unknown,fields:string[]=[],status:ToolResult["status"]="ok")=>checkedResult(jsonResult(value,this.redact,fields,status));
       // Git and web are separate permission domains. Their raw approvals are
       // always reviewed, including when mode is Auto or Bypass.
-      if(dependencySchemas.some(s=>s.name===call.name))return await invokeDependencies(this.workspace,call,this.approve,this.redact,signal,onPhase);
-      if(gitSchemas.some(s=>s.name===call.name))return await invokeGit(this.workspace,call,this.approve,this.redact,signal,onPhase);
-      if(webSchemas.some(s=>s.name===call.name))return await invokeWeb(this.workspace,call,this.approve,this.redact,signal,onPhase);
+      if(dependencySchemas.some(s=>s.name===call.name))return await (await import("./dependency-graph.js")).invokeDependencies(this.workspace,call,approval,this.redact,signal,onPhase);
+      if(gitSchemas.some(s=>s.name===call.name))return await (await import("./git.js")).invokeGit(this.workspace,call,approval,this.redact,signal,onPhase);
+      if(webSchemas.some(s=>s.name===call.name))return await (await import("./web.js")).invokeWeb(this.workspace,call,approval,this.redact,signal,onPhase);
       const permit=async(title:string,detail:string,risk:"read"|"write"|"execute",change?:ChangePreview)=>{
         if(signal?.aborted)throw Error("Cancelled before execution");
         if(!forceReview&&modeApproval(this.mode,call.name)==="allow"){
           onPhase("running",title+" · "+this.mode+" policy",change);active();await this.workspace.verifyRoot();active();return true;
         }
         onPhase("awaiting_approval",title,change);
-        const yes=await this.approve({title,detail,risk,...(change?{change}:{})},signal);
+        const yes=await approval({title,detail,risk,...(change?{change}:{})},signal);
         if(signal?.aborted)throw Error("Cancelled before execution");
         if(yes){onPhase("running",title,change);active();await this.workspace.verifyRoot();active();}return yes;
       };
@@ -175,10 +196,11 @@ export class Registry{
         }
         case "inspect_project":{
           if(!await permit("Inspect project manifests","Root manifest metadata and declared dependency ranges will be sent to the configured model. No scripts run.","read"))return denied();
-          return json(await inspectProject(this.workspace,signal),["declaredDependencies","verificationCandidates","files","notes"]);
+          return json(await (await import("./project-profile.js")).inspectProject(this.workspace,signal),["declaredDependencies","verificationCandidates","files","notes"]);
         }
         case "list_files":{
-          const p=stringField(a,"path",1024);await this.workspace.checked(p,"directory");
+          const p=stringField(a,"path",1024);
+          if(forceReview){await this.workspace.checked(p,"directory");}
           if(forceReview&&!await permit("List project paths",p+"\nPaths will be sent to the configured model.","read"))return denied();
           onPhase("running","Listing project paths");active();return json(await this.workspace.list(p,250,signal),["files"]);
         }
@@ -187,7 +209,7 @@ export class Registry{
           if(!query.trim()||(kind!=="file"&&kind!=="symbol"&&kind!=="all"))throw Error("Invalid index query");
           await this.workspace.checked(directory,"directory");
           if(!await permit("Repository index",JSON.stringify({directory,query,kind})+"\nPaths and declaration hints will be sent to your model.","read"))return denied();
-          let index=indexes.get(this.workspace);if(!index){index=new RepositoryIndex(this.workspace);indexes.set(this.workspace,index);}
+          let index=indexes.get(this.workspace);if(!index){index=new (await import("./repository-index.js")).RepositoryIndex(this.workspace);indexes.set(this.workspace,index);}
           return json(await index.search({query,directory,kind},signal),["hits"]);
         }
         case "read_file":{
@@ -199,15 +221,16 @@ export class Registry{
           const p=stringField(a,"path",1024),q=stringField(a,"query",1024);if(!q)throw Error("Empty query");
           await this.workspace.checked(p,"directory");
           if(!await permit("Search project",JSON.stringify({path:p,query:q})+"\nMatching lines will be sent to your model.","read"))return denied();
-          const collected=await this.workspace.collect(p,signal);active();const r=await search(collected.files,q,this.workspace.root,signal);
+          const collected=await this.workspace.collect(p,signal);active();const r=await (await import("./search.js")).search(collected.files,q,this.workspace.root,signal);
           return json({...r,truncated:r.truncated||collected.truncated},["hits"]);
         }
         case "apply_changes":{
           effectStarted=true;
-          const result=await applyChanges(this.workspace,a,this.approve,{save:this.checkpoints?.persistent===true,...(signal?{signal}:{}),redact:this.redact,onStatus:(phase,detail)=>onPhase(phase,detail)});
+          const result=await (await import("./change-set.js")).applyChanges(this.workspace,a,approval,{save:this.checkpoints?.persistent===true,...(signal?{signal}:{}),redact:this.redact,onStatus:(phase,detail)=>onPhase(phase,detail)});
           return jsonResult(result,this.redact,["files"],result.status==="applied"?"ok":result.status==="denied"?"denied":result.status==="cancelled"?"cancelled":"error");
         }
         case "apply_patch":{
+          const {preparePatch,commitPatch}=await import("./patch.js");
           const patch=await preparePatch(this.workspace,a,signal);
           const change:ChangePreview|undefined=byteLength(patch.before)+byteLength(patch.after)<=32*1024?{path:patch.path,kind:"replace",before:patch.before,after:patch.after}:undefined;
           if(!await permit(patch.approval.title,patch.approval.detail,"write",change))return denied();
@@ -222,6 +245,7 @@ export class Registry{
           const configured=process.env.VELL_MCP_CONFIG_DIR??path.join(os.homedir(),".vell","config");
           try{if(!(await lstat(configured)).isDirectory())throw Error("MCP configuration unavailable");}
           catch{throw Error("MCP server is not configured");}
+          const {McpStore,withMcpServer}=await import("../protocol/mcp.js");
           const config=await (await McpStore.open(this.workspace.root)).get(server);
           const preview=JSON.stringify({server,cwd:this.workspace.root,command:config.command,args:config.args,...(isCall?{tool,arguments:args}:{})});
           if(byteLength(preview)>32*1024||!reviewable(preview))throw Error("MCP request too large to review");
@@ -233,6 +257,7 @@ export class Registry{
           return json(result,isCall?["content"]:["tools"],result.isError?"error":"ok");
         }
         case "lsp_query":{
+          const {readLspConfig,runLsp}=await import("../protocol/lsp.js");
           const config=readLspConfig();if(!config)throw Error("No explicit local language server configured");
           const path=stringField(a,"path",1024),action=a.action;await this.workspace.checked(path,"read");
           let request:LspRequest;
@@ -273,7 +298,8 @@ export class Registry{
           if(!await permit("Execute command",JSON.stringify(argv)+"\nFull OS permissions; output sent to model. 30 s timeout.","execute"))return denied();
           let live="",last=0;
           const incomplete={stdout:"",stderr:""};
-          effectStarted=true;const result=await runProcess(argv,this.workspace.root,{...(signal?{signal}:{}),onOutput:(stream,text)=>{
+          const {runProcess,ProcessError}=await import("./process.js");
+          effectStarted=true;try{const result=await runProcess(argv,this.workspace.root,{...(signal?{signal}:{}),onOutput:(stream,text)=>{
             // Publish complete lines, not partial chunks: a configured secret
             // split across OS chunks is still redacted before any display.
             incomplete[stream]+=text;
@@ -283,9 +309,13 @@ export class Registry{
             const now=Date.now();if(now-last>=120){last=now;onPhase("running",this.redact(live));}
           }});
           return commandResult(result,this.redact);
+          }catch(error){
+            if(error instanceof ProcessError&&error.result)return commandResult(error.result,this.redact,error.message);
+            throw error;
+          }
         }
         default:throw Error("Unknown tool");
       }
-    }catch(e){return {status:signal?.aborted?"cancelled":"error",content:outputText(this.redact((e instanceof Error?e.message:"Tool failed")+(signal?.aborted&&effectStarted?" · Started operations may have effects; inspect actual state instead of automatically retrying.":"")))};}
+    }catch(e){return {status:signal?.aborted?"cancelled":e instanceof PolicyChangedError?"denied":"error",content:outputText(this.redact((e instanceof Error?e.message:"Tool failed")+(signal?.aborted&&effectStarted?" · Started operations may have effects; inspect actual state instead of automatically retrying.":"")))};}
   }
 }

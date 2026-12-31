@@ -9,9 +9,10 @@ Recommended action: keep verified active modules, retain applicable tests and re
 <!-- AUDIT-SNAPSHOT-BEGIN -->
 ## Measured reachability review
 
-Unproven/other-role review queue: **5 files**. No automatic removal recommendation.
+Unproven/other-role review queue: **6 files**. No automatic removal recommendation.
 - `BUILD-PROVENANCE.json` — other-reviewed-needed; inspect role and redistribution rights
 - `DEPENDENCY-LOCK.json` — other-reviewed-needed; inspect role and redistribution rights
+- `engine/src/tools/process-supervisor.ts` — unproven-reachability-source; investigate dynamic roots/optional loading; do not delete based solely on static graph
 - `install.cmd` — other-reviewed-needed; inspect role and redistribution rights
 - `release-review.json` — other-reviewed-needed; inspect role and redistribution rights
 - `SBOM.cdx.json` — other-reviewed-needed; inspect role and redistribution rights
@@ -23,8 +24,15 @@ Type-only contracts (not runtime dead code):
 Explicit smoke/build entries remain available even when absent from normal runtime imports:
 - `src/vell/smoke.tsx`
 
-Computed dependency call sites (6):
-- `engine/src/core/token-context.ts:193` — require
+Computed dependency call sites (13):
+- `benchmarks/index-regression.mjs:17` — dynamic-import
+- `benchmarks/index-regression.mjs:17` — dynamic-import
+- `benchmarks/index-regression.mjs:17` — dynamic-import
+- `benchmarks/scripts/context-cost-0.2.mjs:9` — dynamic-import
+- `engine/src/core/token-context.ts:195` — require
+- `engine/tests/change-recovery.benchmark.mjs:16` — dynamic-import
+- `engine/tests/change-recovery.benchmark.mjs:17` — dynamic-import
+- `engine/tests/process-benchmark.mjs:10` — dynamic-import
 - `engine/tests/token-context.test.mjs:162` — require
 - `scripts/audit-production.cjs:10` — require
 - `tests/source-bridge.test.mjs:11` — dynamic-import

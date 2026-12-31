@@ -4,6 +4,7 @@
  */
 import {createHash} from "node:crypto";
 import {createRequire} from "node:module";
+import {canCacheSchema} from "./immutable-schema.js";
 import type {Message,ModelInfo,ToolSchema,Usage} from "./types.js";
 
 export type ContextBreakdown={
@@ -13,6 +14,7 @@ export type ContextSnapshot={
   used:number;limit:number|null;available:number|null;reserved:number;utilization:number|null;
   source:"tokenizer"|"estimate";limitSource:string;breakdown:ContextBreakdown;
   reportedInput?:number;reportedOutput?:number;cached?:number;cacheWrite?:number;
+  toolScope?:{advertised:number;modeAvailable:number;discovery:boolean;schemaTokens:number};
 };
 type ModelMetadata={contextWindow:number;maxOutputTokens?:number;contextWindowSource:string;reserveOverride?:number};
 type CatalogueEntry=ModelMetadata&{expires:number};
@@ -199,9 +201,9 @@ function getEncoder(name:Encoding):Encoder{
  * input before running it; a large continuous run degrades to a conservative
  * byte-count estimate, never a falsely exact token count. For other unknown
  * tokenizers, 1 token per ~2 UTF-8 bytes is a labeled rough planning estimate. */
-function countText(provider:string,model:string,text:string,endpoint?:string):TokenCount{
-  if(!text.length)return {tokens:0,exact:!!encodingFor(provider,model,endpoint)};
-  const encoding=encodingFor(provider,model,endpoint),bytes=Buffer.byteLength(text,"utf8");
+function countWithEncoding(encoding:Encoding|undefined,text:string):TokenCount{
+  if(!text.length)return {tokens:0,exact:!!encoding};
+  const bytes=Buffer.byteLength(text,"utf8");
   if(!encoding)return {tokens:Math.max(1,Math.ceil(bytes/2)),exact:false};
   const key=encoding+"\0"+createHash("sha256").update(text).digest("hex");
   const cached=tokenCache.get(key);
@@ -224,12 +226,24 @@ function countText(provider:string,model:string,text:string,endpoint?:string):To
   while(tokenCache.size>CACHE_MAX)tokenCache.delete(tokenCache.keys().next().value!);
   return result;
 }
+// Cache immutable first-party schema counts by encoding identity, not by name.
+// Mutable schemas and arbitrary caller-owned objects are measured on every
+// request; deep changes cannot silently reuse an old byte/token count.
+const schemaCounts=new WeakMap<ToolSchema,Map<Encoding|undefined,TokenCount>>();
+function countSchema(schema:ToolSchema,encoding:Encoding|undefined):TokenCount{
+  if(!canCacheSchema(schema))return countWithEncoding(encoding,JSON.stringify(schema));
+  let counts=schemaCounts.get(schema);
+  if(!counts){counts=new Map();schemaCounts.set(schema,counts);}
+  const cached=counts.get(encoding);if(cached)return cached;
+  const value=countWithEncoding(encoding,JSON.stringify(schema));
+  counts.set(encoding,value);return value;
+}
 export function estimateText(provider:string,model:string,text:string,endpoint?:string):number{
-  return countText(provider,model,text,endpoint).tokens;
+  return countWithEncoding(encodingFor(provider,model,endpoint),text).tokens;
 }
 const repositoryNames=new Set([
   "read_file","list_files","search_text","search_repository","lsp_query","git_diff",
-  "git_status","git_log","git_show","git_blame","git_branches",
+  "git_status","git_log","git_history","git_show","git_blame","git_branches","project_brief","inspect_project","repository_dependencies",
 ]);
 function category(message:Message):Exclude<keyof ContextBreakdown,"schemas">{
   if(message.role==="system")return "system";
@@ -259,15 +273,16 @@ export function outputTokenReserve(provider:string,model:string,endpoint?:string
  * framing/schema serialization remains estimated for every provider. */
 export function measureContext(provider:string,model:string,messages:readonly Message[],tools:readonly ToolSchema[]=[],usage?:Usage,endpoint?:string):ContextSnapshot{
   const breakdown:ContextBreakdown={system:0,conversation:3,repository:0,tools:0,schemas:0,summary:0};
-  let allExact=!!encodingFor(provider,model,endpoint);
-  const count=(text:string)=>{const c=countText(provider,model,text,endpoint);allExact&&=c.exact;return c.tokens;};
+  const encoding=encodingFor(provider,model,endpoint);
+  let allExact=!!encoding;
+  const count=(text:string)=>{const c=countWithEncoding(encoding,text);allExact&&=c.exact;return c.tokens;};
   for(const m of messages){
     breakdown[category(m)]+=count(m.content)+6;
     if(m.role==="tool")breakdown[category(m)]+=count(m.id)+count(m.name)+3;
     if(m.role==="assistant"&&m.tools?.length)
       for(const tool of m.tools)breakdown.tools+=count(tool.id)+count(tool.name)+count(tool.arguments)+12;
   }
-  for(const schema of tools)breakdown.schemas+=count(JSON.stringify(schema))+12;
+  for(const schema of tools){const value=countSchema(schema,encoding);allExact&&=value.exact;breakdown.schemas+=value.tokens+12;}
   const used=Object.values(breakdown).reduce((a,b)=>a+b,0);
   const profile=modelProfile(provider,model,endpoint),limit=profile?.contextWindow??null,reserved=reserveOutput(provider,model,profile);
   // Last known provider usage does not replace current estimate, especially

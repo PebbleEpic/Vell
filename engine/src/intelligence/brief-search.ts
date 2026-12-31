@@ -3,6 +3,8 @@ import {byteLength} from "../core/limits.js";
 import type {PathRecord} from "../tools/path-inventory.js";
 import type {BriefFile} from "./brief-types.js";
 import {BRIEF_LIMITS} from "./brief-types.js";
+import {containsIndexSecret,sensitiveIndexPath} from "../tools/index-privacy.js";
+import {mayMatchLine,queryHashes,type LineLexicon,type LexiconBuilder} from "./brief-lexicon.js";
 const STOP=new Set(["the","a","an","of","to","and","or","in","on","for","with","as","at","by","be","it","is","are","was","were","that","this","from","make","build","fix","improve","find","look","search","please","want","need","would","could","should","project","repo","code","file","files","src","app","lib","engine","inspect","function","change","changes","where","how","what","why","about","something","create","add","update","check","test","tests","run","working","work","using","used","use"]);
 const sourceTypes:Record<string,string>={
  ".ts":"TypeScript",".tsx":"TypeScript",".js":"JavaScript",".jsx":"JavaScript",".mjs":"JavaScript",".cjs":"JavaScript",
@@ -30,24 +32,17 @@ export function isManifest(file:string):boolean{return metadataNames.has(path.po
  * auth, credential and generated artifacts from automatic candidate reads. */
 export function eligibleBriefFile(file:PathRecord):boolean{
  if(!Number.isSafeInteger(file.bytes)||file.bytes<1||file.bytes>BRIEF_LIMITS.maxFileBytes)return false;
- const parts=file.path.toLowerCase().split("/");
- const name=parts.at(-1)!;
- if(parts.some(p=>/^(?:secrets?|credentials?|private[-_]keys?|auth[-_]tokens?|tokens[-_]private|certs?|certificates?|keyrings?|passwords?|backups?|logs?|coverage|artifacts|fixtures[-_]private)$/u.test(p)))return false;
- if(/(?:^|[._-])(?:secret|credential|password|private[-_]?key|api[-_]?key|access[-_]?token|auth[-_]?token)(?:[._-]|$)/u.test(name))return false;
+ const name=path.posix.basename(file.path).toLowerCase();
+ if(sensitiveIndexPath(file.path))return false;
  if(lockNames.has(name)||/\.min\.(?:js|css)$/u.test(name)||/\.map$/u.test(name)||/\.(?:generated|gen)\.[a-z0-9]+$/u.test(name))return false;
  return !!nameLanguage(file.path);
 }
 /** Conservative content guard. This is not a comprehensive secret scanner.
  * Drop the whole excerpt file when known credential forms are observed. */
-export function containsSecret(text:string):boolean{
- return /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----/u.test(text)||
- /\b(?:gh[pousr]_[A-Za-z0-9]{25,}|github_pat_[A-Za-z0-9_]{30,}|sk-(?:proj-|live-|ant-)?[A-Za-z0-9_-]{24,}|AKIA[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{20,})\b/u.test(text)||
- /\b(?:api[_-]?key|access[_-]?token|secret[_-]?key|password)\s*[:=]\s*["'][^"'\r\n]{14,}["']/iu.test(text)||
- /\bBearer\s+[A-Za-z0-9._-]{30,}\b/iu.test(text);
-}
+export function containsSecret(text:string):boolean{return containsIndexSecret(text);}
 /** Split snake case, camel case, file paths and identifier boundaries. */
 export function terms(text:string,max:number=BRIEF_LIMITS.queryTerms):string[]{
- const normalized=text.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g,"$1 $2").toLowerCase();
+ const normalized=text.normalize("NFKC").replace(/([\p{Ll}\p{N}])([\p{Lu}])/gu,"$1 $2").replace(/([\p{Lu}])([\p{Lu}][\p{Ll}])/gu,"$1 $2").toLowerCase();
  const words:string[]=[];const seen=new Set<string>();
  for(const hit of normalized.matchAll(/[\p{L}\p{N}][\p{L}\p{N}]+/gu)){
    const w=hit[0];if(w.length>80||STOP.has(w)||seen.has(w))continue;
@@ -61,7 +56,7 @@ export function queryTokens(text:string):string[]{
  const split=terms(text);
  if(split.length)return split;
  // A short symbol such as x can be meaningful only when explicitly supplied.
- return [...new Set(text.toLowerCase().match(/[a-z0-9]+/g)??[])].filter(x=>x.length>1).slice(0,8);
+ return [...new Set(text.toLowerCase().match(/[a-z0-9]+/g)??[])].filter(x=>!STOP.has(x)).slice(0,8);
 }
 const overlap=(words:readonly string[],tokens:Set<string>)=>words.filter(t=>tokens.has(t));
 export type Candidate={file:PathRecord;score:number;reason:string[]};
@@ -72,7 +67,7 @@ export function rankPaths(files:readonly PathRecord[],query:string):Candidate[]{
  for(const file of files){
    if(!eligibleBriefFile(file))continue;
    const lower=file.path.toLowerCase(),basename=path.posix.basename(lower);
-   const pathWords=new Set(terms(lower,256));
+   const pathWords=new Set(terms(file.path,256));
    const matched=overlap(words,pathWords);
    let score=matched.length*12;
    const reasons=matched.length?["path terms: "+matched.join(", ")]:[];
@@ -93,13 +88,16 @@ export function rankPaths(files:readonly PathRecord[],query:string):Candidate[]{
 }
 /** Code excerpts are selected by lexical query terms with stable file/line
  * evidence. Content matches carry more weight than filename priors. */
-export function selectExcerpts(text:string,words:readonly string[],maxLines:number):{score:number;matches:string[];excerpts:BriefFile["excerpts"]}{
+export function selectExcerpts(text:string,words:readonly string[],maxLines:number,lexicon?:LineLexicon,collector?:LexiconBuilder):{score:number;matches:string[];excerpts:BriefFile["excerpts"]}{
  const lines=text.split(/\r?\n/u),hits:{index:number;score:number;matches:string[]}[]=[];
- const found=new Set<string>();
+ const found=new Set<string>(),hashed=lexicon?queryHashes(words):[];
  for(let index=0;index<lines.length;index++){
    const line=lines[index]!;
-   if(byteLength(line)>BRIEF_LIMITS.maxLineBytes*8)continue;
-   const lineTerms=new Set(terms(line,200));
+   if(byteLength(line)>BRIEF_LIMITS.maxLineBytes*8){collector?.add([]);continue;}
+   if(lexicon&&!mayMatchLine(lexicon,index,hashed))continue;
+   const parsed=terms(line,200);collector?.add(parsed);
+   const lineTerms=new Set(parsed);
+   if(words.some(w=>w.length===1))for(const token of line.toLowerCase().matchAll(/(?<![\p{L}\p{N}_])[\p{L}\p{N}](?![\p{L}\p{N}_])/gu))lineTerms.add(token[0]);
    const matches=overlap(words,lineTerms);
    if(!matches.length)continue;
    for(const match of matches)found.add(match);
@@ -114,6 +112,7 @@ export function selectExcerpts(text:string,words:readonly string[],maxLines:numb
    if(spans.length>=BRIEF_LIMITS.snippetsPerFile)break;
    if(spans.some(s=>hit.index>=s.first-2&&hit.index<=s.last+2))continue;
    const first=Math.max(0,hit.index-Math.floor(maxLines/3)),last=Math.min(lines.length-1,first+maxLines-1);
+   if(spans.some(s=>first<=s.last&&last>=s.first))continue;
    spans.push({first,last});
  }
  // For explicitly matched paths with no content token, show a short prefix.

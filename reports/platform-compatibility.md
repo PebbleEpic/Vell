@@ -44,3 +44,7 @@ cross-platform artifact publication still requires its own native CI.
 ### 0.1.0 follow-up
 
 The owner confirmed the 0.0.9 Windows managed updater installed successfully. The 0.1.0 additions are exercised in local Linux test fixtures; Windows/macOS release workflow checks and real provider accounts are separate verification scopes.
+
+### 0.2.0 follow-up
+
+0.1.0 GitHub Actions common, Windows, macOS and publication jobs all completed successfully; published runtime/source/setup digests matched the locally tested artifacts. The 0.2.0 process-supervision changes are verified on Linux. Windows direct-child cleanup is explicitly weaker than POSIX owned-group containment; native installer smoke is not proof of all Windows process behaviors or live provider access.

@@ -15,7 +15,7 @@ export const OPERATOR_USAGE:Record<OperatorName,{usage:string;detail:string}>={
  skillpack:{usage:"vell skillpack [list|search QUERY|show NAME[@VERSION]|validate PATH|evaluate NAME[@VERSION]|preview NAME[@VERSION] QUERY|import PATH|export NAME[@VERSION] NEW_JSON_PATH|uninstall NAME@VERSION|draft NAME DESCRIPTION WORKFLOW_MD|capture NAME DESCRIPTION SESSION_UUID]",detail:"Reviewed versioned local Markdown skill snapshots. No automatic execution, script hooks or instruction elevation."},
  eval:{usage:"vell eval [list|run [builtin|MANIFEST_JSON] [TRIALS] [NEW_REPORT_JSON]|show REPORT_JSON|compare BASELINE_JSON CANDIDATE_JSON]",detail:"Deterministic local evaluation cases and actual agent protocol/quality evidence. Not a live-model benchmark or a claim of superiority over another agent."},
  policy:{usage:"vell policy [status|show|init|set TOOL ACTION [PREFIX]|unset TOOL [PREFIX]|default ACTION|enable|disable|remove|test TOOL [PATH]|audit [LIMIT]|audit-on|audit-off|audit-clear|recover KIND TOKEN]",detail:"Additional restrictive native tool policies with optional metadata audit. Never grants access."},
- changes:{usage:"vell changes [list|show ID|reconcile ID]",detail:"Durable multi-file change-set journal and reviewed metadata reconciliation."},
+ changes:{usage:"vell changes [list|show ID|plan ID|reconcile ID]",detail:"Durable multi-file change-set journal and reviewed metadata reconciliation."},
  brief:{usage:"vell brief [inventory|search QUERY]",detail:"Bounded local repository inventory and exact lexical evidence. No inference or execution. In chat /brief attach QUERY offers explicit attachment review."},
 };
 export function validateOperatorArguments(name:OperatorName,values:string[]):void{
@@ -43,7 +43,7 @@ export function validateOperatorArguments(name:OperatorName,values:string[]):voi
   case "policy":
    valid=["status","show","init","enable","disable","remove","audit-on","audit-off","audit-clear"].includes(verb)&&exact(0)||verb==="set"&&n>=2&&n<=3||["unset","test"].includes(verb)&&n>=1&&n<=2||verb==="default"&&exact(1)||verb==="audit"&&n<=1||verb==="recover"&&exact(2);break;
   case "changes":
-   valid=verb==="list"&&exact(0)||["show","reconcile"].includes(verb)&&exact(1);break;
+   valid=verb==="list"&&exact(0)||["show","plan","reconcile"].includes(verb)&&exact(1);break;
   case "brief":
    valid=verb==="inventory"&&exact(0)||verb==="search"&&any(1);break;
  }

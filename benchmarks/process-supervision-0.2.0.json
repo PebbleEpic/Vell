@@ -1,0 +1,58 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "results": {
+    "immediate": {
+      "trialsPerVersion": 30,
+      "baselineMedianMs": 27.11,
+      "revisedMedianMs": 62.8,
+      "baselineMinMs": 19.56,
+      "revisedMinMs": 44.62,
+      "baselineMaxMs": 41.07,
+      "revisedMaxMs": 97.93
+    },
+    "workload200ms": {
+      "trialsPerVersion": 12,
+      "baselineMedianMs": 222.73,
+      "revisedMedianMs": 254.41,
+      "baselineMinMs": 221.12,
+      "revisedMinMs": 245.89,
+      "baselineMaxMs": 234.29,
+      "revisedMaxMs": 279.87
+    },
+    "output1MiB": {
+      "trialsPerVersion": 12,
+      "baselineMedianMs": 23.1,
+      "revisedMedianMs": 49.62,
+      "baselineMinMs": 21.3,
+      "revisedMinMs": 46.83,
+      "baselineMaxMs": 25.59,
+      "revisedMaxMs": 53.76
+    }
+  },
+  "memory": {
+    "baseline": {
+      "samples": 5,
+      "medianGroupRSSMiB": 26.38,
+      "memberCounts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "revised": {
+      "samples": 5,
+      "medianGroupRSSMiB": 56.12,
+      "memberCounts": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  }
+}

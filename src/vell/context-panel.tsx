@@ -30,7 +30,7 @@ function Row({label,value,color}:{label:string;value:string;color?:string}){
 }
 /** Native window and last provider-reported usage are deliberately separate.
  * An installed managed agent's internal context is never estimated here. */
-export function ContextPanel({snapshot,managed,history,usage,scrollRef,busy,activity,started,archive}:{snapshot:ContextSnapshot|null;managed:string|null;history:readonly ContextCompaction[];usage:{input:number;output:number;cached?:number};scrollRef:any;busy:boolean;activity:string;started:number;archive:boolean}){
+export function ContextPanel({snapshot,managed,history,usage,scrollRef,busy,activity,started,archive,toolScope}:{snapshot:ContextSnapshot|null;managed:string|null;history:readonly ContextCompaction[];usage:{input:number;output:number;cached?:number};scrollRef:any;busy:boolean;activity:string;started:number;archive:boolean;toolScope?:ContextSnapshot["toolScope"]}){
  const {columns}=useTerminalSize(),indicator=gauge(snapshot?.utilization);
  const details=snapshot?.breakdown;
  return <Box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0} paddingX={1}>
@@ -47,13 +47,20 @@ export function ContextPanel({snapshot,managed,history,usage,scrollRef,busy,acti
       <Text color={T.dim} wrap="wrap">{snapshot.limitSource}</Text>
      </Box>
      {details&&<Box flexDirection="column" marginTop={1}>
-      <Text bold color={T.sub}>Input composition</Text>
+      <Text bold color={T.sub}>Input composition</Text>{!busy&&toolScope&&<Text color={T.dim}>Idle estimate · all mode-permitted definitions</Text>}
       <Row label="System instructions" value={exactTokens(details.system)}/>
       <Row label="Conversation" value={exactTokens(details.conversation)}/>
       <Row label="Repository references" value={exactTokens(details.repository)}/>
       <Row label="Tool results & calls" value={exactTokens(details.tools)}/>
       <Row label="Tool definitions" value={exactTokens(details.schemas)}/>
       <Row label="Summary" value={exactTokens(details.summary)}/>
+     </Box>}
+     {toolScope&&<Box flexDirection="column" marginTop={1}>
+      <Text bold color={T.sub}>{busy?"Current tool scope":"Last run tool scope"}</Text>
+      <Row label="Native capabilities" value={toolScope.advertised+" / "+toolScope.modeAvailable}/>
+      <Row label="Definition tokens (planning)" value={exactTokens(toolScope.schemaTokens)}/>
+      {toolScope.discovery&&<Text color={T.dim}>Includes one discovery schema in addition to native capabilities.</Text>}
+      <Text color={T.dim} wrap="wrap">{toolScope.advertised<toolScope.modeAvailable?"Focused tools · additional mode-permitted groups available through discovery.":"All mode-permitted tools advertised."} Permissions are unchanged.</Text>
      </Box>}
      <Box flexDirection="column" marginTop={1}>
       <Text bold color={T.sub}>Last reported provider usage</Text>

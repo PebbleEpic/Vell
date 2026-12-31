@@ -80,18 +80,38 @@ export class Workspace {
     abort(signal);
     const {absolute}=await this.checked(relative,"directory"),before=await lstat(absolute,{bigint:true}),files:string[]=[];
     let visited=0,truncated=false;
+    // Bounded parallel stat checks amortize filesystem latency. Preserve the
+    // enumeration order when deciding which entries fit; sorting is still
+    // presentation-only. Never trust a Dirent without checking actual type.
+    const pending:{name:string;directory:boolean}[]=[];
+    const flush=async()=>{
+      if(!pending.length)return;
+      const batch=pending.splice(0,pending.length);
+      const checked=await Promise.all(batch.map(async entry=>{
+        try{
+          const st=await lstat(path.join(absolute,entry.name));
+          if(st.isSymbolicLink()||entry.directory&&!st.isDirectory()||!entry.directory&&(!st.isFile()||st.nlink!==1))return {kind:"skip" as const};
+          return {kind:"safe" as const,name:entry.name+(entry.directory?"/":"")};
+        }catch{return {kind:"missing" as const};}
+      }));
+      abort(signal);
+      for(const entry of checked){
+        if(entry.kind==="missing"){truncated=true;continue;}
+        if(entry.kind==="skip")continue;
+        if(files.length>=limit){truncated=true;continue;}
+        files.push(entry.name);
+      }
+    };
     const dir=await opendir(absolute);
     for await(const d of dir){
       abort(signal);
       if(visited>=walkBudget||files.length>=limit){truncated=true;break;}visited++;
       const p=relative==="."?d.name:relative+"/"+d.name;
       if(!validRelative(p)||d.isSymbolicLink()||!(d.isFile()||d.isDirectory()))continue;
-      try{
-        const st=await lstat(path.join(absolute,d.name));
-        if(st.isSymbolicLink()||d.isDirectory()&&!st.isDirectory()||d.isFile()&&(!st.isFile()||st.nlink!==1))continue;
-        files.push(d.name+(d.isDirectory()?"/":""));
-      }catch{truncated=true;}
+      pending.push({name:d.name,directory:d.isDirectory()});
+      if(pending.length>=Math.min(16,limit-files.length))await flush();
     }
+    await flush();
     const verify=await this.checked(relative,"directory"),after=await lstat(verify.absolute,{bigint:true});
     if(directoryIdentity(before)!==directoryIdentity(after)||verify.absolute!==absolute)throw Error("Directory changed during listing");
     abort(signal);files.sort();return {files,truncated,visited};

@@ -1,0 +1,476 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpus": 9,
+  "methodology": "Alternating versions with a discarded warmup, fresh application index for cold, same index for warm, real filesystem reads, OS page cache not cleared. Timings exclude fixture creation and post-brief verification; every brief verified separately.",
+  "summary": [
+    {
+      "corpus": "actual 0.1.0 engine source",
+      "rounds": 9,
+      "variants": {
+        "baseline": {
+          "cold": {
+            "medianMs": 78.469,
+            "p95Ms": 91.837,
+            "rawMs": [
+              69.452,
+              87.549,
+              91.837,
+              81.959,
+              83.115,
+              61.822,
+              78.469,
+              74.739,
+              63.692
+            ]
+          },
+          "warm": {
+            "medianMs": 19.642,
+            "p95Ms": 71.115,
+            "rawMs": [
+              14.732,
+              21.529,
+              23.069,
+              17.992,
+              71.115,
+              16.478,
+              21.467,
+              19.642,
+              17.667
+            ]
+          },
+          "fileOnly": {
+            "medianMs": 18.051,
+            "p95Ms": 21.898,
+            "rawMs": [
+              17.115,
+              21.898,
+              21.124,
+              18.051,
+              19.823,
+              15.587,
+              18.01,
+              18.865,
+              16.761
+            ]
+          },
+          "brief": {
+            "medianMs": 60.259,
+            "p95Ms": 71.38,
+            "rawMs": [
+              52.006,
+              71.38,
+              64.442,
+              61.968,
+              59.641,
+              63.816,
+              60.259,
+              59.378,
+              58.505
+            ]
+          },
+          "warmBrief": {
+            "medianMs": 63.788,
+            "p95Ms": 74.061,
+            "rawMs": [
+              63.788,
+              65.243,
+              64.02,
+              74.061,
+              57.469,
+              68.126,
+              60.852,
+              57.052,
+              57.393
+            ]
+          },
+          "coldStats": {
+            "visited": 131,
+            "files": 114,
+            "reused": 0,
+            "read": 114,
+            "bytesRead": 1172283,
+            "skipped": 0,
+            "symbols": 4468,
+            "truncated": true
+          },
+          "warmStats": {
+            "visited": 131,
+            "files": 114,
+            "reused": 114,
+            "read": 0,
+            "bytesRead": 0,
+            "skipped": 0,
+            "symbols": 4468,
+            "truncated": true
+          },
+          "briefStats": {
+            "files": 114,
+            "candidates": 60,
+            "bytes": 710591,
+            "verified": true
+          },
+          "warmBriefStats": {
+            "files": 114,
+            "candidates": 60,
+            "bytes": 710591,
+            "verified": true
+          }
+        },
+        "current": {
+          "cold": {
+            "medianMs": 55.685,
+            "p95Ms": 64.238,
+            "rawMs": [
+              64.238,
+              57.478,
+              58.632,
+              53.374,
+              45.964,
+              55.685,
+              51.095,
+              58.373,
+              47.349
+            ]
+          },
+          "warm": {
+            "medianMs": 11.136,
+            "p95Ms": 13.163,
+            "rawMs": [
+              12.359,
+              11.222,
+              9.569,
+              13.163,
+              10.205,
+              11.136,
+              11.122,
+              12.583,
+              10.101
+            ]
+          },
+          "fileOnly": {
+            "medianMs": 9.833,
+            "p95Ms": 15.311,
+            "rawMs": [
+              9.896,
+              9.999,
+              7.169,
+              9.833,
+              8.184,
+              15.311,
+              8.182,
+              10.639,
+              8.651
+            ]
+          },
+          "brief": {
+            "medianMs": 81.346,
+            "p95Ms": 114.11,
+            "rawMs": [
+              82.347,
+              78.124,
+              81.346,
+              81.956,
+              83.758,
+              78.129,
+              75.481,
+              78.189,
+              114.11
+            ]
+          },
+          "warmBrief": {
+            "medianMs": 36.899,
+            "p95Ms": 40.404,
+            "rawMs": [
+              40.404,
+              34.743,
+              32.248,
+              34.916,
+              37.49,
+              33.327,
+              38.965,
+              37.844,
+              36.899
+            ]
+          },
+          "coldStats": {
+            "visited": 131,
+            "files": 114,
+            "reused": 0,
+            "read": 114,
+            "bytesRead": 1172283,
+            "skipped": 0,
+            "symbols": 4468,
+            "truncated": true
+          },
+          "warmStats": {
+            "visited": 131,
+            "files": 114,
+            "reused": 114,
+            "read": 0,
+            "bytesRead": 0,
+            "skipped": 0,
+            "symbols": 4468,
+            "truncated": true
+          },
+          "briefStats": {
+            "files": 114,
+            "candidates": 60,
+            "bytes": 710591,
+            "verified": true
+          },
+          "warmBriefStats": {
+            "files": 114,
+            "candidates": 60,
+            "bytes": 710591,
+            "verified": true
+          }
+        }
+      }
+    },
+    {
+      "corpus": "generated deterministic 1537-file fixture",
+      "rounds": 9,
+      "variants": {
+        "baseline": {
+          "cold": {
+            "medianMs": 1148.851,
+            "p95Ms": 1431.481,
+            "rawMs": [
+              925.931,
+              1149.555,
+              1127.071,
+              1148.851,
+              1180.258,
+              1163.892,
+              897.748,
+              1110.782,
+              1431.481
+            ]
+          },
+          "warm": {
+            "medianMs": 307.542,
+            "p95Ms": 542.455,
+            "rawMs": [
+              238.185,
+              285.82,
+              291.763,
+              369.213,
+              337.36,
+              322.414,
+              194.93,
+              307.542,
+              542.455
+            ]
+          },
+          "fileOnly": {
+            "medianMs": 305.095,
+            "p95Ms": 1231.767,
+            "rawMs": [
+              260.042,
+              244.667,
+              305.095,
+              309.354,
+              308.867,
+              354.16,
+              269.337,
+              292.114,
+              1231.767
+            ]
+          },
+          "brief": {
+            "medianMs": 80.466,
+            "p95Ms": 172.184,
+            "rawMs": [
+              71.343,
+              67.752,
+              88.122,
+              87.845,
+              80.466,
+              75.508,
+              66.479,
+              89.657,
+              172.184
+            ]
+          },
+          "warmBrief": {
+            "medianMs": 76.513,
+            "p95Ms": 140.33,
+            "rawMs": [
+              67.931,
+              76.38,
+              82.444,
+              81.8,
+              76.513,
+              70.017,
+              66.518,
+              80.584,
+              140.33
+            ]
+          },
+          "coldStats": {
+            "visited": 1570,
+            "files": 1537,
+            "reused": 0,
+            "read": 1537,
+            "bytesRead": 2216659,
+            "skipped": 0,
+            "symbols": 4609,
+            "truncated": false
+          },
+          "warmStats": {
+            "visited": 1570,
+            "files": 1537,
+            "reused": 1537,
+            "read": 0,
+            "bytesRead": 0,
+            "skipped": 0,
+            "symbols": 4609,
+            "truncated": false
+          },
+          "briefStats": {
+            "files": 1537,
+            "candidates": 60,
+            "bytes": 83320,
+            "verified": true
+          },
+          "warmBriefStats": {
+            "files": 1537,
+            "candidates": 60,
+            "bytes": 83320,
+            "verified": true
+          }
+        },
+        "current": {
+          "cold": {
+            "medianMs": 647.58,
+            "p95Ms": 741.884,
+            "rawMs": [
+              680.005,
+              622.845,
+              637.712,
+              627.483,
+              576.74,
+              675.385,
+              647.748,
+              647.58,
+              741.884
+            ]
+          },
+          "warm": {
+            "medianMs": 37.36,
+            "p95Ms": 112.617,
+            "rawMs": [
+              33.545,
+              40.231,
+              35.223,
+              36.297,
+              37.36,
+              40.943,
+              32.874,
+              53.416,
+              112.617
+            ]
+          },
+          "fileOnly": {
+            "medianMs": 34.905,
+            "p95Ms": 68.271,
+            "rawMs": [
+              36.41,
+              38.391,
+              33.078,
+              34.198,
+              34.905,
+              32.67,
+              30.657,
+              38.117,
+              68.271
+            ]
+          },
+          "brief": {
+            "medianMs": 66.277,
+            "p95Ms": 82.832,
+            "rawMs": [
+              74.186,
+              68.591,
+              57.256,
+              66.277,
+              65.88,
+              65.671,
+              82.832,
+              60.468,
+              77.308
+            ]
+          },
+          "warmBrief": {
+            "medianMs": 63.903,
+            "p95Ms": 114.165,
+            "rawMs": [
+              67.501,
+              61.907,
+              114.165,
+              60.758,
+              63.903,
+              59.163,
+              71.937,
+              60.629,
+              75.668
+            ]
+          },
+          "coldStats": {
+            "visited": 1570,
+            "files": 1537,
+            "reused": 0,
+            "read": 1537,
+            "bytesRead": 2216659,
+            "skipped": 0,
+            "symbols": 4609,
+            "truncated": false
+          },
+          "warmStats": {
+            "visited": 1570,
+            "files": 1537,
+            "reused": 1537,
+            "read": 0,
+            "bytesRead": 0,
+            "skipped": 0,
+            "symbols": 4609,
+            "truncated": false
+          },
+          "briefStats": {
+            "files": 1537,
+            "candidates": 60,
+            "bytes": 83782,
+            "verified": true
+          },
+          "warmBriefStats": {
+            "files": 1537,
+            "candidates": 60,
+            "bytes": 83782,
+            "verified": true
+          }
+        }
+      }
+    }
+  ],
+  "baselineArchives": {
+    "Vell-0.1.0-Runtime.zip": "2a25ecc0ab37492878b1c64e8c5539b6ec9b26ba787ea7ca1f771dd662e30b7a",
+    "Vell-0.1.0-Source.zip": "c344df5d55b4f31c78e740638cc089cd943138ac74b0ffe6919f343bbe39ab12"
+  },
+  "currentIndexSourceHashes": {
+    "engine/src/tools/repository-index.ts": "01614778c5f922adc0a8a25ca5c45d5f774af1bc7c7f6dc3755d39de1c9007a3",
+    "engine/src/tools/index-batch.ts": "459f8ae793f888f9d4e8442d37abac28ba35667abe29dec597eeeda3e33f0362",
+    "engine/src/tools/index-privacy.ts": "9aa4b725470e76a51906ad639c585f9374c26ad2156cc7fa977d53b21a8dd06e",
+    "engine/src/tools/index-scan.ts": "65706d2f8634b817bf48b18bec575707fac4a6896dbcb70b3bb01d8f93181489",
+    "engine/src/intelligence/brief-inventory.ts": "2bf35cba385eec8264717868743187ddd361152ad65fc4fc24ab2ccca8d6e117",
+    "engine/src/intelligence/brief-lexicon.ts": "f2258bdebb1373d3d7a8ef261d7bfef8b9242d60eb04964a53d47d8866399bdc",
+    "engine/src/intelligence/brief-search.ts": "36e519c83eb1154c17c85f90806508aaff4c3f3293154524a87c7c4333fb2b2e",
+    "engine/src/intelligence/brief-types.ts": "c187130d0365ba021d9a5187271bf91cb7bc8906c623fc5c337892242e1cd9bd",
+    "engine/src/intelligence/project-brief.ts": "838f25014e7125d767f2868609e991f17287c51d18f1c0eea34e3e8a02310054"
+  },
+  "notes": [
+    "All timed target assertions passed. Post-timing source digest verification passed for both versions. Final follow-up hardening adds evidence count/path eligibility checks to the verification function outside the timed interval.",
+    "Cold means fresh application cache; OS page cache not cleared. Warm brief repeats the same query in the same Workspace object. The deterministic fixture is synthetic and reported separately. Real released source corpus was never modified."
+  ]
+}

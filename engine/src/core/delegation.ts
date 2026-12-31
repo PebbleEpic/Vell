@@ -5,8 +5,8 @@
  */
 import {performance} from "node:perf_hooks";
 import {asObject,byteLength,safeTerminal} from "./limits.js";
-import {webSchemas} from "../tools/web.js";
-import {gitSchemas} from "../tools/git.js";
+import {webSchemas} from "../tools/web-schema.js";
+import {gitSchemas} from "../tools/git-schema.js";
 import {measureContext} from "./token-context.js";
 import type {Message,Provider,Reply,ToolCall,ToolSchema,Usage} from "./types.js";
 

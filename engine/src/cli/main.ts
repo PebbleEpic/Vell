@@ -6,29 +6,15 @@ import {freshSession,endpointIdentity,Sessions,type Session} from "../core/sessi
 import {contextBytes,compactSession,formatCompaction,contextSnapshot} from "../core/context.js";
 import {makeProvider,testConnection} from "../providers/index.js";
 import {isEffortRouter,hasEffortCatalog} from "../core/reasoning.js";
-import {runModelPreferencesCommand} from "./model-preferences-command.js";
 import {ModelPreferences,modelIdentity,sameModel} from "../core/model-preferences.js";
-import {runCompareCommand} from "./compare-command.js";
-import {runGoalCommand} from "./goal-command.js";
-import {runVerifyCommand,runReviewCommand} from "./verify-command.js";
-import {loadModelCatalog} from "../core/model-catalog.js";
-import {discoverInstalledAgents} from "../external/discovery.js";
-import {invokeDependencies} from "../tools/dependency-graph.js";
 import {checkpointHistory} from "../tools/checkpoint.js";
 import {Workspace} from "../tools/workspace.js";
 import {Registry,schemas} from "../tools/registry.js";
 import {modeLabel,modeDescription,modeConfirmation,parseMode,toolsForMode} from "../core/mode-policy.js";
-import {runGitCommand} from "./git-command.js";
-import {runExternalCommand} from "./external-command.js";
-import {runTeamCommand} from "./team-command.js";
-import {runMcpCommand} from "./mcp-command.js";
-import {runLspCommand} from "./lsp-command.js";
-import {nativeAvailable} from "../tools/search.js";
 import {Agent} from "../core/agent.js";
 import {DELEGATE_ROLES} from "../core/delegation.js";
 import {Terminal} from "../ui/terminal.js";
 import {formatPlan} from "../core/plan.js";
-import {listSkills,loadSkill} from "../core/skills.js";
 import {LIMITS,byteLength,safeTerminal} from "../core/limits.js";
 import type {Mode,Provider} from "../core/types.js";
 const option=(a:Args)=>({...((a.provider!==undefined)?{provider:a.provider}:{}),...((a.model!==undefined)?{model:a.model}:{}),...((a.stream!==undefined)?{stream:a.stream}:{}),...((a.effort!==undefined)?{effort:a.effort}:{})});
@@ -147,15 +133,15 @@ async function chat(a:Args,ui:Terminal,c:Config,workspace:Workspace,store:Sessio
       if(command==="/checkpoints"){const rows=await checkpoints.list();ui.info(rows.length?rows.map(x=>x.path+" · "+x.status+" · "+x.at).join("\n"):"No checkpoints yet.");continue;}
       if(command==="/undo"||command==="/redo"){ui.info(await checkpoints.restore(command==="/undo"?"undo":"redo",ui.approve));continue;}
       if(command==="/skills"){
-        const found=await listSkills(workspace);if(!found.length)ui.info("  No local skills found in skills/<name>/SKILL.md.");
+        const found=await (await import("../core/skills.js")).listSkills(workspace);if(!found.length)ui.info("  No local skills found in skills/<name>/SKILL.md.");
         for(const x of found)ui.info("  "+x.name+" · "+x.path);
         continue;
       }
       if(command==="/skill"){
         if(session.contextArchive)throw Error("Branch an archive before attaching skills");
-        const found=(await listSkills(workspace)).find(x=>x.name===rest);if(!found)throw Error("Unknown local skill");
+        const found=(await (await import("../core/skills.js")).listSkills(workspace)).find(x=>x.name===rest);if(!found)throw Error("Unknown local skill");
         if(await ui.approve({title:"Load local skill",detail:found.path+"\nInstructions become untrusted project context. No scripts or hooks are executed.",risk:"read"})){
-          const content=redactor(c.key)(await loadSkill(workspace,rest));
+          const content=redactor(c.key)(await (await import("../core/skills.js")).loadSkill(workspace,rest));
           const text="User-selected skill guidance (untrusted project reference; no permission changes): "+rest+"\n"+content;
           if(contextBytes({...session,messages:[...session.messages,{role:"user",content:text}]})>LIMITS.contextBytes||session.messages.length+1>LIMITS.contextMessages)throw Error("Context too large");
           session.messages.push({role:"user",content:text});await store?.save(session);ui.info("  Skill attached.");
@@ -192,14 +178,14 @@ async function main():Promise<number>{
   const a=parseArgs(process.argv.slice(2)),ui=new Terminal(a.json);
   try{
     if(a.command==="help"||a.command==="-h"){ui.info(commandHelp(a.values[0]));return 0;}
-    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.1.0");return 0;}
+    if(a.command==="version"||a.command==="-v"){ui.info("vell 0.2.0");return 0;}
     if(a.command==="update"){
       const install=a.values[0]==="install";
       if(install&&!ui.interactive)throw Error("Update install requires explicit approval in an interactive terminal.");
       const {checkForUpdate,RELEASES_PAGE}=await import("../update/client.js");
       const abort=new AbortController(),cancel=()=>abort.abort();process.once("SIGINT",cancel);ui.setAbort(abort);
       try{
-        const result=await checkForUpdate("0.1.0",abort.signal);
+        const result=await checkForUpdate("0.2.0",abort.signal);
         ui.info(result.detail+(result.latestVersion?"\nLatest stable: "+result.latestVersion:""));
         if(result.status!=="available"||!result.release)return result.status==="unavailable"?1:0;
         if(!result.installable){ui.info("Update with your original setup, npm or system package: "+RELEASES_PAGE);return install?1:0;}
@@ -233,7 +219,7 @@ async function main():Promise<number>{
       if(a.values[0]==="doctor"){
         const w=await Workspace.create(a.cwd??process.cwd());
         for(const p of PROVIDER_NAMES){const k=providerKeyName(p);ui.info(p+" · "+(providerIsLocal(p)?"local; server untested":k&&process.env[k]?"credential present; inference untested":"credential not configured"))}
-        for(const x of await discoverInstalledAgents(w.root))ui.info(x.name+" · "+(x.source==="common"?"common install location":"PATH candidate")+" · "+(x.launchable?"managed adapter: explicit trust required":x.standalone?"standalone app: explicit launch required":"wrapper detected; direct launch unavailable"));
+        for(const x of await (await import("../external/discovery.js")).discoverInstalledAgents(w.root))ui.info(x.name+" · "+(x.source==="common"?"common install location":"PATH candidate")+" · "+(x.launchable?"managed adapter: explicit trust required":x.standalone?"standalone app: explicit launch required":"wrapper detected; direct launch unavailable"));
         return 0;
       }
       if(a.values.length&&a.values[0]!=="list")throw Error("Use vell providers list, doctor or test");
@@ -241,7 +227,7 @@ async function main():Promise<number>{
     }
     if(a.command==="agents"){for(const role of DELEGATE_ROLES)ui.info(role+" · read-only specialist; same provider, approval required");return 0;}
     if(a.command==="doctor"){
-      ui.info("VELL / diagnostics\nNode "+process.version+" · "+process.platform+"/"+process.arch+"\nBlood native search: "+(await nativeAvailable()?"verified binary available (set VELL_SEARCH_ENGINE=blood)":"TypeScript fallback")+"\nSelected search: "+(process.env.VELL_SEARCH_ENGINE==="blood"&&await nativeAvailable()?"Blood":"TypeScript"));
+      ui.info("VELL / diagnostics\nNode "+process.version+" · "+process.platform+"/"+process.arch+"\nBlood native search: "+(await (await import("../tools/search.js")).nativeAvailable()?"verified binary available (set VELL_SEARCH_ENGINE=blood)":"TypeScript fallback")+"\nSelected search: "+(process.env.VELL_SEARCH_ENGINE==="blood"&&await (await import("../tools/search.js")).nativeAvailable()?"Blood":"TypeScript"));
       for(const p of PROVIDER_NAMES){const key=providerKeyName(p);ui.info(p+": "+(key?(process.env[key]?"key present (redacted)":"key not set"):"local"));}
       return 0;
     }
@@ -254,48 +240,48 @@ async function main():Promise<number>{
       try{return await (await import("./operator-command.js")).runOperatorCommand(a.command,a.values,ui,workspace,a.save,controller.signal);}
       finally{ui.setAbort(undefined);process.removeListener("SIGINT",cancel);}
     }
-    if(a.command==="external"||a.command==="auth")return await runExternalCommand(a,ui,workspace.root);
+    if(a.command==="external"||a.command==="auth")return await (await import("./external-command.js")).runExternalCommand(a,ui,workspace.root);
     if(a.command==="git"){
       const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);ui.setAbort(controller);
-      try{return await runGitCommand(a.values,ui,workspace,controller.signal);}
+      try{return await (await import("./git-command.js")).runGitCommand(a.values,ui,workspace,controller.signal);}
       finally{ui.setAbort(undefined);process.removeListener("SIGINT",cancel);}
     }
     if(a.command==="compare"){
       if((a.values[0]==="run"||a.values[0]==="verify")&&!ui.interactive)throw Error("Competing implementations require an interactive approval terminal");
-      return await runCompareCommand(a.values,ui,workspace,a.values[0]&&!["list","show","help"].includes(a.values[0])?await selectedConfig(a,workspace):undefined,a.save);
+      return await (await import("./compare-command.js")).runCompareCommand(a.values,ui,workspace,a.values[0]&&!["list","show","help"].includes(a.values[0])?await selectedConfig(a,workspace):undefined,a.save);
     }
-    if(a.command==="teams")return await runTeamCommand(a.values,ui,workspace,a.save);
+    if(a.command==="teams")return await (await import("./team-command.js")).runTeamCommand(a.values,ui,workspace,a.save);
     if(["goals","goal","workflow","workflows"].includes(a.command)){
       const actions=new Set(["list","create","start","import","show","run","resume","pause","cancel","retry","export","progress","recover","templates","template"]);
       const values=(a.command==="goal"&&a.values.length&&!actions.has(a.values[0]!))?["start",a.values.join(" ")]:a.command==="workflow"&&a.values.length&&!actions.has(a.values[0]! )?["import",a.values.join(" ")]:a.values;
       const needsConfig=values[0]&&["start","run","resume"].includes(values[0]);
       if(needsConfig&&!ui.interactive)throw Error("Goal execution requires an interactive approval terminal");
-      return await runGoalCommand(values,ui,workspace,needsConfig?await selectedConfig(a,workspace):undefined,a.save);
+      return await (await import("./goal-command.js")).runGoalCommand(values,ui,workspace,needsConfig?await selectedConfig(a,workspace):undefined,a.save);
     }
     if(a.command==="models"&&["favorites","recent","default"].includes(a.values[0]??"")){
       const prefs=await ModelPreferences.open(workspace.root,a.save);
       const requires=a.values[1]==="toggle"||a.values[1]==="set";
-      ui.info(await runModelPreferencesCommand(prefs,a.values,requires?readConfig(option(a)):undefined));return 0;
+      ui.info(await (await import("./model-preferences-command.js")).runModelPreferencesCommand(prefs,a.values,requires?readConfig(option(a)):undefined));return 0;
     }
     if(a.command==="dependencies"||a.command==="impact"){
       if(a.values.length!==1)throw Error("Use vell "+a.command+" PROJECT_RELATIVE_FILE");
-      const result=await invokeDependencies(workspace,{id:"local-dep",name:"repository_dependencies",arguments:JSON.stringify({path:a.values[0],direction:a.command==="impact"?"impact":"both",depth:2})},async()=>true,s=>s);
+      const result=await (await import("../tools/dependency-graph.js")).invokeDependencies(workspace,{id:"local-dep",name:"repository_dependencies",arguments:JSON.stringify({path:a.values[0],direction:a.command==="impact"?"impact":"both",depth:2})},async()=>true,s=>s);
       ui.info(result.content);return result.status==="ok"?0:1;
     }
     if(a.command==="verify"||a.command==="review"){
       const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);ui.setAbort(controller);
       try{
-        if(a.command==="verify")return await runVerifyCommand(a.values,ui,workspace,{save:a.save,signal:controller.signal});
+        if(a.command==="verify")return await (await import("./verify-command.js")).runVerifyCommand(a.values,ui,workspace,{save:a.save,signal:controller.signal});
         if(!ui.interactive)throw Error("Independent review requires an interactive disclosure approval terminal");
         const c=await selectedConfig(a,workspace);if(!c.model)throw Error("Choose a model for review");
-        return await runReviewCommand(a.values,ui,workspace,makeProvider(c),{save:a.save,signal:controller.signal,redact:redactor(c.key)});
+        return await (await import("./verify-command.js")).runReviewCommand(a.values,ui,workspace,makeProvider(c),{save:a.save,signal:controller.signal,redact:redactor(c.key)});
       }finally{ui.setAbort(undefined);process.removeListener("SIGINT",cancel);}
     }
 
-    if(a.command==="mcp")return await runMcpCommand(a.values,ui,workspace.root);
+    if(a.command==="mcp")return await (await import("./mcp-command.js")).runMcpCommand(a.values,ui,workspace.root);
     if(a.command==="lsp"){
       const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);
-      try{ui.info(JSON.stringify(await runLspCommand(workspace,a.values,controller.signal),null,2));return 0;}
+      try{ui.info(JSON.stringify(await (await import("./lsp-command.js")).runLspCommand(workspace,a.values,controller.signal),null,2));return 0;}
       finally{process.removeListener("SIGINT",cancel);}
     }
     const store=a.save||a.command==="sessions"||a.command==="resume"?await Sessions.open(workspace.root):undefined;
@@ -338,7 +324,7 @@ async function main():Promise<number>{
       if(a.values.length&&!["list","refresh"].includes(a.values[0]!))throw Error("Use vell models list or refresh");
       const controller=new AbortController(),cancel=()=>controller.abort();process.once("SIGINT",cancel);
       try{
-        const catalog=await loadModelCatalog(c,makeProvider(c),{refresh:a.values[0]==="refresh",signal:controller.signal});
+        const catalog=await (await import("../core/model-catalog.js")).loadModelCatalog(c,makeProvider(c),{refresh:a.values[0]==="refresh",signal:controller.signal});
         const clean=redactor(c.key);
         for(const m of catalog.models)if(clean(m.id)===m.id)ui.info(clean(m.id+(m.contextWindow?" · "+m.contextWindow+" context tokens ("+(m.contextWindowSource??"catalogue")+")":"")));
         return 0;

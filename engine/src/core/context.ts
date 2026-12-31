@@ -2,7 +2,7 @@ import {performance} from "node:perf_hooks";
 import {byteLength,LIMITS} from "./limits.js";
 import {historyBytes,compactHistory,type Session,type Sessions,type CompactionRecord} from "./session.js";
 import type {ContextCompaction,Emit,Message,ToolSchema,Usage} from "./types.js";
-import {measureContext,type ContextSnapshot} from "./token-context.js";
+import {measureContext,modelContextLimit,type ContextSnapshot} from "./token-context.js";
 import {extractMemory,selectMemory,memoryMessage,excerptRelevance,retrieveRelevantMemory,MEMORY_BYTES,type MemoryExcerpt} from "./context-memory.js";
 
 export const CONTEXT_SOFT_BYTES=384*1024;
@@ -32,14 +32,16 @@ function prospective(s:Session,messages:Message[],memory=s.contextMemory??[],omi
   return {...s,messages,contextMemory:memory,omittedMessages:omitted};
 }
 function softExceeded(s:Session,tools:ToolSchema[],endpoint?:string,calibrationMargin=0):boolean{
+  if(contextBytes(s)>CONTEXT_SOFT_BYTES||contextMessages(s).length>3000)return true;
+  if(modelContextLimit(s.provider,s.model,endpoint??s.endpointIdentity)===null)return false;
   const snap=contextSnapshot(s,tools,undefined,endpoint);
-  return contextBytes(s)>CONTEXT_SOFT_BYTES||contextMessages(s).length>3000||
-    (snap.limit!==null&&snap.used+calibrationMargin>Math.max(0,snap.limit-snap.reserved)*.75);
+  return snap.limit!==null&&snap.used+calibrationMargin>Math.max(0,snap.limit-snap.reserved)*.75;
 }
 export function fitsContext(s:Session,tools:ToolSchema[]=[],endpoint?:string,reserve=true,calibrationMargin=0):boolean{
   const wire=contextMessages(s);
   if(historyBytes(wire)>LIMITS.contextBytes||wire.length>LIMITS.contextMessages)return false;
-  const snap=contextSnapshot(s,tools,undefined,endpoint);
+  if(modelContextLimit(s.provider,s.model,endpoint??s.endpointIdentity)===null)return true;
+  const snap=measureContext(s.provider,s.model,wire,tools,undefined,endpoint??s.endpointIdentity);
   return snap.limit===null||snap.used+(reserve?snap.reserved:0)+calibrationMargin<=snap.limit;
 }
 /** Return candidate cut starts at proper user blocks. Consecutive user

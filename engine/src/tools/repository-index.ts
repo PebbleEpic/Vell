@@ -3,11 +3,12 @@
  * not AST nodes, semantic matches, or cross-file resolution. The cache stores
  * only metadata and candidate symbol names, not source contents.
  */
-import { lstat, opendir } from "node:fs/promises";
 import path from "node:path";
-import type { BigIntStats } from "node:fs";
 import { byteLength, LIMITS, safeTerminal } from "../core/limits.js";
-import { Workspace, validRelative } from "./workspace.js";
+import { Workspace } from "./workspace.js";
+import { scanIndexDirectory, candidateCurrent, DirectoryScanError, type IndexCandidate } from "./index-scan.js";
+import { orderedBatch } from "./index-batch.js";
+import { containsIndexSecret, sensitiveIndexPath } from "./index-privacy.js";
 
 export const INDEX_LIMITS = Object.freeze({
   files: 2_000,
@@ -44,10 +45,6 @@ type Rule = Readonly<{ kind: SymbolKind; pattern: RegExp }>;
 
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 function active(signal?: AbortSignal): void { if (signal?.aborted) throw Error("Repository index cancelled"); }
-function identity(st: BigIntStats): string {
-  // Change time catches same-size edits even if modification time is restored.
-  return [st.dev, st.ino, st.mode, st.nlink, st.size, st.mtimeNs, st.ctimeNs].join(":");
-}
 function rule(kind: SymbolKind, pattern: RegExp): Rule { return { kind, pattern }; }
 
 // Deliberately anchored, bounded and linear-ish patterns. No dynamic user regex.
@@ -138,124 +135,144 @@ function hints(text: string, rules: readonly Rule[]): { symbols: SymbolHint[]; t
   return { symbols, truncated: false };
 }
 
+/** Score literal exact/prefix/substring before split identifier matches. */
+function pieces(text:string):Set<string>{
+ const folded=text.normalize("NFKC").replace(/([\p{Ll}\p{N}])([\p{Lu}])/gu,"$1 $2")
+   .replace(/([\p{Lu}])([\p{Lu}][\p{Ll}])/gu,"$1 $2").toLowerCase();
+ return new Set(folded.match(/[\p{L}\p{N}]+/gu)??[]);
+}
+type Ranked={hit:IndexHit;score:number;candidate:IndexCandidate};
+function matchScore(needle:string,queryPieces:ReadonlySet<string>,value:string,basename:string):number{
+ const key=value.normalize("NFKC").toLowerCase(),base=basename.normalize("NFKC").toLowerCase();
+ if(key===needle||base===needle)return 0;
+ if(key.startsWith(needle)||base.startsWith(needle))return 1;
+ if(key.includes(needle))return 2;
+ if(queryPieces.size<2||/[./\\]/u.test(needle))return -1;
+ const valuePieces=pieces(value);
+ return [...queryPieces].every(token=>valuePieces.has(token))?3:-1;
+}
 export class RepositoryIndex {
-  private cache = new Map<string, Entry>();
-  constructor(private readonly workspace: Workspace) {}
+ private cache=new Map<string,Entry>();
+ constructor(private readonly workspace:Workspace) {}
 
-  async search(request: IndexQuery, signal?: AbortSignal): Promise<IndexResult> {
-    active(signal);
-    const query = request.query;
-    const directory = request.directory ?? ".";
-    const kind = request.kind ?? "all";
-    const limit = request.limit ?? 40;
-    if (typeof query !== "string" || !query.trim() || byteLength(query) > 1024 || safeTerminal(query) !== query || /[\r\n\t]/u.test(query)) throw Error("Invalid repository query");
-    if (typeof directory !== "string" || !["all", "symbol", "file"].includes(kind) || !Number.isInteger(limit) || limit < 1 || limit > INDEX_LIMITS.hits) throw Error("Invalid repository query options");
-    await this.workspace.checked(directory, "directory");
-    const stats: IndexStats = { visited: 0, files: 0, reused: 0, read: 0, bytesRead: 0, skipped: 0, symbols: 0, truncated: false };
-    const needle = query.toLowerCase();
-    const next = new Map<string, Entry>();
-    const queue = [directory];
-    let cursor = 0;
-    let readBudget = 0;
-    const matches: { hit: IndexHit; score: number }[] = [];
-    const add = (hit: IndexHit, value: string) => {
-      const key = value.toLowerCase();
-      const basename = hit.kind === "file" ? key.split("/").at(-1)! : key;
-      const score = key === needle || basename === needle ? 0 : key.startsWith(needle) || basename.startsWith(needle) ? 1 : key.includes(needle) ? 2 : -1;
-      if (score >= 0) matches.push({ hit, score });
-    };
-    while (cursor < queue.length) {
-      active(signal);
-      if (stats.files >= INDEX_LIMITS.files || stats.visited >= INDEX_LIMITS.entries) { stats.truncated = true; break; }
-      const dir = queue[cursor++]!;
-      const children: { relative: string; directory: boolean }[] = [];
-      try {
-        const checked = await this.workspace.checked(dir, "directory");
-        for await (const child of await opendir(checked.absolute)) {
-          active(signal);
-          if (stats.visited >= INDEX_LIMITS.entries) { stats.truncated = true; break; }
-          stats.visited++;
-          const relative = dir === "." ? child.name : dir + "/" + child.name;
-          if (!validRelative(relative) || child.isSymbolicLink() || !(child.isDirectory() || child.isFile())) {
-            stats.skipped++;
-            continue;
-          }
-          children.push({ relative, directory: child.isDirectory() });
-        }
-      } catch (error) {
-        active(signal);
-        if (dir === directory) throw error;
-        stats.skipped++;
-        stats.truncated = true;
-        continue;
-      }
-      children.sort((a, b) => compare(a.relative, b.relative));
-      for (const child of children) {
-        active(signal);
-        const relative = child.relative;
-        if (child.directory) {
-          if (relative.split("/").length < INDEX_LIMITS.depth && queue.length < INDEX_LIMITS.directories) queue.push(relative);
-          else stats.truncated = true;
-          continue;
-        }
-        if (stats.files >= INDEX_LIMITS.files) { stats.truncated = true; break; }
-        try {
-          const checked = await this.workspace.checked(relative, "read");
-          const st = await lstat(checked.absolute, { bigint: true });
-          if (!st.isFile() || st.nlink !== 1n) { stats.skipped++; continue; }
-          stats.files++;
-          if (kind !== "symbol") add({ kind: "file", path: relative }, relative);
-          if (kind === "file") continue;
-          const rules = rulesByExt.get(path.extname(relative).toLowerCase());
-          if (!rules) continue;
-          if (st.size > BigInt(INDEX_LIMITS.fileBytes)) { stats.skipped++; stats.truncated = true; continue; }
-          const key = identity(st);
-          let entry = this.cache.get(relative);
-          if (entry?.identity === key) stats.reused++;
-          else {
-            const size = Number(st.size);
-            if (readBudget + size > INDEX_LIMITS.readBytes) { stats.truncated = true; continue; }
-            readBudget += size;
-            const text = await this.workspace.read(relative, size);
-            stats.bytesRead += byteLength(text);
-            stats.read++;
-            const after = await lstat(checked.absolute, { bigint: true });
-            if (identity(after) !== key) { stats.truncated = true; continue; }
-            const found = hints(text, rules);
-            entry = { identity: key, symbols: found.symbols, symbolsTruncated: found.truncated };
-          }
-          if (entry.symbolsTruncated) stats.truncated = true;
-          const remaining = INDEX_LIMITS.symbolsTotal - stats.symbols;
-          const symbols = entry.symbols.slice(0, remaining);
-          const capped = symbols.length !== entry.symbols.length;
-          if (capped) stats.truncated = true;
-          // Do not cache globally clipped entries: a later narrower query can
-          // recover their full per-file symbol set.
-          if (!capped) next.set(relative, entry);
-          stats.symbols += symbols.length;
-          for (const symbol of symbols) add({ kind: "symbol", path: relative, ...symbol }, symbol.name);
-        } catch {
-          active(signal);
-          stats.skipped++;
-          stats.truncated = true;
-        }
-      }
-    }
-    active(signal);
-    // Only commit a completed traversal. A cancelled search leaves the prior
-    // cache intact. This keeps the cache memory bounded to the current scope.
-    if (kind !== "file") this.cache = next;
-    matches.sort((a, b) => a.score - b.score || compare(a.hit.path, b.hit.path) ||
-      compare(a.hit.kind, b.hit.kind) ||
-      (a.hit.kind === "symbol" && b.hit.kind === "symbol" ? a.hit.line - b.hit.line || compare(a.hit.name, b.hit.name) : 0));
-    const hits: IndexHit[] = [];
-    let bytes = 0;
-    for (const { hit } of matches) {
-      const size = byteLength(JSON.stringify(hit)) + 1;
-      if (hits.length >= limit || bytes + size > INDEX_LIMITS.outputBytes) break;
-      hits.push(hit);
-      bytes += size;
-    }
-    return { hits, stats, truncated: stats.truncated || matches.length > hits.length };
+ /** Cache entries hold names and identity, not raw file content. Cross-scope
+  * reuse is bounded by file/symbol count. */
+ private updateCache(next:Map<string,Entry>,seen:Set<string>,directory:string,truncated:boolean){
+  const merged=new Map(this.cache);
+  const within=(p:string)=>directory==="."||p.startsWith(directory+"/");
+  for(const key of merged.keys()){
+   if(next.has(key)||seen.has(key)||(!truncated&&within(key)))merged.delete(key);
   }
+  for(const [key,entry] of next)merged.set(key,entry);
+  let symbols=0;for(const entry of merged.values())symbols+=entry.symbols.length;
+  while(merged.size>INDEX_LIMITS.files||symbols>INDEX_LIMITS.symbolsTotal){
+   const first=merged.keys().next().value;if(first===undefined)break;
+   symbols-=merged.get(first)!.symbols.length;merged.delete(first);
+  }
+  this.cache=merged;
+ }
+
+ async search(request:IndexQuery,signal?:AbortSignal):Promise<IndexResult>{
+  active(signal);
+  const query=request.query,directory=request.directory??".",kind=request.kind??"all",limit=request.limit??40;
+  if(typeof query!=="string"||!query.trim()||byteLength(query)>1024||safeTerminal(query)!==query||
+     /[\r\n\t\p{Cf}\p{Zl}\p{Zp}\ud800-\udfff]/u.test(query))throw Error("Invalid repository query");
+  if(typeof directory!=="string"||!["all","symbol","file"].includes(kind)||!Number.isInteger(limit)||
+     limit<1||limit>INDEX_LIMITS.hits)throw Error("Invalid repository query options");
+  await this.workspace.checked(directory,"directory");
+  if(sensitiveIndexPath(directory))throw Error("Unsafe project-relative path");
+  const stats:IndexStats={visited:0,files:0,reused:0,read:0,bytesRead:0,skipped:0,symbols:0,truncated:false};
+  const needle=query.normalize("NFKC").toLowerCase(),queryPieces=pieces(query),prior=this.cache;
+  const next=new Map<string,Entry>(),seen=new Set<string>(),queue=[directory],matches:Ranked[]=[];
+  let readBudget=0;
+  const add=(hit:IndexHit,value:string,candidate:IndexCandidate)=>{
+   const basename=hit.kind==="file"?path.posix.basename(value):value;
+   const score=matchScore(needle,queryPieces,value,basename);
+   if(score>=0)matches.push({hit,score,candidate});
+  };
+  for(let cursor=0;cursor<queue.length;cursor++){
+   active(signal);
+   if(stats.files>=INDEX_LIMITS.files||stats.visited>=INDEX_LIMITS.entries){stats.truncated=true;break;}
+   const dir=queue[cursor]!;
+   let listing;
+   try{listing=await scanIndexDirectory(this.workspace,dir,INDEX_LIMITS.entries-stats.visited,signal);}
+   catch(error){active(signal);if(dir===directory)throw error;
+    if(error instanceof DirectoryScanError)stats.visited+=error.visited;stats.skipped++;stats.truncated=true;continue;}
+   stats.visited+=listing.visited;stats.skipped+=listing.skipped;stats.truncated||=listing.truncated;
+   const reads:{candidate:IndexCandidate;rules:readonly Rule[]}[]=[];
+   // Reserve the read budget in deterministic path order before dispatch.
+   const rows:{candidate:IndexCandidate;entry?:Entry;readAt?:number}[]=[];
+   for(const candidate of listing.children){
+    active(signal);
+    const relative=candidate.path;
+    if(candidate.directory){
+     if(relative.split("/").length<INDEX_LIMITS.depth&&queue.length<INDEX_LIMITS.directories)queue.push(relative);
+     else stats.truncated=true;
+     continue;
+    }
+    if(stats.files>=INDEX_LIMITS.files){stats.truncated=true;break;}
+    stats.files++;seen.add(relative);
+    if(kind!=="symbol")add({kind:"file",path:relative},relative,candidate);
+    if(kind==="file")continue;
+    const rules=rulesByExt.get(path.extname(relative).toLowerCase());
+    if(!rules)continue;
+    if(candidate.size>INDEX_LIMITS.fileBytes){stats.skipped++;stats.truncated=true;continue;}
+    const cached=prior.get(relative);
+    if(cached?.identity===candidate.identity){stats.reused++;rows.push({candidate,entry:cached});continue;}
+    if(readBudget+candidate.size>INDEX_LIMITS.readBytes){stats.truncated=true;continue;}
+    readBudget+=candidate.size;rows.push({candidate,readAt:reads.length});reads.push({candidate,rules});
+   }
+   const loaded=await orderedBatch(reads,async({candidate,rules})=>{
+    try{
+     const text=await this.workspace.read(candidate.path,candidate.size,signal),bytes=byteLength(text);
+     if(!await candidateCurrent(this.workspace,candidate,signal))return {entry:null,bytes,read:true};
+     // Derive identifiers only after checking the source's identity and a
+     // conservative credential-pattern filter. No raw source is cached.
+     if(containsIndexSecret(text))return {entry:null,bytes,read:true};
+     const found=hints(text,rules);
+     const entry:Entry={identity:candidate.identity,symbols:found.symbols,symbolsTruncated:found.truncated};
+     return {entry,bytes,read:true};
+    }catch{active(signal);return {entry:null,bytes:0,read:false};}
+   },signal);
+   for(const row of rows){
+    active(signal);
+    let entry=row.entry;
+    if(row.readAt!==undefined){
+     const read=loaded[row.readAt]!;
+     stats.bytesRead+=read.bytes;if(read.read)stats.read++;
+     if(read.entry===null){stats.skipped++;stats.truncated=true;continue;}
+     entry=read.entry;
+    }
+    if(!entry)continue;
+    if(entry.symbolsTruncated)stats.truncated=true;
+    const remaining=INDEX_LIMITS.symbolsTotal-stats.symbols,symbols=entry.symbols.slice(0,remaining);
+    const capped=symbols.length!==entry.symbols.length;
+    if(capped)stats.truncated=true;else next.set(row.candidate.path,entry);
+    stats.symbols+=symbols.length;
+    for(const symbol of symbols)add({kind:"symbol",path:row.candidate.path,...symbol},symbol.name,row.candidate);
+   }
+  }
+  active(signal);
+  matches.sort((a,b)=>a.score-b.score||compare(a.hit.path,b.hit.path)||compare(a.hit.kind,b.hit.kind)||
+    (a.hit.kind==="symbol"&&b.hit.kind==="symbol"?a.hit.line-b.hit.line||compare(a.hit.name,b.hit.name):0));
+  // Recheck only potential returned files against the selected workspace
+  // before publishing a response. Changed identities are never returned.
+  const hits:IndexHit[]=[];const verified=new Map<string,boolean>();let bytes=0,examined=0;
+  for(let i=0;i<matches.length&&hits.length<limit;){
+   const batch=matches.slice(i,i+limit);i+=batch.length;
+   const unique=[...new Map(batch.map(m=>[m.candidate.path,m.candidate])).values()].filter(c=>!verified.has(c.path));
+   for(const [candidate,ok] of await orderedBatch(unique,async c=>[c,await candidateCurrent(this.workspace,c,signal)] as const,signal))
+     verified.set(candidate.path,ok);
+   for(const {hit,candidate} of batch){
+    examined++;
+    if(!verified.get(candidate.path)){stats.truncated=true;next.delete(candidate.path);continue;}
+    const size=byteLength(JSON.stringify(hit))+1;
+    if(hits.length>=limit||bytes+size>INDEX_LIMITS.outputBytes){i=matches.length;break;}
+    hits.push(hit);bytes+=size;
+   }
+  }
+  active(signal);await this.workspace.verifyRoot();active(signal);
+  if(kind!=="file")this.updateCache(next,seen,directory,stats.truncated);
+  return {hits,stats,truncated:stats.truncated||matches.length>hits.length||examined>hits.length};
+ }
 }

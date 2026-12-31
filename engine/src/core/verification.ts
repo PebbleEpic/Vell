@@ -12,7 +12,8 @@ import type {Approve,Provider,ToolCall} from "./types.js";
 import {runDelegation,type DelegationEvent,type DelegationReport,DELEGATION_LIMITS} from "./delegation.js";
 import {Workspace} from "../tools/workspace.js";
 import {inspectProject,type ProjectProfile} from "../tools/project-profile.js";
-import {runProcess} from "../tools/process.js";
+import {runProcess,ProcessError,type CommandResult,type TerminationEvidence} from "../tools/process.js";
+import {decodeTerminationEvidence,terminationUnconfirmed} from "../tools/process-evidence.js";
 import {invokeGit} from "../tools/git.js";
 import {Registry} from "../tools/registry.js";
 
@@ -29,7 +30,7 @@ const elapsed=(start:number)=>Math.round(performance.now()-start);
 function fit(s:string,n:number):string{if(byteLength(s)<=n)return s;const marker="\n[truncated]";const b=Buffer.from(s);let end=Math.max(0,n-byteLength(marker));while(end>0&&(b[end]!&0xc0)===0x80)end--;return b.subarray(0,end).toString("utf8")+marker;}
 export type CheckStatus="passed"|"failed"|"timeout"|"output_limit"|"denied"|"cancelled"|"unavailable"|"changed"|"not_run";
 const CHECK_STATUSES:readonly CheckStatus[]=["passed","failed","timeout","output_limit","denied","cancelled","unavailable","changed","not_run"];
-export type VerificationCheck={id:string;name:string;argv:string[];evidence:string;status:CheckStatus;stdout:string;stderr:string;exitCode:number|null;signal:string|null;durationMs:number;timedOut:boolean;truncated:boolean;reason?:string};
+export type VerificationCheck={id:string;name:string;argv:string[];evidence:string;status:CheckStatus;stdout:string;stderr:string;exitCode:number|null;signal:string|null;durationMs:number;timedOut:boolean;truncated:boolean;reason?:string;termination?:TerminationEvidence;cleanupUnconfirmed?:boolean};
 export type VerificationStatus="passed"|"failed"|"incomplete"|"cancelled"|"no_candidates";
 export type VerificationReport={version:1;id:string;workspace:string;startedAt:string;finishedAt:string;durationMs:number;status:VerificationStatus;candidateCount:number;selectedCount:number;checks:VerificationCheck[];notes:string[];persisted:boolean;persistenceError?:string};
 export type VerificationEvent=
@@ -97,6 +98,21 @@ function resultStatus(checks:VerificationCheck[],cancelled:boolean):Verification
   return checks.every(c=>c.status==="passed")?"passed":"incomplete";
 }
 function safeOutput(s:string,redact:(s:string)=>string,n=OUTPUT_BYTES){return fit(safeTerminal(redact(s)),n);}
+/** Current reports use structured process facts. Old reports remain readable:
+ * the historical prose marker is a conservative compatibility fallback.
+ */
+export function checkCleanupUnconfirmed(check:Pick<VerificationCheck,"termination"|"cleanupUnconfirmed"|"reason">):boolean{
+  if(check.cleanupUnconfirmed===true||check.termination&&terminationUnconfirmed(check.termination))return true;
+  if(check.termination||check.cleanupUnconfirmed===false)return false;
+  return /cleanup (?:was not confirmed|unconfirmed)/iu.test(check.reason??"");
+}
+function recordCommandResult(check:VerificationCheck,r:CommandResult,redact:(s:string)=>string){
+  check.exitCode=r.status;check.signal=r.signal;check.timedOut=r.timedOut;check.truncated=r.truncated;
+  check.termination=decodeTerminationEvidence(r.termination);
+  check.cleanupUnconfirmed=r.cleanupUnconfirmed===true||terminationUnconfirmed(check.termination);
+  check.stdout=safeOutput(r.stdout,redact);check.stderr=safeOutput(r.stderr,redact);
+}
+
 
 export async function verifyProject(workspace:Workspace,approve:Approve,options:VerifyOptions={}):Promise<VerificationReport>{
   const start=performance.now(),startedAt=new Date().toISOString(),redact=credentialRedactor(options.redact??noRedact);
@@ -107,7 +123,7 @@ export async function verifyProject(workspace:Workspace,approve:Approve,options:
   if(names.length>MAX_CHECKS||names.some(n=>typeof n!=="string"||!all.some(c=>c.name===n)))throw Error("Unknown verification check; candidates: "+(all.map(c=>c.name).join(", ")||"none"));
   const selected=all.filter(c=>!names.length||names.includes(c.name)),checks=selected.map(initial);
   const emit=(e:VerificationEvent)=>{try{options.onEvent?.(e);}catch{/* display sinks do not control verification */}};
-  const phase=(check:VerificationCheck,p:"queued"|"awaiting_approval"|"running"|"finished")=>emit({type:"check",phase:p,check:{...check,argv:check.argv.slice()}});
+  const phase=(check:VerificationCheck,p:"queued"|"awaiting_approval"|"running"|"finished")=>emit({type:"check",phase:p,check:{...check,argv:check.argv.slice(),...(check.termination?{termination:structuredClone(check.termination)}:{})}});
   checks.forEach(c=>phase(c,"queued"));
   // Keep a strict sequential bound and never infer success from unexecuted work.
   for(let i=0;i<selected.length;i++){
@@ -144,19 +160,26 @@ export async function verifyProject(workspace:Workspace,approve:Approve,options:
         pending[stream]+=text;const at=pending[stream].lastIndexOf("\n");
         if(at>=0){publish(stream,pending[stream].slice(0,at+1));pending[stream]=pending[stream].slice(at+1);}
       }});
-      check.exitCode=r.status;check.signal=r.signal;check.timedOut=r.timedOut;check.truncated=r.truncated;
-      check.stdout=safeOutput(r.stdout,redact);check.stderr=safeOutput(r.stderr,redact);
-      check.status=r.timedOut?"timeout":r.truncated?"output_limit":r.status===0&&r.signal===null?"passed":"failed";
+      recordCommandResult(check,r,redact);
+      check.status=r.timedOut?"timeout":r.truncated?"output_limit":r.status===0&&r.signal===null&&!check.cleanupUnconfirmed?"passed":"failed";
       if(r.timedOut)check.reason="Stopped at time limit; not a passing check";
       else if(r.truncated)check.reason="Stopped at output limit; not a passing check";
       else if(r.status!==0)check.reason="Process did not exit successfully";
-      if(r.cleanupUnconfirmed)check.reason=(check.reason??"Process stopped")+". Process-tree cleanup was not confirmed; inspect any remaining child processes."
+      if(check.cleanupUnconfirmed)check.reason=(check.reason??"Process stopped")+". Process-tree cleanup unconfirmed; inspect any remaining child processes."
     }catch(e){
-      check.status=options.signal?.aborted?"cancelled":"unavailable";
-      check.reason=options.signal?.aborted?(e instanceof Error&&e.message.includes("cleanup unconfirmed")?"Cancelled during execution; process-tree cleanup unconfirmed":"Cancelled during execution"):"Process could not be started or supervised";
+      if(e instanceof ProcessError&&e.result){
+        recordCommandResult(check,e.result,redact);
+      }else{
+        // If the process driver unexpectedly failed after dispatch, absence
+        // of a result is not proof that cleanup happened.
+        check.cleanupUnconfirmed=true;
+      }
+      check.status=options.signal?.aborted||check.termination?.reason==="cancelled"?"cancelled":"unavailable";
+      check.reason=(check.status==="cancelled"?"Cancelled during execution":"Process could not be started or supervised")+
+        (check.cleanupUnconfirmed?"; process-tree cleanup unconfirmed":"");
     }finally{
       publish("stdout",pending.stdout);publish("stderr",pending.stderr);
-      if(check.status==="cancelled"||check.status==="unavailable"){check.stdout=actual.stdout;check.stderr=actual.stderr;}
+      if((check.status==="cancelled"||check.status==="unavailable")&&!check.termination){check.stdout=actual.stdout;check.stderr=actual.stderr;}
       check.durationMs=elapsed(runStart);phase(check,"finished");
     }
     if(options.signal?.aborted)break;
@@ -197,8 +220,11 @@ function decodeReport(workspace:Workspace,input:unknown):VerificationReport{
   if(!validNum(r.candidateCount,MAX_CHECKS)||!validNum(r.selectedCount,MAX_CHECKS)||r.selectedCount!==r.checks.length||Number(r.selectedCount)>Number(r.candidateCount)||!validNum(r.durationMs,Number.MAX_SAFE_INTEGER))throw Error("Invalid verification counts");
   const checks:VerificationCheck[]=r.checks.map(v=>{
     const c=asObject(v);if(typeof c.id!=="string"||c.id.length>64||typeof c.name!=="string"||c.name.length>80||!Array.isArray(c.argv)||!c.argv.length||c.argv.length>8||c.argv.some(a=>typeof a!=="string"||byteLength(a)>4096)||typeof c.evidence!=="string"||byteLength(c.evidence)>1024||!CHECK_STATUSES.includes(c.status as CheckStatus)||typeof c.stdout!=="string"||typeof c.stderr!=="string"||byteLength(c.stdout)>OUTPUT_BYTES||byteLength(c.stderr)>OUTPUT_BYTES||!(c.exitCode===null||Number.isSafeInteger(c.exitCode))||!(c.signal===null||typeof c.signal==="string"&&c.signal.length<32)||!validNum(c.durationMs,Number.MAX_SAFE_INTEGER)||typeof c.timedOut!=="boolean"||typeof c.truncated!=="boolean")throw Error("Invalid verification check");
-    if(c.status==="passed"&&(c.exitCode!==0||c.timedOut||c.truncated||c.signal!==null))throw Error("Invalid passing evidence");
-    return {id:c.id,name:c.name,argv:[...(c.argv as string[])],evidence:c.evidence,status:c.status as CheckStatus,stdout:c.stdout,stderr:c.stderr,exitCode:c.exitCode as number|null,signal:c.signal as string|null,durationMs:Number(c.durationMs),timedOut:c.timedOut,truncated:c.truncated,...(typeof c.reason==="string"?{reason:fit(c.reason,512)}:{})};
+    const termination=c.termination===undefined?undefined:decodeTerminationEvidence(c.termination);
+    if(c.cleanupUnconfirmed!==undefined&&typeof c.cleanupUnconfirmed!=="boolean")throw Error("Invalid cleanup evidence flag");
+    if(c.status==="passed"&&(c.exitCode!==0||c.timedOut||c.truncated||c.signal!==null||c.cleanupUnconfirmed===true||
+      termination&&(termination.reason!=="completed"||termination.observedStatus?.status!==0||termination.observedStatus?.signal!==null||terminationUnconfirmed(termination))))throw Error("Invalid passing evidence");
+    return {id:c.id,name:c.name,argv:[...(c.argv as string[])],evidence:c.evidence,status:c.status as CheckStatus,stdout:c.stdout,stderr:c.stderr,exitCode:c.exitCode as number|null,signal:c.signal as string|null,durationMs:Number(c.durationMs),timedOut:c.timedOut,truncated:c.truncated,...(typeof c.reason==="string"?{reason:fit(c.reason,512)}:{}),...(termination?{termination}:{}),...(typeof c.cleanupUnconfirmed==="boolean"?{cleanupUnconfirmed:c.cleanupUnconfirmed}:{})};
   });
   if(resultStatus(checks,status==="cancelled")!==status)throw Error("Invalid verification outcome");
   return {version:1,id:r.id,workspace:r.workspace,startedAt:r.startedAt,finishedAt:r.finishedAt,durationMs:Number(r.durationMs),status:status as VerificationStatus,candidateCount:Number(r.candidateCount),selectedCount:Number(r.selectedCount),checks,notes:r.notes.filter((n):n is string=>typeof n==="string").map(n=>fit(n,1024)),persisted:true};

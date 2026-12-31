@@ -9,7 +9,7 @@ export type PolicyState="absent"|"active"|"disabled"|"blocked";
 const ACTION_ORDER:Record<PolicyAction,number>={baseline:0,review:1,deny:2};
 // Keep audit evidence limited to established native tool identifiers. Unknown
 // caller-controlled labels are replaced rather than persisting a possible secret.
-const NATIVE=new Set(["update_plan","get_plan","delegate","delegate_parallel","apply_patch","apply_changes","project_brief","mcp_list","mcp_call",
+const NATIVE=new Set(["discover_tools","update_plan","get_plan","delegate","delegate_parallel","apply_patch","apply_changes","project_brief","mcp_list","mcp_call",
   "lsp_query","search_repository","inspect_project","list_files","read_file","search_text","edit_file","write_file",
   "make_directory","run_command","repository_dependencies","git_status","git_branches","git_history","git_show",
   "git_blame","git_diff","git_stage","git_unstage","git_branch_create","git_branch_switch","git_commit","git_remotes",

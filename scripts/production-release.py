@@ -23,10 +23,10 @@ PERMITTED = {
     "build.sh", "build.ps1", "launch.mjs", "vell", "vell.cmd", "install.cmd", "scripts/install.mjs",
     "engine/package.json", "engine/package-lock.json", "engine/tsconfig.json",
     "reports/platform-compatibility.md", "reports/production-readiness.md",
-    "docs/installation.md", "docs/production-release.md", "docs/updater.md", "release/v0.0.7-notes.md", "release/v0.0.8-notes.md", "release/v0.0.9-notes.md",
+    "docs/installation.md", "docs/production-release.md", "docs/updater.md", "release/v0.0.7-notes.md", "release/v0.0.8-notes.md", "release/v0.0.9-notes.md","release/v0.1.0-notes.md",
     "reports/source-provenance.md", "reports/integration-status.md", "reports/unused-code.md",
     "reports/file-inventory.json", "reports/dependency-graph.json", "reports/tool-coverage.json",
-    "benchmarks/scripts/major-0.1.py", "benchmarks/scripts/bench.py", "benchmarks/scripts/compare-0.10.py", "benchmarks/scripts/coding_fixture.py", "reports/command-status.md",
+    "benchmarks/scripts/major-0.1.py", "benchmarks/scripts/major-0.2.py", "benchmarks/scripts/test_major_02.py", "benchmarks/scripts/context-cost-0.2.mjs","benchmarks/context-cost-0.2.0.json","benchmarks/process-supervision-0.2.0.json","benchmarks/index-regression.mjs","benchmarks/index-regression-results.json", "benchmarks/scripts/bench.py", "benchmarks/scripts/compare-0.10.py", "benchmarks/scripts/coding_fixture.py", "reports/command-status.md",
     "reports/tool-status.md", "reports/agent-status.md", "reports/provider-status.md",
     "reports/benchmark-status.md", "reports/ui-status.md",
     "notices/public/yoga-layout-3.2.1-LICENSE.txt",
@@ -388,12 +388,14 @@ def release(root: Path, out: Path, cache: str|None, offline: bool):
         run([sys.executable,"-m","unittest","discover","-s","scripts","-p","test_production_release.py"],stage,env)
         run([sys.executable,"-m","unittest","discover","-s","scripts","-p","test_release_version.py"],stage,env)
         run([sys.executable,"-m","unittest","discover","-s","scripts","-p","test_npm_package.py"],stage,env)
+        run([sys.executable,"-B","benchmarks/scripts/test_major_02.py"],stage,env)
         if sys.platform.startswith("linux"):
             run([sys.executable,"tests/production-acceptance.py","--out",str(Path(temp)/"acceptance.json")],stage,env)
             run([sys.executable,"tests/opencode-recovery-tui.py"],stage,env)
             run([sys.executable,"tests/connections-tui.py"],stage,env)
             run([sys.executable,"tests/live-stream-tui.py"],stage,env)
             run([sys.executable,"tests/operator-workspace-tui.py"],stage,env)
+            run([sys.executable,"tests/tool-routing-tui.py"],stage,env)
         run(["node","scripts/production-quality.mjs"],stage,env)
         runtime={}
         for p in ("launch.mjs","vell","vell.cmd","install.cmd","scripts/install.mjs","README.md","LICENSE","NOTICE",

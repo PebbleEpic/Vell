@@ -14,7 +14,21 @@ Local-first workflow · Provider choice · Reviewed tools · Durable context
 
 Vell combines a compact, monochrome terminal interface with an independent TypeScript agent engine. Work with APIs, a local inference server, or supported installed coding agents. Choose your model, see what is happening, and control changes to your repository.
 
-## New in 0.1.0 — Vell Workbench
+## New in 0.2.0 — Adaptive Runtime
+
+Vell's second major release focuses on **less wasted context, faster local inspection, safer execution, and honest recovery**, not another layer of cosmetic features.
+
+- **Adaptive tools.** Narrow, clearly scoped native requests advertise a smaller schema set. Missing capabilities can be discovered for the next request; ambiguous prompts retain the complete mode allowlist. Discovery never changes permission rules. Set `VELL_TOOL_SELECTION=full` to opt out.
+- **Lower context overhead.** Immutable canonical schema token counts are cached by encoding; mutable schemas are always measured afresh. Unknown model context windows remain estimates. The context panel shows the actual selected tool scope separately from full capability planning.
+- **Fast local inspection.** Bounded parallel metadata checks, relevance-based incremental indexes and exact evidence revalidation; no speculative project execution.
+- **Provider transport.** More precise identity, cancellation, timeouts and safe failure evidence. A bounded catalogue GET retry may recover transient failures; paid generation POSTs and incomplete streams are never replayed automatically.
+- **Command supervision.** POSIX owned process groups with explicit cleanup evidence, bounded byte accounting, safe UTF-8 streaming and cancellation. Windows direct-child termination reports descendant uncertainty; this is not a sandbox.
+- **Safer changes.** Multi-file writes maintain durable pre-dispatch intent and compare exact ownership before compensation. `vell changes plan ID` inspects recovery evidence without modifying files.
+- **Live project policy.** No cached negative policy result. Re-check after an approval before dispatch; a newly installed denial overrides a prior approval.
+
+See [adaptive tool routing](docs/tool-selection.md), [provider reliability](docs/provider-reliability.md), [change sets](docs/change-sets.md), [process reliability](docs/process-reliability.md) and [evaluation evidence](reports/major-0.2-evaluation.md). Controlled local protocol benchmarks do not establish live-model superiority over another agent.
+
+## Previous: 0.1.0 — Vell Workbench
 
 A major local-agent architecture release, designed for deliberate, inspectable work across providers.
 
@@ -64,7 +78,7 @@ Requires [Node.js](https://nodejs.org/) **22.18 or newer**. No Vell account is r
 Download the npm **.tgz** from the same reviewed release. Run the following from the directory containing it:
 
 ```sh
-npm install -g ./vell-cli-0.1.0.tgz --ignore-scripts --no-audit --no-fund
+npm install -g ./vell-cli-0.2.0.tgz --ignore-scripts --no-audit --no-fund
 vell version
 vell
 ```
@@ -73,7 +87,7 @@ On Windows, use `npm.cmd` and `vell.cmd` if PowerShell blocks npm's standard uns
 
 ### Standalone setup
 
-Download `Vell-0.1.0-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.1.0_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
+Download `Vell-0.2.0-User-Setup.zip` and extract it. On Windows, run `Install-Vell.cmd`; on Linux/macOS, run `sh install-vell.sh`. It verifies every bundled runtime file, stages a permanent user-owned copy, and registers the launcher. Run `vell version` to verify. Linux additionally supports the actual Debian package `vell_0.2.0_all.deb`. No Node runtime is bundled; keep your own Node installation up to date.
 
 ### Portable runtime
 

@@ -6,7 +6,7 @@ import {lstat,opendir} from "node:fs/promises";
 import path from "node:path";
 import type {BigIntStats} from "node:fs";
 import {asObject,byteLength,LIMITS,safeTerminal} from "../core/limits.js";
-import type {Approve,ToolCall,ToolSchema} from "../core/types.js";
+import type {Approve,ToolCall} from "../core/types.js";
 import {Workspace,validRelative} from "./workspace.js";
 
 export const DEPENDENCY_LIMITS=Object.freeze({files:2000,directories:2000,entries:LIMITS.walkEntries,depth:16,pathBytes:2*1024*1024,fileBytes:LIMITS.fileBytes,readBytes:LIMITS.searchBytes,refsPerFile:128,refsTotal:10000,specifierBytes:300,outputBytes:24*1024,results:100,impactDepth:4});
@@ -424,7 +424,8 @@ export class DependencyGraph{
   }
 }
 const graphs=new WeakMap<Workspace,DependencyGraph>();
-export const dependencySchemas:ToolSchema[]=[{name:"repository_dependencies",description:"Find locally resolved lexical imports/re-exports/require references, reverse dependents and bounded change impact. Source paths and literal references require approval. Not an AST, package resolver or call graph.",parameters:{type:"object",properties:{path:{type:"string",description:"Specific safe workspace-relative target file"},directory:{type:"string",description:"Optional bounded containing directory; default workspace"},direction:{type:"string",enum:["dependencies","dependents","impact","both"]},depth:{type:"integer",minimum:1,maximum:4},limit:{type:"integer",minimum:1,maximum:100}},required:["path"],additionalProperties:false}}];
+import { dependencySchemas } from "./dependency-graph-schema.js";
+export { dependencySchemas } from "./dependency-graph-schema.js";
 type Result={status:"ok"|"denied"|"error"|"cancelled";content:string};
 export async function invokeDependencies(workspace:Workspace,call:ToolCall,approve:Approve,redact:(s:string)=>string,signal?:AbortSignal,onPhase:(phase:"awaiting_approval"|"running",detail:string)=>void=()=>{}):Promise<Result>{
   try{

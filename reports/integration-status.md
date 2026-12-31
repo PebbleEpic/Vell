@@ -16,25 +16,25 @@ Run the scanner after final clean build and package filtering. See `file-invento
 <!-- AUDIT-SNAPSHOT-BEGIN -->
 ## Measured static snapshot
 
-Project package: `@vell/cli`, version `0.1.0`. Parser: TypeScript 5.9.3.
+Project package: `@vell/cli`, version `0.2.0`. Parser: TypeScript 5.9.3.
 
 | Evidence | Count |
 |---|---:|
-| Regular files classified | 558 / 558 |
-| TypeScript/JavaScript AST source files | 223 |
+| Regular files classified | 630 / 630 |
+| TypeScript/JavaScript AST source files | 261 |
 | AST syntax diagnostics | 0 |
 | Unresolved/undeclared literal import candidates | 0 |
-| Computed require/import sites | 6 |
+| Computed require/import sites | 13 |
 | Literal runtime import SCC cycles | 0 |
 | Actual local UI bundle input files (build metadata) | 16 |
-| Runtime-reachable source files | 127 |
-| Runtime source with candidate literal test path | 104 / 127 |
+| Runtime-reachable source files | 148 |
+| Runtime source with candidate literal test path | 125 / 148 |
 | Type-only contracts | 2 |
-| Unproven/other-role review queue | 5 |
+| Unproven/other-role review queue | 6 |
 | Known archived-original full-file/path matches | not compared |
 | Archived-original inputs named by build metadata | not compared |
 
-Source-package allowlist snapshot: **351 classified regular files + 15 derived audit/report paths = 366 candidate paths**; 0 unclassified candidate paths. 207 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
+Source-package allowlist snapshot: **401 classified regular files + 16 derived audit/report paths = 417 candidate paths**; 0 unclassified candidate paths. 229 other working-tree regular files are classified but not selected. Review/package hashes are generated separately after these reports; report paths are explicitly excluded from self-hashing.
 
 | Lockfile | Package records | Required missing runtime declaration edges |
 |---|---:|---:|

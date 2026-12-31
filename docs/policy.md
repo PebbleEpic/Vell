@@ -108,3 +108,7 @@ The fixture tests exercise real persistent policy state, identity and checksum v
 `loadProjectPolicy(workspace, base?)` provides a local decision snapshot; state is absent, active, disabled or blocked. `decide(toolName, rawArguments?)` returns a restrictive supplementary action with a typed reason and profile revision. `recordDecision(toolName, decision, actualOutcome?)` writes the optional metadata event without accepting raw arguments or prompt/result strings. A consumer must retain the original mode restrictions, handle review for formerly unreviewed calls, never execute a denied invocation, and surface an enabled-audit logging failure rather than claim the event was stored.
 
 Legacy session state located inside a project does not imply a policy exists. If the policy namespace is absent, baseline behavior remains; creating a policy there is prohibited, and an existing workspace-local policy namespace is rejected.
+
+### 0.2 policy dispatch revalidation
+
+The native registry checks the namespace before lazy-loading full policy parsing. No negative result is cached: a namespace created between calls is visible at the next dispatch. After explicit approval, the workspace and policy are checked again before execution, so a new deny rule defeats prior approval. Existing scoped approvals still apply. The optional audit records policy decisions (including rechecks), not a unique tool invocation count. Virtual discovery is also subject to restrictive policy decisions. This is not an OS sandbox or atomic guarantee against concurrent external state changes.

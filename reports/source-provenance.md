@@ -44,3 +44,7 @@ No private archive modules or third-party implementations were imported.
 ### 0.1.0 follow-up
 
 The release starts from the reviewed 0.0.9 source tree. Project intelligence, memory, skillpacks, worktrees, model routing, automation, evaluation, policies and coordinated changes are independently written code and tests; upstream documentation is a reference only. The prior private archive is not an input or a new audit target.
+
+### 0.2.0 follow-up
+
+Starts from the exact reviewed and published 0.1.0 source and workflow tree. Adaptive schema selection, cache and policy dispatch changes, bounded metadata/index improvements, provider transport, supervised execution and staged change recovery are original first-party engineering. New benchmark fixtures are original and use a local loopback provider. Existing distribution notices and source provenance remain in place; the private archive was not used as a new release input.

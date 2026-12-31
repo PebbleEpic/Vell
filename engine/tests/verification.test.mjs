@@ -71,8 +71,13 @@ test("cancellation stops the active process and leaves remaining checks not run"
   const f=await fixture(t,{test:script("console.log('started');setTimeout(()=>{},10000)"),build:script("require('node:fs').writeFileSync('bad.txt','x')")});
   const controller=new AbortController();let timer;
   try{
-    const r=await verifyProject(f.workspace,allow,{signal:controller.signal,onEvent:e=>{if(e.type==="output"&&e.text.includes("started")&&!timer)timer=setTimeout(()=>controller.abort(),20);}});
+    const r=await verifyProject(f.workspace,allow,{signal:controller.signal,save:true,stateDir:f.state,onEvent:e=>{if(e.type==="output"&&e.text.includes("started")&&!timer)timer=setTimeout(()=>controller.abort(),20);}});
     assert.equal(r.status,"cancelled");assert.equal(r.checks[0].status,"cancelled");assert.equal(r.checks[1].status,"not_run");assert.match(r.checks[1].reason,/cancelled/);await assert.rejects(access(file(f.repo,"bad.txt")));
+    assert.equal(r.checks[0].termination.reason,"cancelled");assert.equal(r.checks[0].termination.commandSpawnObserved,true);
+    assert.equal(r.checks[0].cleanupUnconfirmed,process.platform==="win32");
+    const persisted=await latestVerification(f.workspace,f.state);
+    assert.deepEqual(persisted.checks[0].termination,r.checks[0].termination);
+
   }finally{clearTimeout(timer);}
 });
 test("streaming and persisted output redact model keys split across process chunks",async t=>{

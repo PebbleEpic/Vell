@@ -1,24 +1,13 @@
-import type {Approve,ToolSchema} from "../core/types.js";
+import type {Approve} from "../core/types.js";
 import {asObject,byteLength,LIMITS} from "../core/limits.js";
 import type {Workspace} from "./workspace.js";
-import {preparePatch,commitPatch,type PreparedPatch} from "./patch.js";
+import {preparePatch,type PreparedPatch} from "./patch.js";
 import {ChangeJournal} from "../changes/journal.js";
 import {CHANGE_LIMITS as L,pathKey,hashText,type ChangeFile,type ChangeSetResult,type ChangeRecord,type RecordState} from "../changes/model.js";
 import {abort,snapshot,sameSnapshot,observe,type ExactSnapshot} from "../changes/snapshot.js";
+import {GuardedReplacement} from "../changes/writer.js";
+export {changeSetSchema} from "./change-set-schema.js";
 
-export const changeSetSchema:ToolSchema={
-  name:"apply_changes",
-  description:"Review exact hunks across 2–8 existing files before writes. Durable local journal. Roll back confirmed edits on failure only when exact state still matches; not a filesystem transaction.",
-  parameters:{type:"object",additionalProperties:false,required:["files"],properties:{
-    files:{type:"array",minItems:2,maxItems:L.files,items:{type:"object",additionalProperties:false,required:["path","hunks"],properties:{
-      path:{type:"string",description:"Existing safe project-relative text file"},
-      hunks:{type:"array",minItems:1,maxItems:L.hunksPerFile,items:{type:"object",additionalProperties:false,required:["old","new"],properties:{
-        old:{type:"string",description:"Unique nonempty exact original text"},
-        new:{type:"string",description:"Exact replacement text"}
-      }}}
-    }}}
-  }}
-};
 export type ChangeSetOptions={
   save?:boolean;
   stateDir?:string;
@@ -51,6 +40,7 @@ async function prepare(workspace:Workspace,input:unknown,options:ChangeSetOption
     const patch=await preparePatch(workspace,raw,options.signal);
     const before=await snapshot(workspace,patch.path,options.signal);
     if(before.text!==patch.before)throw Error("File changed during change-set preparation");
+    if((BigInt(before.identity.split(":")[3]!)&0o7000n)!==0n)throw Error("Special file modes cannot be preserved by reviewed replacements");
     if(identities.has(before.fileKey))throw Error("Two paths refer to the same existing file");
     identities.add(before.fileKey);
     previewBytes+=byteLength(patch.approval.detail);
@@ -58,7 +48,7 @@ async function prepare(workspace:Workspace,input:unknown,options:ChangeSetOption
     if(previewBytes>L.previewBytesTotal||contentBytes>L.contentBytesTotal)throw Error("Change-set exceeds complete review or memory bounds; split it");
     if(options.redact&&options.redact(patch.approval.detail)!==patch.approval.detail)throw Error("Change-set preview contains configured sensitive text; refused instead of redacting an exact preview");
     files.push({patch,before});
-    rows.push({path:patch.path,beforeHash:before.hash,afterHash:hashText(patch.after),state:"pending"});
+    rows.push({path:patch.path,beforeHash:before.hash,afterHash:hashText(patch.after),beforeIdentity:before.identity,state:"pending"});
   }
   return {files,rows};
 }
@@ -66,7 +56,9 @@ function status(options:ChangeSetOptions,phase:"awaiting_approval"|"running",det
   try{options.onStatus?.(phase,detail);}catch{/* UI does not control execution */}
 }
 function result(status:ChangeSetResult["status"],summary:string,files:ChangeFile[],id?:string):ChangeSetResult{
-  return {status,summary,files:files.map(f=>({...f})),...(id?{id}:{})};
+  // Internal identity tokens and temporary names remain in the private ledger.
+  // Tool callers need user-facing hashes and states, not staging internals.
+  return {status,summary,files:files.map(({path,beforeHash,afterHash,state,observation,observedHash})=>({path,beforeHash,afterHash,state,...(observation?{observation}:{}),...(observedHash?{observedHash}:{})})),...(id?{id}:{})};
 }
 async function preflight(workspace:Workspace,files:PreparedFile[],signal?:AbortSignal):Promise<void>{
   const seen=new Set<string>();
@@ -79,7 +71,7 @@ async function preflight(workspace:Workspace,files:PreparedFile[],signal?:AbortS
 }
 async function observeAll(workspace:Workspace,rows:ChangeFile[]):Promise<void>{
   for(const row of rows){
-    const state=await observe(workspace,row);delete row.observedHash;Object.assign(row,state);
+    const state=await observe(workspace,row);delete row.observedHash;delete row.observedIdentity;Object.assign(row,state);
   }
 }
 /**
@@ -90,11 +82,17 @@ async function observeAll(workspace:Workspace,rows:ChangeFile[]):Promise<void>{
 export async function applyChanges(workspace:Workspace,input:unknown,approve:Approve,options:ChangeSetOptions={}):Promise<ChangeSetResult>{
   if(options.save===false)throw Error("No-save mode refuses durable multi-file changes; use reviewed single-file tools instead");
   const {files,rows}=await prepare(workspace,input,options);
+  // Refuse a blocked/unsafe existing ledger before asking the human to
+  // review a batch that cannot start. This check is read-only; begin still
+  // takes the transactional gate after every approval.
+  const existing=await ChangeJournal.open(workspace,{readOnly:true,...(options.stateDir?{stateDir:options.stateDir}:{})});
+  if(existing)try{existing.assertAvailable();}finally{existing.close();}
+  const reviewSummary=files.map(f=>"  "+f.patch.path+" ("+f.patch.hunks.length+" "+(f.patch.hunks.length===1?"hunk":"hunks")+")").join("\n");
   for(let i=0;i<files.length;i++){
     const f=files[i]!;
     if(options.signal?.aborted)return result("cancelled","Cancelled before any changes or journal creation.",rows);
     const title="Change set · file "+(i+1)+" of "+files.length;
-    const detail=f.patch.approval.detail+"\n\nAll "+files.length+" files are reviewed before any write. Individual replacements are not one atomic transaction. If later work fails, Vell attempts to restore confirmed earlier writes only while their exact state still matches. Local journal contains hashes and outcomes, not file content.";
+    const detail=(i===0?"Batch review · "+files.length+" files\n"+reviewSummary+"\n\n":"")+f.patch.approval.detail+"\n\nAll "+files.length+" files must be approved before any write. Individual replacements are not one atomic transaction. If later work fails, Vell attempts to restore confirmed earlier writes only while their exact state still matches. Local journal contains hashes, file identity, write intent and outcomes, not file content. Temporary staged text is written beside the target after approval; an interruption may leave it for manual inspection.";
     if(options.redact&&options.redact(detail)!==detail)throw Error("Change-set approval contains configured sensitive text; refused");
     status(options,"awaiting_approval",title);
     let allowed=false;
@@ -136,27 +134,33 @@ export async function applyChanges(workspace:Workspace,input:unknown,approve:App
       }catch{
         row.state="not_applied";failures.push("Pre-write conflict or cancellation: "+row.path);break;
       }
-      row.state="applying";save();
-      // If cancellation arrives after recording applying but before invoking
-      // the write, avoid dispatching and explicitly record not_applied.
-      if(options.signal?.aborted){row.state="not_applied";save();failures.push("Cancelled before replacement");break;}
-      status(options,"running","Applying "+row.path);
-      writesAttempted++;
+      let writer:GuardedReplacement|undefined;
       try{
-        await commitPatch(workspace,f.patch,options.signal);
-        const after=await snapshot(workspace,f.patch.path);
+        writer=await GuardedReplacement.prepare(workspace,row.path,f.before,f.patch.after,options.signal);
+        row.state="applying";row.applyIntent=writer.reserved;save();
+        status(options,"running","Staging "+row.path);
+        row.applyIntent=await writer.stage(options.signal);save();
+        // The durable staged receipt precedes dispatch. A crashed/failed writer
+        // must not acquire ownership from an after-hash alone.
+        if(options.signal?.aborted)throw Error("Cancelled before replacement");
+        status(options,"running","Applying "+row.path);
+        writesAttempted++;
+        const after=await writer.dispatch(row.applyIntent,options.signal,()=>status(options,"running","Verifying "+row.path));
         if(after.text!==f.patch.after||after.hash!==row.afterHash)throw Error("Post-write verification mismatch");
-        f.after=after;row.state="applied";row.observation="after";row.observedHash=after.hash;
-      }catch{
-        const observed=await observe(workspace,row),observation=observed.observation;delete row.observedHash;Object.assign(row,observed);
+        f.after=after;row.afterIdentity=after.identity;row.state="applied";row.observation="after";row.observedHash=after.hash;row.observedIdentity=after.identity;
+      }catch(e){
+        if(journalFailure)throw e;
+        const observed=await observe(workspace,row),observation=observed.observation;delete row.observedHash;delete row.observedIdentity;Object.assign(row,observed);
         // A failed/uncertain writer may have completed an effect. Never take
         // ownership of an observed after-state solely on hash equality.
         row.state=observation==="before"?"not_applied":observation==="other"?"conflict":"uncertain";
+        if(!row.applyIntent)row.state="not_applied";
         failures.push("Replacement did not verify: "+row.path);
-        save();
-        break;
+      }finally{
+        if(writer&&!await writer.release()){row.state="uncertain";failures.push("Unverified staging entry retained: "+row.path);}
       }
       save();
+      if(failures.length)break;
     }
     if(!failures.length&&!options.signal?.aborted&&rows.every(r=>r.state==="applied")){
       // Final all-after verification detects edits made after each file's
@@ -165,7 +169,7 @@ export async function applyChanges(workspace:Workspace,input:unknown,approve:App
         const f=files[i]!,row=rows[i]!;
         try{
           if(!f.after||!sameSnapshot(f.after,await snapshot(workspace,row.path)))throw Error("Changed after write");
-          row.observation="after";row.observedHash=f.after.hash;
+          row.observation="after";row.observedHash=f.after.hash;row.observedIdentity=f.after.identity;
         }catch{row.state="conflict";failures.push("File changed after replacement: "+row.path);}
       }
       if(!failures.length){
@@ -182,22 +186,28 @@ export async function applyChanges(workspace:Workspace,input:unknown,approve:App
       try{
         if(!sameSnapshot(f.after,await snapshot(workspace,row.path)))throw Error("Post-write state changed");
       }catch{row.state="conflict";failures.push("Compensation refused for changed file: "+row.path);continue;}
-      row.state="rolling_back";save();
-      status(options,"running","Restoring "+row.path);
+      let restoration:GuardedReplacement|undefined;
       try{
-        if(!sameSnapshot(f.after,await snapshot(workspace,row.path)))throw Error("Post-write state changed before restoration");
-        await workspace.atomicWrite(row.path,f.after.text,f.before.text);
-        const restored=await snapshot(workspace,row.path);
+        restoration=await GuardedReplacement.prepare(workspace,row.path,f.after,f.before.text);
+        row.state="rolling_back";row.rollbackIntent=restoration.reserved;save();
+        status(options,"running","Staging restoration "+row.path);
+        row.rollbackIntent=await restoration.stage();save();
+        status(options,"running","Restoring "+row.path);
+        const restored=await restoration.dispatch(row.rollbackIntent,undefined,()=>status(options,"running","Verifying restoration "+row.path));
         if(restored.text!==f.before.text)throw Error("Restoration did not verify");
-        row.state="rolled_back";row.observation="before";row.observedHash=restored.hash;
-      }catch{
-        row.state="uncertain";failures.push("Restoration did not verify: "+row.path);
+        row.restoredIdentity=restored.identity;row.state="rolled_back";row.observation="before";row.observedHash=restored.hash;row.observedIdentity=restored.identity;
+      }catch(e){
+        if(journalFailure)throw e;
+        row.state=row.rollbackIntent?"uncertain":"conflict";failures.push("Restoration did not verify: "+row.path);
+      }finally{
+        if(restoration&&!await restoration.release()){row.state="uncertain";failures.push("Unverified restoration stage retained: "+row.path);}
       }
       save();
     }
     for(const row of rows)if(row.state==="pending")row.state="not_applied";
     await observeAll(workspace,rows);
-    if(writesAttempted===0){
+    for(const row of rows)if(row.state==="rolled_back"&&row.restoredIdentity!==row.observedIdentity)row.state="conflict";
+    if(writesAttempted===0&&rows.every(r=>r.state==="not_applied")){
       save("unchanged");
       return result(options.signal?.aborted?"cancelled":"unchanged","No replacement was dispatched.",rows,record.id);
     }

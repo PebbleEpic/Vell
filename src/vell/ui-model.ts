@@ -36,3 +36,22 @@ export function safeNotice(message:string):string{
  // Raw internal UUIDs do not belong in routine transcript/status text.
  return message.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,"[saved session]");
 }
+
+import type {TransportEvent} from "@vell/engine/providers/index";
+/** Only actual transport observations drive these labels. Never infer waiting
+ * on private reasoning or imply an inference retry from a catalogue retry. */
+export function transportActivityLabel(event:TransportEvent):string{
+ switch(event.phase){
+  case "attempt":return event.method==="GET"?(event.attempt>1?"Retrying catalogue connection":"Connecting to catalogue"):"Connecting to provider";
+  case "retry_wait":return "Catalogue retry scheduled · "+Math.max(0,Math.round(event.delayMs))+"ms";
+  case "headers":
+   if(event.status===401)return "Credential rejected";
+   if(event.status===403)return "Provider access denied";
+   if(event.status===402)return "Billing or credits required";
+   if(event.status===429)return "Rate limit or quota reached";
+   if(event.status>=500)return "Provider temporarily unavailable";
+   if(event.status>=400)return "Provider rejected request";
+   return "Provider response received";
+  case "body_end":return event.completion==="body_complete"?"Response received · processing":event.completion==="body_interrupted"?"Provider response interrupted":"Response stream closed";
+ }
+}

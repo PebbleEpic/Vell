@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import type {Workspace} from "../tools/workspace.js";
 import {inspectProject} from "../tools/project-profile.js";
-import {verifyProject,type VerificationReport} from "../core/verification.js";
+import {verifyProject,checkCleanupUnconfirmed,type VerificationReport} from "../core/verification.js";
 import type {Approve} from "../core/types.js";
 import {AUTOMATION_LIMITS as L,type Claim,type Evidence,type Run,type RunStatus} from "./types.js";
 import {AutomationStore} from "./store.js";
@@ -11,7 +11,7 @@ type Outcome=Exclude<RunStatus,"running">;
 export type RunOptions={signal?:AbortSignal;onStatus?:(message:string)=>void};
 export type RunResult={kind:"finished";run:Run}|{kind:"denied"|"changed"|"cancelled"};
 function log(options:RunOptions,s:string){try{options.onStatus?.(s);}catch{/* Reporting cannot dispatch or change a job. */}}
-function verificationEvidence(report:VerificationReport):{status:Outcome;evidence:Evidence}{
+export function verificationEvidence(report:VerificationReport):{status:Outcome;evidence:Evidence}{
   // Persist concrete process outcomes and redacted output digests, rather
   // than raw output that may contain project secrets or personal data.
   const checks=report.checks.map(c=>({
@@ -27,7 +27,8 @@ function verificationEvidence(report:VerificationReport):{status:Outcome;evidenc
     stderrBytes:Buffer.byteLength(c.stderr),
     stdoutSha256:createHash("sha256").update(c.stdout).digest("hex"),
     stderrSha256:createHash("sha256").update(c.stderr).digest("hex"),
-    cleanupUnconfirmed:c.reason?.includes("cleanup unconfirmed")??false
+    cleanupUnconfirmed:checkCleanupUnconfirmed(c),
+    ...(c.termination?{termination:c.termination}:{})
   }));
   const allDenied=checks.length>0&&checks.every(c=>c.status==="denied");
   const uncertain=checks.some(c=>c.cleanupUnconfirmed);

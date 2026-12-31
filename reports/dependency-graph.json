@@ -2,7 +2,7 @@
   "schema": 1,
   "parser": "TypeScript 5.9.3",
   "coverage": {
-    "parsedSourceFiles": 223,
+    "parsedSourceFiles": 261,
     "originalArchiveMetadataNodes": 0,
     "parseDiagnostics": []
   },
@@ -81,10 +81,13 @@
     "engine/src/automation/types.ts",
     "engine/src/changes/journal.ts",
     "engine/src/changes/model.ts",
+    "engine/src/changes/recovery.ts",
     "engine/src/changes/snapshot.ts",
+    "engine/src/changes/writer.ts",
     "engine/src/cli/args.ts",
     "engine/src/cli/automation-command.ts",
     "engine/src/cli/brief-command.ts",
+    "engine/src/cli/change-plan-command.ts",
     "engine/src/cli/changes-command.ts",
     "engine/src/cli/compare-command.ts",
     "engine/src/cli/eval-command.ts",
@@ -113,6 +116,7 @@
     "engine/src/core/delegation.ts",
     "engine/src/core/goal-runtime.ts",
     "engine/src/core/goal-store.ts",
+    "engine/src/core/immutable-schema.ts",
     "engine/src/core/limits.ts",
     "engine/src/core/mode-policy.ts",
     "engine/src/core/model-catalog.ts",
@@ -124,6 +128,7 @@
     "engine/src/core/skills.ts",
     "engine/src/core/stream-activity.ts",
     "engine/src/core/token-context.ts",
+    "engine/src/core/tool-selection.ts",
     "engine/src/core/verification.ts",
     "engine/src/core/workflow.ts",
     "engine/src/eval/builtin.ts",
@@ -141,6 +146,8 @@
     "engine/src/external/store.ts",
     "engine/src/external/t3-interop.ts",
     "engine/src/external/team.ts",
+    "engine/src/intelligence/brief-inventory.ts",
+    "engine/src/intelligence/brief-lexicon.ts",
     "engine/src/intelligence/brief-search.ts",
     "engine/src/intelligence/brief-types.ts",
     "engine/src/intelligence/project-brief.ts",
@@ -150,14 +157,17 @@
     "engine/src/memory/types.ts",
     "engine/src/policy/files.ts",
     "engine/src/policy/index.ts",
+    "engine/src/policy/probe.ts",
     "engine/src/policy/schema.ts",
     "engine/src/policy/store.ts",
     "engine/src/protocol/lsp.ts",
     "engine/src/protocol/mcp.ts",
     "engine/src/providers/anthropic.ts",
+    "engine/src/providers/completion-privacy.ts",
     "engine/src/providers/http.ts",
     "engine/src/providers/index.ts",
     "engine/src/providers/openai.ts",
+    "engine/src/providers/stream-integrity.ts",
     "engine/src/routes/profiles.ts",
     "engine/src/routes/runtime.ts",
     "engine/src/routes/store.ts",
@@ -165,18 +175,29 @@
     "engine/src/skillpacks/draft.ts",
     "engine/src/skillpacks/manifest.ts",
     "engine/src/skillpacks/store.ts",
+    "engine/src/tools/change-set-schema.ts",
     "engine/src/tools/change-set.ts",
     "engine/src/tools/checkpoint.ts",
+    "engine/src/tools/dependency-graph-schema.ts",
     "engine/src/tools/dependency-graph.ts",
+    "engine/src/tools/git-schema.ts",
     "engine/src/tools/git.ts",
+    "engine/src/tools/index-batch.ts",
+    "engine/src/tools/index-privacy.ts",
+    "engine/src/tools/index-scan.ts",
     "engine/src/tools/patch.ts",
     "engine/src/tools/path-inventory.ts",
+    "engine/src/tools/process-evidence.ts",
+    "engine/src/tools/process-output.ts",
+    "engine/src/tools/process-ownership.ts",
+    "engine/src/tools/process-protocol.ts",
     "engine/src/tools/process.ts",
     "engine/src/tools/project-profile.ts",
     "engine/src/tools/registry.ts",
     "engine/src/tools/repository-index.ts",
     "engine/src/tools/research-network.ts",
     "engine/src/tools/search.ts",
+    "engine/src/tools/web-schema.ts",
     "engine/src/tools/web.ts",
     "engine/src/tools/workspace.ts",
     "engine/src/ui/terminal.ts",
@@ -670,10 +691,13 @@
     "engine/dist/automation/types.js": "engine/src/automation/types.ts",
     "engine/dist/changes/journal.js": "engine/src/changes/journal.ts",
     "engine/dist/changes/model.js": "engine/src/changes/model.ts",
+    "engine/dist/changes/recovery.js": "engine/src/changes/recovery.ts",
     "engine/dist/changes/snapshot.js": "engine/src/changes/snapshot.ts",
+    "engine/dist/changes/writer.js": "engine/src/changes/writer.ts",
     "engine/dist/cli/args.js": "engine/src/cli/args.ts",
     "engine/dist/cli/automation-command.js": "engine/src/cli/automation-command.ts",
     "engine/dist/cli/brief-command.js": "engine/src/cli/brief-command.ts",
+    "engine/dist/cli/change-plan-command.js": "engine/src/cli/change-plan-command.ts",
     "engine/dist/cli/changes-command.js": "engine/src/cli/changes-command.ts",
     "engine/dist/cli/compare-command.js": "engine/src/cli/compare-command.ts",
     "engine/dist/cli/eval-command.js": "engine/src/cli/eval-command.ts",
@@ -702,6 +726,7 @@
     "engine/dist/core/delegation.js": "engine/src/core/delegation.ts",
     "engine/dist/core/goal-runtime.js": "engine/src/core/goal-runtime.ts",
     "engine/dist/core/goal-store.js": "engine/src/core/goal-store.ts",
+    "engine/dist/core/immutable-schema.js": "engine/src/core/immutable-schema.ts",
     "engine/dist/core/limits.js": "engine/src/core/limits.ts",
     "engine/dist/core/mode-policy.js": "engine/src/core/mode-policy.ts",
     "engine/dist/core/model-catalog.js": "engine/src/core/model-catalog.ts",
@@ -713,6 +738,7 @@
     "engine/dist/core/skills.js": "engine/src/core/skills.ts",
     "engine/dist/core/stream-activity.js": "engine/src/core/stream-activity.ts",
     "engine/dist/core/token-context.js": "engine/src/core/token-context.ts",
+    "engine/dist/core/tool-selection.js": "engine/src/core/tool-selection.ts",
     "engine/dist/core/types.js": "engine/src/core/types.ts",
     "engine/dist/core/verification.js": "engine/src/core/verification.ts",
     "engine/dist/core/workflow.js": "engine/src/core/workflow.ts",
@@ -732,6 +758,8 @@
     "engine/dist/external/t3-interop.js": "engine/src/external/t3-interop.ts",
     "engine/dist/external/team.js": "engine/src/external/team.ts",
     "engine/dist/external/types.js": "engine/src/external/types.ts",
+    "engine/dist/intelligence/brief-inventory.js": "engine/src/intelligence/brief-inventory.ts",
+    "engine/dist/intelligence/brief-lexicon.js": "engine/src/intelligence/brief-lexicon.ts",
     "engine/dist/intelligence/brief-search.js": "engine/src/intelligence/brief-search.ts",
     "engine/dist/intelligence/brief-types.js": "engine/src/intelligence/brief-types.ts",
     "engine/dist/intelligence/project-brief.js": "engine/src/intelligence/project-brief.ts",
@@ -741,14 +769,17 @@
     "engine/dist/memory/types.js": "engine/src/memory/types.ts",
     "engine/dist/policy/files.js": "engine/src/policy/files.ts",
     "engine/dist/policy/index.js": "engine/src/policy/index.ts",
+    "engine/dist/policy/probe.js": "engine/src/policy/probe.ts",
     "engine/dist/policy/schema.js": "engine/src/policy/schema.ts",
     "engine/dist/policy/store.js": "engine/src/policy/store.ts",
     "engine/dist/protocol/lsp.js": "engine/src/protocol/lsp.ts",
     "engine/dist/protocol/mcp.js": "engine/src/protocol/mcp.ts",
     "engine/dist/providers/anthropic.js": "engine/src/providers/anthropic.ts",
+    "engine/dist/providers/completion-privacy.js": "engine/src/providers/completion-privacy.ts",
     "engine/dist/providers/http.js": "engine/src/providers/http.ts",
     "engine/dist/providers/index.js": "engine/src/providers/index.ts",
     "engine/dist/providers/openai.js": "engine/src/providers/openai.ts",
+    "engine/dist/providers/stream-integrity.js": "engine/src/providers/stream-integrity.ts",
     "engine/dist/routes/profiles.js": "engine/src/routes/profiles.ts",
     "engine/dist/routes/runtime.js": "engine/src/routes/runtime.ts",
     "engine/dist/routes/store.js": "engine/src/routes/store.ts",
@@ -756,18 +787,30 @@
     "engine/dist/skillpacks/draft.js": "engine/src/skillpacks/draft.ts",
     "engine/dist/skillpacks/manifest.js": "engine/src/skillpacks/manifest.ts",
     "engine/dist/skillpacks/store.js": "engine/src/skillpacks/store.ts",
+    "engine/dist/tools/change-set-schema.js": "engine/src/tools/change-set-schema.ts",
     "engine/dist/tools/change-set.js": "engine/src/tools/change-set.ts",
     "engine/dist/tools/checkpoint.js": "engine/src/tools/checkpoint.ts",
+    "engine/dist/tools/dependency-graph-schema.js": "engine/src/tools/dependency-graph-schema.ts",
     "engine/dist/tools/dependency-graph.js": "engine/src/tools/dependency-graph.ts",
+    "engine/dist/tools/git-schema.js": "engine/src/tools/git-schema.ts",
     "engine/dist/tools/git.js": "engine/src/tools/git.ts",
+    "engine/dist/tools/index-batch.js": "engine/src/tools/index-batch.ts",
+    "engine/dist/tools/index-privacy.js": "engine/src/tools/index-privacy.ts",
+    "engine/dist/tools/index-scan.js": "engine/src/tools/index-scan.ts",
     "engine/dist/tools/patch.js": "engine/src/tools/patch.ts",
     "engine/dist/tools/path-inventory.js": "engine/src/tools/path-inventory.ts",
+    "engine/dist/tools/process-evidence.js": "engine/src/tools/process-evidence.ts",
+    "engine/dist/tools/process-output.js": "engine/src/tools/process-output.ts",
+    "engine/dist/tools/process-ownership.js": "engine/src/tools/process-ownership.ts",
+    "engine/dist/tools/process-protocol.js": "engine/src/tools/process-protocol.ts",
+    "engine/dist/tools/process-supervisor.js": "engine/src/tools/process-supervisor.ts",
     "engine/dist/tools/process.js": "engine/src/tools/process.ts",
     "engine/dist/tools/project-profile.js": "engine/src/tools/project-profile.ts",
     "engine/dist/tools/registry.js": "engine/src/tools/registry.ts",
     "engine/dist/tools/repository-index.js": "engine/src/tools/repository-index.ts",
     "engine/dist/tools/research-network.js": "engine/src/tools/research-network.ts",
     "engine/dist/tools/search.js": "engine/src/tools/search.ts",
+    "engine/dist/tools/web-schema.js": "engine/src/tools/web-schema.ts",
     "engine/dist/tools/web.js": "engine/src/tools/web.ts",
     "engine/dist/tools/workspace.js": "engine/src/tools/workspace.ts",
     "engine/dist/ui/terminal.js": "engine/src/ui/terminal.ts",
@@ -2349,10 +2392,66 @@
   "missing": [],
   "dynamic": [
     {
+      "file": "benchmarks/index-regression.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 17,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "benchmarks/index-regression.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 17,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "benchmarks/index-regression.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 17,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "benchmarks/scripts/context-cost-0.2.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 9,
+      "type": "computed",
+      "target": null
+    },
+    {
       "file": "engine/src/core/token-context.ts",
       "kind": "require",
       "typeOnly": false,
-      "line": 193,
+      "line": 195,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "engine/tests/change-recovery.benchmark.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 16,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "engine/tests/change-recovery.benchmark.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 17,
+      "type": "computed",
+      "target": null
+    },
+    {
+      "file": "engine/tests/process-benchmark.mjs",
+      "kind": "dynamic-import",
+      "typeOnly": false,
+      "line": 10,
       "type": "computed",
       "target": null
     },
@@ -2398,6 +2497,116 @@
     }
   ],
   "nodes": [
+    {
+      "file": "benchmarks/index-regression.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "computed",
+          "target": null
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "computed",
+          "target": null
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "computed",
+          "target": null
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "benchmarks/scripts/context-cost-0.2.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "computed",
+          "target": null
+        }
+      ],
+      "parseErrorCount": 0
+    },
     {
       "file": "build.mjs",
       "edges": [
@@ -2692,7 +2901,7 @@
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 60,
+          "line": 72,
           "type": "builtin",
           "target": "node:sqlite"
         }
@@ -2727,7 +2936,7 @@
       "parseErrorCount": 0
     },
     {
-      "file": "engine/src/changes/snapshot.ts",
+      "file": "engine/src/changes/recovery.ts",
       "edges": [
         {
           "kind": "import",
@@ -2738,10 +2947,10 @@
         },
         {
           "kind": "import",
-          "typeOnly": true,
+          "typeOnly": false,
           "line": 2,
           "type": "builtin",
-          "target": "node:fs"
+          "target": "node:path"
         },
         {
           "kind": "import",
@@ -2755,7 +2964,7 @@
           "typeOnly": false,
           "line": 4,
           "type": "local",
-          "target": "engine/src/core/limits.ts"
+          "target": "engine/src/changes/journal.ts"
         },
         {
           "kind": "import",
@@ -2763,6 +2972,123 @@
           "line": 5,
           "type": "local",
           "target": "engine/src/changes/model.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/changes/snapshot.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/changes/snapshot.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/changes/writer.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/changes/model.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/changes/snapshot.ts"
         }
       ],
       "parseErrorCount": 0
@@ -2877,6 +3203,40 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/cli/change-plan-command.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/ui/terminal.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/changes/recovery.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/cli/changes-command.ts",
       "edges": [
         {
@@ -2913,6 +3273,13 @@
           "line": 5,
           "type": "local",
           "target": "engine/src/changes/model.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 21,
+          "type": "local",
+          "target": "engine/src/cli/change-plan-command.ts"
         }
       ],
       "parseErrorCount": 0
@@ -3290,210 +3657,238 @@
           "typeOnly": false,
           "line": 9,
           "type": "local",
-          "target": "engine/src/cli/model-preferences-command.ts"
+          "target": "engine/src/core/model-preferences.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 10,
           "type": "local",
-          "target": "engine/src/core/model-preferences.ts"
+          "target": "engine/src/tools/checkpoint.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 11,
           "type": "local",
-          "target": "engine/src/cli/compare-command.ts"
+          "target": "engine/src/tools/workspace.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 12,
           "type": "local",
-          "target": "engine/src/cli/goal-command.ts"
+          "target": "engine/src/tools/registry.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 13,
           "type": "local",
-          "target": "engine/src/cli/verify-command.ts"
+          "target": "engine/src/core/mode-policy.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 14,
           "type": "local",
-          "target": "engine/src/core/model-catalog.ts"
+          "target": "engine/src/core/agent.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 15,
           "type": "local",
-          "target": "engine/src/external/discovery.ts"
+          "target": "engine/src/core/delegation.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 16,
           "type": "local",
-          "target": "engine/src/tools/dependency-graph.ts"
+          "target": "engine/src/ui/terminal.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 17,
           "type": "local",
-          "target": "engine/src/tools/checkpoint.ts"
+          "target": "engine/src/core/plan.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 18,
           "type": "local",
-          "target": "engine/src/tools/workspace.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 19,
-          "type": "local",
-          "target": "engine/src/tools/registry.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 20,
-          "type": "local",
-          "target": "engine/src/core/mode-policy.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 21,
-          "type": "local",
-          "target": "engine/src/cli/git-command.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 22,
-          "type": "local",
-          "target": "engine/src/cli/external-command.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 23,
-          "type": "local",
-          "target": "engine/src/cli/team-command.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 24,
-          "type": "local",
-          "target": "engine/src/cli/mcp-command.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 25,
-          "type": "local",
-          "target": "engine/src/cli/lsp-command.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 26,
-          "type": "local",
-          "target": "engine/src/tools/search.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 27,
-          "type": "local",
-          "target": "engine/src/core/agent.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 28,
-          "type": "local",
-          "target": "engine/src/core/delegation.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 29,
-          "type": "local",
-          "target": "engine/src/ui/terminal.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 30,
-          "type": "local",
-          "target": "engine/src/core/plan.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 31,
-          "type": "local",
-          "target": "engine/src/core/skills.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 32,
-          "type": "local",
           "target": "engine/src/core/limits.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 33,
+          "line": 19,
           "type": "local",
           "target": "engine/src/core/types.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 95,
+          "line": 81,
           "type": "local",
           "target": "engine/src/cli/operator-command.ts"
         },
         {
           "kind": "import-type",
           "typeOnly": true,
-          "line": 106,
+          "line": 92,
           "type": "local",
           "target": "engine/src/core/config.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 199,
+          "line": 136,
+          "type": "local",
+          "target": "engine/src/core/skills.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 142,
+          "type": "local",
+          "target": "engine/src/core/skills.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 144,
+          "type": "local",
+          "target": "engine/src/core/skills.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 185,
           "type": "local",
           "target": "engine/src/update/client.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 210,
+          "line": 196,
           "type": "local",
           "target": "engine/src/update/install.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 254,
+          "line": 222,
+          "type": "local",
+          "target": "engine/src/external/discovery.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 230,
+          "type": "local",
+          "target": "engine/src/tools/search.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 230,
+          "type": "local",
+          "target": "engine/src/tools/search.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 240,
           "type": "local",
           "target": "engine/src/cli/operator-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 243,
+          "type": "local",
+          "target": "engine/src/cli/external-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 246,
+          "type": "local",
+          "target": "engine/src/cli/git-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 251,
+          "type": "local",
+          "target": "engine/src/cli/compare-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 253,
+          "type": "local",
+          "target": "engine/src/cli/team-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 259,
+          "type": "local",
+          "target": "engine/src/cli/goal-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 264,
+          "type": "local",
+          "target": "engine/src/cli/model-preferences-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 268,
+          "type": "local",
+          "target": "engine/src/tools/dependency-graph.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 274,
+          "type": "local",
+          "target": "engine/src/cli/verify-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 277,
+          "type": "local",
+          "target": "engine/src/cli/verify-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 281,
+          "type": "local",
+          "target": "engine/src/cli/mcp-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 284,
+          "type": "local",
+          "target": "engine/src/cli/lsp-command.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 327,
+          "type": "local",
+          "target": "engine/src/core/model-catalog.ts"
         }
       ],
       "parseErrorCount": 0
@@ -4033,61 +4428,75 @@
           "typeOnly": false,
           "line": 5,
           "type": "local",
-          "target": "engine/src/core/mode-policy.ts"
+          "target": "engine/src/providers/http.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 6,
           "type": "local",
-          "target": "engine/src/core/limits.ts"
+          "target": "engine/src/core/token-context.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 7,
           "type": "local",
-          "target": "engine/src/core/plan.ts"
+          "target": "engine/src/core/tool-selection.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 8,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/core/plan.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
           "type": "builtin",
           "target": "node:crypto"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 9,
+          "line": 11,
           "type": "builtin",
           "target": "node:perf_hooks"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 10,
+          "line": 12,
           "type": "local",
           "target": "engine/src/core/budgets.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 11,
+          "line": 13,
           "type": "local",
           "target": "engine/src/core/delegation.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 12,
+          "line": 14,
           "type": "local",
           "target": "engine/src/core/scheduler.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 13,
+          "line": 15,
           "type": "local",
           "target": "engine/src/tools/registry.ts"
         }
@@ -4335,14 +4744,14 @@
           "typeOnly": false,
           "line": 8,
           "type": "local",
-          "target": "engine/src/tools/web.ts"
+          "target": "engine/src/tools/web-schema.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 9,
           "type": "local",
-          "target": "engine/src/tools/git.ts"
+          "target": "engine/src/tools/git-schema.ts"
         },
         {
           "kind": "import",
@@ -4509,6 +4918,19 @@
           "line": 7,
           "type": "local",
           "target": "engine/src/core/workflow.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/core/immutable-schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
         }
       ],
       "parseErrorCount": 0
@@ -4808,24 +5230,58 @@
         },
         {
           "kind": "import",
-          "typeOnly": true,
+          "typeOnly": false,
           "line": 7,
+          "type": "local",
+          "target": "engine/src/core/immutable-schema.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 8,
           "type": "local",
           "target": "engine/src/core/types.ts"
         },
         {
           "kind": "require",
           "typeOnly": false,
-          "line": 192,
+          "line": 194,
           "type": "local",
           "target": "engine/vendor/tokenizer/lite.cjs"
         },
         {
           "kind": "require",
           "typeOnly": false,
-          "line": 193,
+          "line": 195,
           "type": "computed",
           "target": null
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/core/tool-selection.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/core/mode-policy.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
         }
       ],
       "parseErrorCount": 0
@@ -4942,12 +5398,19 @@
           "typeOnly": false,
           "line": 16,
           "type": "local",
-          "target": "engine/src/tools/git.ts"
+          "target": "engine/src/tools/process-evidence.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 17,
+          "type": "local",
+          "target": "engine/src/tools/git.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 18,
           "type": "local",
           "target": "engine/src/tools/registry.ts"
         }
@@ -5692,6 +6155,60 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/intelligence/brief-inventory.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/src/tools/index-scan.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/index-batch.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/path-inventory.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/intelligence/brief-lexicon.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/intelligence/brief-search.ts",
       "edges": [
         {
@@ -5728,6 +6245,20 @@
           "line": 5,
           "type": "local",
           "target": "engine/src/intelligence/brief-types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/index-privacy.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-lexicon.ts"
         }
       ],
       "parseErrorCount": 0
@@ -5770,7 +6301,7 @@
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 5,
           "type": "local",
           "target": "engine/src/tools/path-inventory.ts"
@@ -5780,12 +6311,40 @@
           "typeOnly": false,
           "line": 6,
           "type": "local",
-          "target": "engine/src/intelligence/brief-types.ts"
+          "target": "engine/src/intelligence/brief-inventory.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/index-batch.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/tools/index-scan.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-lexicon.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/intelligence/brief-types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
           "type": "local",
           "target": "engine/src/intelligence/brief-search.ts"
         }
@@ -6046,6 +6605,33 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/policy/probe.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:os"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/policy/schema.ts",
       "edges": [
         {
@@ -6273,7 +6859,41 @@
           "typeOnly": false,
           "line": 6,
           "type": "local",
+          "target": "engine/src/providers/completion-privacy.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/providers/stream-integrity.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
           "target": "engine/src/core/token-context.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/providers/completion-privacy.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/providers/http.ts"
         }
       ],
       "parseErrorCount": 0
@@ -6294,6 +6914,20 @@
           "line": 2,
           "type": "local",
           "target": "engine/src/core/config.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:timers/promises"
         }
       ],
       "parseErrorCount": 0
@@ -6396,7 +7030,41 @@
           "typeOnly": false,
           "line": 6,
           "type": "local",
+          "target": "engine/src/providers/completion-privacy.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/providers/stream-integrity.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
           "target": "engine/src/core/token-context.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/providers/stream-integrity.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "local",
+          "target": "engine/src/providers/http.ts"
         }
       ],
       "parseErrorCount": 0
@@ -6717,6 +7385,19 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/tools/change-set-schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/tools/change-set.ts",
       "edges": [
         {
@@ -6767,6 +7448,20 @@
           "line": 7,
           "type": "local",
           "target": "engine/src/changes/snapshot.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/src/changes/writer.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/tools/change-set-schema.ts"
         }
       ],
       "parseErrorCount": 0
@@ -6827,6 +7522,19 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/tools/dependency-graph-schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/tools/dependency-graph.ts",
       "edges": [
         {
@@ -6870,6 +7578,33 @@
           "line": 10,
           "type": "local",
           "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 427,
+          "type": "local",
+          "target": "engine/src/tools/dependency-graph-schema.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 428,
+          "type": "local",
+          "target": "engine/src/tools/dependency-graph-schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/git-schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
         }
       ],
       "parseErrorCount": 0
@@ -6953,6 +7688,78 @@
           "line": 11,
           "type": "local",
           "target": "engine/src/tools/process.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/src/tools/git-schema.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 14,
+          "type": "local",
+          "target": "engine/src/tools/git-schema.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/index-batch.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/index-privacy.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/index-scan.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/index-privacy.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/index-batch.ts"
         }
       ],
       "parseErrorCount": 0
@@ -7033,7 +7840,41 @@
       "parseErrorCount": 0
     },
     {
-      "file": "engine/src/tools/process.ts",
+      "file": "engine/src/tools/process-evidence.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 4,
+          "type": "local",
+          "target": "engine/src/tools/process.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/process-output.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/process-protocol.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/process-ownership.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/process-output.ts",
       "edges": [
         {
           "kind": "import",
@@ -7041,20 +7882,78 @@
           "line": 1,
           "type": "builtin",
           "target": "node:string_decoder"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/process-ownership.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:fs/promises"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 2,
           "type": "builtin",
+          "target": "node:perf_hooks"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/process-protocol.ts",
+      "edges": [],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/process-supervisor.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "builtin",
           "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/tools/process-protocol.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/src/tools/process.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:url"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 3,
           "type": "builtin",
-          "target": "node:path"
+          "target": "node:perf_hooks"
         },
         {
           "kind": "import",
@@ -7062,6 +7961,27 @@
           "line": 4,
           "type": "local",
           "target": "engine/src/core/limits.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/src/tools/process-output.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/src/tools/process-protocol.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/src/tools/process-ownership.ts"
         }
       ],
       "parseErrorCount": 0
@@ -7133,115 +8053,178 @@
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 7,
           "type": "local",
           "target": "engine/src/tools/process.ts"
         },
         {
           "kind": "import",
-          "typeOnly": false,
+          "typeOnly": true,
           "line": 8,
-          "type": "local",
-          "target": "engine/src/tools/search.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 9,
           "type": "local",
           "target": "engine/src/tools/repository-index.ts"
         },
         {
           "kind": "import",
-          "typeOnly": false,
-          "line": 10,
-          "type": "local",
-          "target": "engine/src/tools/patch.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 11,
-          "type": "local",
-          "target": "engine/src/protocol/mcp.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 12,
+          "typeOnly": true,
+          "line": 9,
           "type": "local",
           "target": "engine/src/protocol/lsp.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 13,
+          "line": 10,
           "type": "local",
-          "target": "engine/src/tools/dependency-graph.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 14,
-          "type": "local",
-          "target": "engine/src/tools/project-profile.ts"
+          "target": "engine/src/tools/dependency-graph-schema.ts"
         },
         {
           "kind": "import",
           "typeOnly": true,
-          "line": 15,
+          "line": 11,
           "type": "local",
           "target": "engine/src/tools/checkpoint.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 16,
+          "line": 12,
           "type": "local",
           "target": "engine/src/core/mode-policy.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/src/tools/git-schema.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 14,
+          "type": "local",
+          "target": "engine/src/tools/web-schema.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 15,
+          "type": "local",
+          "target": "engine/src/tools/change-set-schema.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 16,
+          "type": "local",
+          "target": "engine/src/policy/probe.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
           "line": 17,
           "type": "local",
-          "target": "engine/src/tools/git.ts"
+          "target": "engine/src/core/immutable-schema.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 18,
           "type": "local",
-          "target": "engine/src/tools/web.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 19,
-          "type": "local",
-          "target": "engine/src/tools/change-set.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 20,
-          "type": "local",
-          "target": "engine/src/policy/index.ts"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 21,
-          "type": "local",
           "target": "engine/src/core/delegation.ts"
         },
         {
           "kind": "dynamic-import",
           "typeOnly": false,
-          "line": 170,
+          "line": 117,
+          "type": "local",
+          "target": "engine/src/policy/index.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 175,
+          "type": "local",
+          "target": "engine/src/tools/dependency-graph.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 176,
+          "type": "local",
+          "target": "engine/src/tools/git.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 177,
+          "type": "local",
+          "target": "engine/src/tools/web.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 191,
           "type": "local",
           "target": "engine/src/intelligence/project-brief.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 199,
+          "type": "local",
+          "target": "engine/src/tools/project-profile.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 212,
+          "type": "local",
+          "target": "engine/src/tools/repository-index.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 224,
+          "type": "local",
+          "target": "engine/src/tools/search.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 229,
+          "type": "local",
+          "target": "engine/src/tools/change-set.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 233,
+          "type": "local",
+          "target": "engine/src/tools/patch.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 248,
+          "type": "local",
+          "target": "engine/src/protocol/mcp.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 260,
+          "type": "local",
+          "target": "engine/src/protocol/lsp.ts"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 301,
+          "type": "local",
+          "target": "engine/src/tools/process.ts"
         }
       ],
       "parseErrorCount": 0
@@ -7254,35 +8237,42 @@
           "typeOnly": false,
           "line": 6,
           "type": "builtin",
-          "target": "node:fs/promises"
+          "target": "node:path"
         },
         {
           "kind": "import",
           "typeOnly": false,
           "line": 7,
-          "type": "builtin",
-          "target": "node:path"
-        },
-        {
-          "kind": "import",
-          "typeOnly": true,
-          "line": 8,
-          "type": "builtin",
-          "target": "node:fs"
-        },
-        {
-          "kind": "import",
-          "typeOnly": false,
-          "line": 9,
           "type": "local",
           "target": "engine/src/core/limits.ts"
         },
         {
           "kind": "import",
           "typeOnly": false,
-          "line": 10,
+          "line": 8,
           "type": "local",
           "target": "engine/src/tools/workspace.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/src/tools/index-scan.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/src/tools/index-batch.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/src/tools/index-privacy.ts"
         }
       ],
       "parseErrorCount": 0
@@ -7384,6 +8374,19 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/src/tools/web-schema.ts",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 1,
+          "type": "local",
+          "target": "engine/src/core/types.ts"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/src/tools/web.ts",
       "edges": [
         {
@@ -7420,6 +8423,20 @@
           "line": 5,
           "type": "local",
           "target": "engine/src/tools/research-network.ts"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 20,
+          "type": "local",
+          "target": "engine/src/tools/web-schema.ts"
+        },
+        {
+          "kind": "re-export",
+          "typeOnly": false,
+          "line": 21,
+          "type": "local",
+          "target": "engine/src/tools/web-schema.ts"
         }
       ],
       "parseErrorCount": 0
@@ -7794,6 +8811,103 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/agent-efficiency.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/core/agent.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/core/session.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/policy/probe.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/cli/policy-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/dist/core/token-context.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/dist/core/context.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/automation-benchmark.test.mjs",
       "edges": [
         {
@@ -7934,6 +9048,27 @@
           "line": 10,
           "type": "local",
           "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 141,
+          "type": "local",
+          "target": "engine/dist/automation/runner.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 142,
+          "type": "local",
+          "target": "engine/dist/core/verification.js"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 143,
+          "type": "local",
+          "target": "engine/dist/tools/process-evidence.js"
         }
       ],
       "parseErrorCount": 0
@@ -8037,6 +9172,269 @@
           "line": 10,
           "type": "local",
           "target": "engine/dist/automation/types.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/brief-incremental020.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/intelligence/project-brief.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/intelligence/brief-search.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/intelligence/brief-lexicon.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/change-recovery.benchmark.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 16,
+          "type": "computed",
+          "target": null
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "computed",
+          "target": null
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/change-recovery.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:fs"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:sqlite"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/tools/change-set.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/dist/tools/change-set-schema.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/dist/changes/model.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 13,
+          "type": "local",
+          "target": "engine/dist/changes/journal.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 14,
+          "type": "local",
+          "target": "engine/dist/changes/recovery.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 15,
+          "type": "local",
+          "target": "engine/dist/cli/change-plan-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 16,
+          "type": "local",
+          "target": "engine/dist/cli/changes-command.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 17,
+          "type": "local",
+          "target": "engine/dist/changes/snapshot.js"
         }
       ],
       "parseErrorCount": 0
@@ -9471,6 +10869,82 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/index-incremental020.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/repository-index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/tools/index-scan.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/tools/index-batch.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/tools/index-privacy.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/lifecycle.test.mjs",
       "edges": [
         {
@@ -10547,6 +12021,130 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/process-benchmark.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "local",
+          "target": "engine/dist/tools/process.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:url"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "dynamic-import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "computed",
+          "target": null
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/process-reliability.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "builtin",
+          "target": "node:child_process"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "builtin",
+          "target": "node:crypto"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/tools/process.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/tools/process-output.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/tools/process-ownership.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/process-tree.test.mjs",
       "edges": [
         {
@@ -10700,6 +12298,47 @@
           "line": 64,
           "type": "local",
           "target": "engine/dist/providers/index.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/provider-credential-privacy.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/providers/completion-privacy.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
         }
       ],
       "parseErrorCount": 0
@@ -10869,6 +12508,109 @@
       "parseErrorCount": 0
     },
     {
+      "file": "engine/tests/provider-reliability-benchmark.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:http"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:events"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/provider-reliability.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:http"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:perf_hooks"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:events"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/providers/http.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
       "file": "engine/tests/provider-session-credentials.test.mjs",
       "edges": [
         {
@@ -10898,6 +12640,47 @@
           "line": 4,
           "type": "local",
           "target": "engine/dist/providers/index.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/provider-stream-integrity.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/core/config.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/providers/http.js"
         }
       ],
       "parseErrorCount": 0
@@ -11880,6 +13663,199 @@
           "line": 3,
           "type": "local",
           "target": "engine/dist/ui/tool-presentation.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/tool-selection-agent.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:fs/promises"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:path"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "builtin",
+          "target": "node:os"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/workspace.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/core/session.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 9,
+          "type": "local",
+          "target": "engine/dist/core/agent.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 10,
+          "type": "local",
+          "target": "engine/dist/core/tool-selection.js"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/tool-selection-payload.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "builtin",
+          "target": "node:http"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "builtin",
+          "target": "node:module"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/core/tool-selection.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 6,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 7,
+          "type": "local",
+          "target": "engine/dist/providers/openai.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 8,
+          "type": "local",
+          "target": "engine/dist/providers/anthropic.js"
+        },
+        {
+          "kind": "require",
+          "typeOnly": false,
+          "line": 11,
+          "type": "local",
+          "target": "engine/vendor/tokenizer/lite.cjs"
+        },
+        {
+          "kind": "require",
+          "typeOnly": false,
+          "line": 12,
+          "type": "local",
+          "target": "engine/vendor/tokenizer/ranks/o200k_base.cjs"
+        }
+      ],
+      "parseErrorCount": 0
+    },
+    {
+      "file": "engine/tests/tool-selection.test.mjs",
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 1,
+          "type": "builtin",
+          "target": "node:test"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 2,
+          "type": "builtin",
+          "target": "node:assert/strict"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 3,
+          "type": "local",
+          "target": "engine/dist/core/tool-selection.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 4,
+          "type": "local",
+          "target": "engine/dist/tools/registry.js"
+        },
+        {
+          "kind": "import",
+          "typeOnly": false,
+          "line": 5,
+          "type": "local",
+          "target": "engine/dist/core/mode-policy.js"
         }
       ],
       "parseErrorCount": 0
@@ -13118,7 +15094,15 @@
     },
     {
       "file": "src/vell/ui-model.ts",
-      "edges": [],
+      "edges": [
+        {
+          "kind": "import",
+          "typeOnly": true,
+          "line": 40,
+          "type": "local",
+          "target": "engine/dist/providers/index.js"
+        }
+      ],
       "parseErrorCount": 0
     },
     {

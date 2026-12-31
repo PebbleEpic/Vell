@@ -5,7 +5,7 @@ import {observe} from "../changes/snapshot.js";
 import type {ChangeRecord,ObservedState} from "../changes/model.js";
 export type ChangesCommandOptions={save?:boolean;stateDir?:string;signal?:AbortSignal};
 type UI=Pick<Terminal,"info"|"approve"|"interactive">;
-const HELP="vell changes list | show <id> | reconcile <id>\nReconcile observes exact hashes and releases an unresolved journal only after review; it never modifies project files.";
+const HELP="vell changes list | show <id> | plan <id> | reconcile <id>\nReconcile observes exact hashes and releases an unresolved journal only after review; it never modifies project files.";
 function line(r:ChangeRecord){return r.id+" · "+r.state+" · "+r.files.length+" files · "+new Date(r.startedAt).toISOString();}
 function format(r:ChangeRecord,live?:ObservedState[]){
   return line(r)+"\n"+r.files.map((f,i)=>"  "+f.path+" · "+f.state+
@@ -18,6 +18,7 @@ async function observations(workspace:Workspace,r:ChangeRecord):Promise<Observed
 export async function runChangesCommand(values:string[],ui:UI,workspace:Workspace,options:ChangesCommandOptions={}):Promise<number>{
   const [verb="list",...args]=values;
   if(verb==="help"&&args.length===0){ui.info(HELP);return 0;}
+  if(verb==="plan"&&args.length===1)return await (await import("./change-plan-command.js")).runChangePlanCommand(values,ui,workspace,options);
   if(!["list","show","reconcile"].includes(verb)||args.length!==(verb==="list"?0:1))throw Error(HELP);
   if(verb==="reconcile"&&options.save===false)throw Error("No-save mode refuses journal reconciliation");
   if(verb==="reconcile"&&!ui.interactive)throw Error("Interactive terminal required to reconcile a change set");

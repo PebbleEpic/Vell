@@ -85,7 +85,7 @@ export function validateCommandArgs(a:Args):void{
     default:break; // main prints full usage for unknown command.
   }
 }
-export const HELP=`VELL / 0.1.0
+export const HELP=`VELL / 0.2.0
 A native-assisted local coding agent.
 
 Usage:
@@ -128,7 +128,7 @@ Usage:
   vell mcp list|add|remove|inspect|doctor
   vell lsp list|inspect|symbols|definition|hover|diagnostics
   vell policy [status|show|set|audit]   Restrictive project policy
-  vell changes [list|show|reconcile]  Multi-file change journal
+  vell changes [list|show|plan|reconcile]  Multi-file change journal
   vell memory [list|search|add|recall]  Persistent local memory and session recall
   vell brief [inventory|search QUERY]   Project evidence and architecture
   vell skillpack [list|validate|import|evaluate]  Reviewed local skill library
@@ -178,6 +178,7 @@ Environment:
   VELL_STREAM=0                   Disable streaming
   VELL_EXTERNAL_STATE_DIR         User-managed external config and run journal
   VELL_STATE_DIR                  Override local session directory
+  VELL_TOOL_SELECTION=full        Advertise every mode-permitted native tool
   VELL_SEARCH_ENGINE=blood        Opt into compiled Blood search
   VELL_NO_NATIVE=1                Force TypeScript search fallback
   NO_COLOR=1                      Plain monochrome output

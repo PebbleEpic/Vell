@@ -1830,8 +1830,8 @@
     }
   ],
   "lockfiles": {
-    "engine/package-lock.json": "dc56c9e35134b59e3cf7b7ce7db0aa548e13041cb4c3a02e17b958c6cf5e6ad7",
-    "package-lock.json": "97ae90f348f61c26d253e5be6b33e423f514180d98ad77da495a4e3a2d9e9e04",
+    "engine/package-lock.json": "d0e48f91d629cc38e13153acfddb86d282cbdbcd3af133f1fd3cc6957de4fe61",
+    "package-lock.json": "712b96eb5980c967c295e9b39e77dcf2757749b497ffe4dbfb081387663c4b01",
     "tests/visual-renderer/package-lock.json": "4a3905710668994377a1b0bec2fae3c1eff2108cb3d61d1a2cde5327e839dd47"
   },
   "schema": 1,

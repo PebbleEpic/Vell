@@ -110,3 +110,57 @@ test('CLI no-save and noninteractive refusal; real add, due, run and show',async
   assert.equal(await runAutomationCommand(['list'],ui,f.workspace,opts),0);
   assert.match(lines.at(-1),/completed/);
 });
+
+test('cancelled actual automated verification persists structured stop evidence',async t=>{
+  if(process.platform==='win32')return t.skip('POSIX actual descendant cancellation; Windows cleanup is conservatively unconfirmed');
+  const f=await fixture(t),store=await AutomationStore.open(f.root,{stateDir:f.stateDir});
+  t.after(()=>store.close());
+  await writeFile(path.join(f.root,'check.cjs'),"require('node:fs').writeFileSync('started.txt','yes');setTimeout(()=>require('node:fs').writeFileSync('late.txt','bad'),900);");
+  const j=store.add('cancel actual verification',dueSchedule(),{kind:'verify',checks:['test']});
+  const controller=new AbortController();
+  const running=runDue(store,store.due()[0],f.workspace,async()=>true,{signal:controller.signal});
+  let ready=false;
+  for(let i=0;i<100;i++){
+    try{if(await readFile(path.join(f.root,'started.txt'),'utf8')==='yes'){ready=true;break;}}catch{}
+    await new Promise(resolve=>setTimeout(resolve,20));
+  }
+  controller.abort();
+  const result=await running;
+  assert.equal(ready,true);
+  assert.equal(result.kind,'finished');assert.equal(result.run.status,'cancelled');
+  const check=result.run.evidence.facts.checks[0];
+  assert.equal(check.status,'cancelled');
+  assert.equal(check.termination.reason,'cancelled');
+  assert.equal(check.termination.commandSpawnObserved,true);
+  assert.equal(check.cleanupUnconfirmed,false);
+  assert.equal(store.show(j.id).runs[0].evidence.facts.checks[0].termination.reason,'cancelled');
+  await new Promise(resolve=>setTimeout(resolve,950));
+  await assert.rejects(readFile(path.join(f.root,'late.txt')),/ENOENT/);
+});
+test('unconfirmed cleanup classification pauses automation, including legacy marker',async()=>{
+  const {verificationEvidence}=await import('../dist/automation/runner.js');
+  const {checkCleanupUnconfirmed}=await import('../dist/core/verification.js');
+  const {decodeTerminationEvidence}=await import('../dist/tools/process-evidence.js');
+  const count={observedBytes:0,acceptedBytes:0,retainedUtf8Bytes:0};
+  // Synthetic classifier fixture, not a claim Windows actually executed.
+  const term=decodeTerminationEvidence({
+    reason:'timeout',durationMs:100,commandSpawnObserved:true,commandExitObserved:true,commandCloseObserved:true,
+    observedStatus:{status:null,signal:'SIGKILL'},
+    output:{limitBytes:1024,stdout:count,stderr:count,rawLimitReached:false,decodedLimitReached:false,encoding:'utf8-with-replacement'},
+    cleanup:{strategy:'windows-direct-child',signalRequested:true,signalAccepted:true,supervisorCloseObserved:true,supervisorExitSignal:'SIGKILL',descendants:'unconfirmed'}
+  });
+  assert.equal(checkCleanupUnconfirmed({reason:'Process-tree cleanup was not confirmed; inspect any remaining child processes.'}),true);
+  assert.equal(checkCleanupUnconfirmed({reason:'Process-tree cleanup unconfirmed'}),true);
+  assert.equal(checkCleanupUnconfirmed({termination:term}),true);
+  assert.equal(checkCleanupUnconfirmed({cleanupUnconfirmed:false}),false);
+  const check={id:'fixture',name:'test',status:'timeout',exitCode:null,signal:null,durationMs:100,timedOut:true,truncated:false,stdout:'',stderr:'',termination:term};
+  const report={id:'fixture-report',status:'failed',candidateCount:1,selectedCount:1,durationMs:100,checks:[check]};
+  const result=verificationEvidence(report);
+  assert.equal(result.status,'interrupted');
+  assert.match(result.evidence.summary,/paused/);
+  assert.equal(result.evidence.facts.checks[0].cleanupUnconfirmed,true);
+  assert.deepEqual(result.evidence.facts.checks[0].termination,term);
+  delete check.termination;check.reason='Process-tree cleanup was not confirmed; inspect any remaining child processes.';
+  assert.equal(verificationEvidence(report).status,'interrupted');
+  assert.throws(()=>decodeTerminationEvidence({...term,output:{...term.output,stdout:{...count,acceptedBytes:5000}}}),/count/);
+});

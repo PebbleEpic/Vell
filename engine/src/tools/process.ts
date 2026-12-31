@@ -1,77 +1,218 @@
-import {StringDecoder} from "node:string_decoder";
-import { spawn } from "node:child_process";
-import path from "node:path";
-import { LIMITS } from "../core/limits.js";
-export type CommandResult={status:number|null;signal:string|null;stdout:string;stderr:string;timedOut:boolean;truncated:boolean;cleanupUnconfirmed?:boolean};
+import {fork,spawn,type ChildProcess} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {performance} from "node:perf_hooks";
+import {LIMITS} from "../core/limits.js";
+import {ProcessOutput,type OutputEvidence,type ProcessStream} from "./process-output.js";
+import {decodeSupervisor,validateArgv,type DirectStatus} from "./process-protocol.js";
+import {waitForGroupStop,type GroupObservation} from "./process-ownership.js";
+
+type StopReason="completed"|"timeout"|"output-limit"|"cancelled"|"spawn-error"|"supervisor-error";
+export type CleanupEvidence={
+  strategy:"none"|"posix-owned-group"|"windows-direct-child";
+  signalRequested:boolean;
+  signalAccepted:boolean;
+  supervisorCloseObserved:boolean;
+  supervisorExitSignal:string|null;
+  group?:GroupObservation;
+  descendants:"not-checked"|"same-group-only"|"unconfirmed";
+};
+export type TerminationEvidence={
+  reason:StopReason;
+  durationMs:number;
+  commandSpawnObserved:boolean;
+  commandExitObserved:boolean;
+  commandCloseObserved:boolean;
+  observedStatus:DirectStatus|null;
+  output:OutputEvidence;
+  cleanup:CleanupEvidence;
+};
+export type CommandResult={
+  status:number|null;
+  signal:string|null;
+  stdout:string;
+  stderr:string;
+  timedOut:boolean;
+  truncated:boolean;
+  cleanupUnconfirmed?:boolean;
+  termination:TerminationEvidence;
+};
+export type ProcessOptions={timeout?:number;limit?:number;stdin?:string;signal?:AbortSignal;onOutput?:(stream:ProcessStream,text:string)=>void};
+export class ProcessError extends Error {
+  constructor(message:string,readonly result?:CommandResult){super(message);this.name="ProcessError";}
+}
 export function minimalEnvironment(source=process.env):NodeJS.ProcessEnv{
   const names=new Set(["PATH","SYSTEMROOT","WINDIR","COMSPEC","PATHEXT","TEMP","TMP","TMPDIR","LANG","LC_ALL","HOME","USERPROFILE","NUMBER_OF_PROCESSORS"]);
   return Object.fromEntries(Object.entries(source).filter(([k,v])=>names.has(k.toUpperCase())&&v!==undefined));
 }
-export function runProcess(argv:string[],cwd:string,opts:{timeout?:number;limit?:number;stdin?:string;signal?:AbortSignal;onOutput?:(stream:"stdout"|"stderr",text:string)=>void}={}):Promise<CommandResult>{
-  if(!Array.isArray(argv)||!argv.length||argv.length>128||typeof argv[0]!=="string"||!argv[0].trim()||argv.some(a=>typeof a!=="string"||a.includes("\0")||Buffer.byteLength(a)>128*1024))return Promise.reject(Error("Invalid argv"));
+const supervisorPath=fileURLToPath(new URL("./process-supervisor.js",import.meta.url));
+const CLEANUP_GRACE=2000;
+const RELEASE_GRACE=1000;
+function notStarted(reason:"cancelled"|"spawn-error",limit:number):CommandResult{
+  const output=new ProcessOutput(limit);output.end();
+  return {status:null,signal:null,stdout:"",stderr:"",timedOut:false,truncated:false,termination:{
+    reason,durationMs:0,commandSpawnObserved:false,commandExitObserved:false,commandCloseObserved:false,observedStatus:null,
+    output:output.evidence(),cleanup:{strategy:"none",signalRequested:false,signalAccepted:false,supervisorCloseObserved:false,supervisorExitSignal:null,descendants:"not-checked"}
+  }};
+}
+function directAlive(child:ChildProcess):boolean{return !!child.pid&&child.exitCode===null&&child.signalCode===null;}
+export function runProcess(argv:string[],cwd:string,opts:ProcessOptions={}):Promise<CommandResult>{
+  if(!validateArgv(argv)||typeof cwd!=="string"||!cwd||cwd.includes("\0"))return Promise.reject(Error("Invalid argv or cwd"));
   const timeout=opts.timeout??LIMITS.commandMs,limit=opts.limit??LIMITS.toolOutputBytes;
   if(!Number.isSafeInteger(timeout)||timeout<1||timeout>3_600_000||!Number.isSafeInteger(limit)||limit<1||limit>64*1024*1024||
-     (opts.stdin!==undefined&&(typeof opts.stdin!=="string"||Buffer.byteLength(opts.stdin)>64*1024*1024)))return Promise.reject(Error("Invalid process resource bounds"));
+    (opts.stdin!==undefined&&(typeof opts.stdin!=="string"||Buffer.byteLength(opts.stdin)>64*1024*1024)))return Promise.reject(Error("Invalid process resource bounds"));
+  if(opts.signal?.aborted)return Promise.reject(new ProcessError("Command cancelled before launch",notStarted("cancelled",limit)));
+  const args=argv.slice(),windows=process.platform==="win32",start=performance.now();
   return new Promise((resolve,reject)=>{
-    if(opts.signal?.aborted){reject(Error("Command cancelled"));return;}
-    const windows=process.platform==="win32";
-    const child=spawn(argv[0]!,argv.slice(1),{cwd,env:minimalEnvironment(),shell:false,windowsHide:true,detached:!windows,stdio:[opts.stdin===undefined?"ignore":"pipe","pipe","pipe"]});
-    const out:Buffer[]=[],err:Buffer[]=[];let bytes=0,truncated=false,timedOut=false,cancelled=false,settled=false;
-    const decoders={stdout:new StringDecoder("utf8"),stderr:new StringDecoder("utf8")};
-    const publish=(stream:"stdout"|"stderr",text:string)=>{if(text)try{opts.onOutput?.(stream,text);}catch{/* display sink must not interfere with process supervision */}};
-    let lastSignal:string|null=null,forced=false,cleanupTimer:ReturnType<typeof setTimeout>|undefined;
-    let closeSeen=false,closeStatus:number|null=null,closeSignal:string|null=null,killPending=false,cleanupUnconfirmed=false;
-    const directKill=()=>{try{if(child.exitCode===null&&child.signalCode===null)child.kill("SIGKILL");}catch{cleanupUnconfirmed=true;}};
-    // Windows npm invokes a command shell and a further node process. Killing
-    // only npm can leave the grandchild's cwd locked and its pending work alive.
-    // Target the exact currently owned child PID, never an executable/image name.
-    // Use the OS utility directly, not the project's PATH or a shell.
-    const kill=()=>{
-      if(!windows){try{if(child.pid)process.kill(-child.pid,"SIGKILL");else directKill();}catch{directKill();}return;}
-      const pid=child.pid,root=process.env.SystemRoot??process.env.WINDIR;
-      if(child.exitCode!==null||child.signalCode!==null||!pid||!Number.isSafeInteger(pid)||pid<=0||!root||!path.win32.isAbsolute(root)||!(/^[A-Za-z]:\\/u.test(root))){
-        cleanupUnconfirmed=true;directKill();return;
-      }
-      killPending=true;
-      let helper:ReturnType<typeof spawn>;
-      try{helper=spawn(path.win32.join(root,"System32","taskkill.exe"),["/PID",String(pid),"/T","/F"],{shell:false,windowsHide:true,stdio:"ignore",env:minimalEnvironment()});}
-      catch{killPending=false;cleanupUnconfirmed=true;directKill();return;}
-      let done=false;
-      const complete=(ok:boolean)=>{
-        if(done)return;done=true;clearTimeout(helperTimeout);killPending=false;
-        if(!ok){cleanupUnconfirmed=true;directKill();}
-        maybeFinish();
+    let child:ChildProcess;
+    try{
+      const env=minimalEnvironment();
+      child=windows
+        ?spawn(args[0]!,args.slice(1),{cwd,env,shell:false,windowsHide:true,detached:false,stdio:[opts.stdin===undefined?"ignore":"pipe","pipe","pipe"]})
+        :fork(supervisorPath,[],{cwd,env,execArgv:[],detached:true,stdio:[opts.stdin===undefined?"ignore":"pipe","pipe","pipe","ipc"]});
+    }catch{reject(new ProcessError("Cannot start command",notStarted("spawn-error",limit)));return;}
+
+    const output=new ProcessOutput(limit,opts.onOutput);
+    let reason:StopReason|undefined,settled=false,finishing=false,releaseSent=false;
+    let commandSpawnObserved=false,commandExitObserved=false,commandCloseObserved=false;
+    let observed:DirectStatus|null=null,wrapperClosed=false,wrapperSignal:string|null=null;
+    let stdoutEnded=false,stderrEnded=false;
+    let group:GroupObservation|undefined,signalRequested=false,signalAccepted=false;
+    let deadlineTimer:ReturnType<typeof setTimeout>|undefined,cleanupTimer:ReturnType<typeof setTimeout>|undefined;
+    let strategy:CleanupEvidence["strategy"]="none";
+    const closeStreams=()=>{child.stdin?.destroy();child.stdout?.destroy();child.stderr?.destroy();};
+    const detach=()=>{
+      if(deadlineTimer)clearTimeout(deadlineTimer);deadlineTimer=undefined;
+      if(cleanupTimer)clearTimeout(cleanupTimer);cleanupTimer=undefined;
+      opts.signal?.removeEventListener("abort",cancel);
+    };
+    const finalResult=():CommandResult=>{
+      output.end();
+      const actualReason=reason==="completed"&&output.truncated?"output-limit":reason??"supervisor-error";
+      const success=actualReason==="completed";
+      const descendants:CleanupEvidence["descendants"]=strategy==="none"?"not-checked":
+        strategy==="posix-owned-group"&&(group?.disposition==="not-present"||group?.disposition==="no-live-members-observed")?"same-group-only":"unconfirmed";
+      const cleanupUnconfirmed=
+        (actualReason!=="completed"&&strategy!=="none"&&descendants==="unconfirmed")||
+        (actualReason==="supervisor-error"&&!wrapperClosed)||
+        (actualReason!=="completed"&&strategy==="posix-owned-group"&&!wrapperClosed);
+      return {
+        status:success?observed?.status??null:null,
+        signal:observed?.signal??null,
+        stdout:output.stdout,stderr:output.stderr,timedOut:actualReason==="timeout",truncated:output.truncated,
+        ...(cleanupUnconfirmed?{cleanupUnconfirmed:true}:{}),
+        termination:{reason:actualReason,durationMs:Math.round(performance.now()-start),commandSpawnObserved,commandExitObserved,commandCloseObserved,
+          observedStatus:observed,output:output.evidence(),cleanup:{strategy,signalRequested,signalAccepted,supervisorCloseObserved:wrapperClosed,supervisorExitSignal:wrapperSignal,...(group?{group}:{}),descendants}}
       };
-      const helperTimeout=setTimeout(()=>{try{helper.kill();}catch{}complete(false);},3000);
-      helper.once("error",()=>complete(false));
-      helper.once("close",code=>complete(code===0));
     };
-    const maybeFinish=()=>{if(closeSeen&&!killPending)finish(forced?null:closeStatus,closeSignal??lastSignal??(forced?"SIGKILL":null));};
-    const finish=(status:number|null,signal:string|null)=>{
-      if(settled)return;settled=true;clearTimeout(timer);if(cleanupTimer)clearTimeout(cleanupTimer);opts.signal?.removeEventListener("abort",cancel);
-      publish("stdout",decoders.stdout.end());publish("stderr",decoders.stderr.end());
-      if(cancelled){reject(Error("Command cancelled; "+(cleanupUnconfirmed?"process-tree cleanup unconfirmed":"process cleanup attempted")+", already-completed effects are not rolled back"));return;}
-      resolve({status,signal,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),timedOut,truncated,...(cleanupUnconfirmed?{cleanupUnconfirmed:true}:{})});
+    const finish=()=>{
+      if(settled)return;settled=true;detach();
+      const result=finalResult();
+      if(reason==="cancelled")reject(new ProcessError("Command cancelled; "+(result.cleanupUnconfirmed?"process-tree cleanup unconfirmed":"process cleanup attempted")+", already-completed effects are not rolled back",result));
+      else if(reason==="spawn-error")reject(new ProcessError("Cannot start command",result));
+      else if(reason==="supervisor-error")reject(new ProcessError("Command supervision failed; "+(result.cleanupUnconfirmed?"process-tree cleanup unconfirmed; ":"")+"inspect actual state before retrying",result));
+      else resolve(result);
     };
-    const consume=(target:Buffer[],data:Buffer,stream:"stdout"|"stderr")=>{
-      if(settled||forced)return;
-      const room=Math.max(0,limit-bytes);
-      if(room){const chunk=data.subarray(0,room);target.push(chunk);publish(stream,decoders[stream].write(chunk));}
-      bytes+=Math.min(room,data.length);
-      if(data.length>room){truncated=true;terminate();}
-    };
-    // Wait for process close after termination so a reported result is not
-    // normally returned while the direct child still runs. Add a bounded
-    // cleanup fallback for platform/process-tree edge cases.
-    const terminate=()=>{if(forced||settled)return;forced=true;clearTimeout(timer);kill();child.stdout?.destroy();child.stderr?.destroy();child.stdin?.destroy();cleanupTimer=setTimeout(()=>{cleanupUnconfirmed=true;directKill();finish(null,"SIGKILL");},windows?5000:2000);};
-    const cancel=()=>{cancelled=true;terminate();};
-    const timer=setTimeout(()=>{timedOut=true;terminate();},timeout);
+    async function finishForced(){
+      if(settled||finishing)return;finishing=true;
+      if(cleanupTimer)clearTimeout(cleanupTimer);
+      // Group probing is observation only. Never signal an already-reaped
+      // leader's numeric PID or enumerate unrelated processes for killing.
+      if(strategy==="posix-owned-group"&&child.pid){
+        try{group=await waitForGroupStop(child.pid,performance.now()+500);}catch{/* evidence stays unconfirmed */}
+      }
+      finish();
+    }
+    function stop(why:Exclude<StopReason,"completed">){
+      if(settled||reason)return;
+      reason=why;detach();
+      strategy=child.pid?(windows?"windows-direct-child":"posix-owned-group"):"none";
+      if(directAlive(child)){
+        signalRequested=true;
+        try{
+          if(windows)signalAccepted=child.kill("SIGKILL");
+          else{
+            // Supervisor is the still-owned group anchor; it stays alive
+            // until successful release. No PID/name-based OS-wide cleanup.
+            process.kill(-child.pid!,"SIGKILL");signalAccepted=true;
+          }
+        }catch{/* no repeated signal to a potentially stale PID */}
+      }
+      closeStreams();
+      cleanupTimer=setTimeout(()=>{void finishForced();},CLEANUP_GRACE);
+      if(wrapperClosed)void finishForced();
+    }
+    function cancel(){stop("cancelled");}
+    function tryRelease(){
+      if(windows||settled||reason||releaseSent||!commandCloseObserved)return;
+      // Child's close means its inherited output pipes closed. The anchor
+      // flushes its remaining forwarded data and exits on explicit release.
+      releaseSent=true;
+      // Keep the original deadline until wrapper close; a stuck flush is
+      // still bounded. A short release timer additionally catches helper bugs.
+      try{
+        if(!child.connected||!child.send){stop("supervisor-error");return;}
+        child.send({kind:"release"},error=>{if(error&&!settled&&!reason)stop("supervisor-error");});
+        cleanupTimer=setTimeout(()=>stop("supervisor-error"),RELEASE_GRACE);
+      }catch{stop("supervisor-error");}
+    }
+    function onData(stream:ProcessStream,data:Buffer){
+      if(settled||reason)return;
+      if(output.consume(stream,data))stop("output-limit");
+    }
+    child.stdout?.on("data",(b:Buffer)=>onData("stdout",b));
+    child.stderr?.on("data",(b:Buffer)=>onData("stderr",b));
+    child.stdout?.once("end",()=>{stdoutEnded=true;});
+    child.stderr?.once("end",()=>{stderrEnded=true;});
+    // Stream errors cannot leave an unobserved executable running indefinitely.
+    child.stdout?.on("error",()=>{if(!reason)stop("supervisor-error");});
+    child.stderr?.on("error",()=>{if(!reason)stop("supervisor-error");});
+    child.stdin?.on("error",()=>{/* command may intentionally close stdin */});
+    child.on("error",()=>{if(!reason)stop(commandSpawnObserved?"supervisor-error":"spawn-error");});
+    child.once("spawn",()=>{
+      if(reason)return;
+      if(windows)commandSpawnObserved=true;
+      else{
+        try{
+          if(!child.send)throw Error("No supervisor control channel");
+          child.send({kind:"start",argv:args,cwd,stdin:opts.stdin!==undefined},error=>{if(error&&!settled&&!reason)stop("supervisor-error");});
+        }catch{stop("supervisor-error");return;}
+      }
+      if(opts.stdin!==undefined)child.stdin?.end(opts.stdin);
+    });
+    if(!windows)child.on("message",raw=>{
+      if(settled||reason)return;
+      const message=decodeSupervisor(raw);
+      if(!message){stop("supervisor-error");return;}
+      if(message.kind==="spawn-error"){stop("spawn-error");return;}
+      if(message.kind==="spawned"){
+        if(commandSpawnObserved||commandExitObserved||commandCloseObserved){stop("supervisor-error");return;}
+        commandSpawnObserved=true;
+      }else if(message.kind==="exit"){
+        if(!commandSpawnObserved||commandExitObserved||commandCloseObserved){stop("supervisor-error");return;}
+        commandExitObserved=true;observed={status:message.status,signal:message.signal};
+      }else{
+        if(!commandSpawnObserved||!commandExitObserved||commandCloseObserved||
+          observed?.status!==message.status||observed?.signal!==message.signal){stop("supervisor-error");return;}
+        commandCloseObserved=true;tryRelease();
+      }
+    });
+    child.once("exit",(status,signal)=>{
+      wrapperSignal=signal;
+      if(windows){commandExitObserved=true;observed={status,signal};}
+    });
+    child.once("close",(status,signal)=>{
+      wrapperClosed=true;wrapperSignal=signal??wrapperSignal;
+      if(windows&&commandSpawnObserved){commandCloseObserved=true;observed??={status,signal};}
+      if(reason){void finishForced();return;}
+      if(windows){
+        if(!commandSpawnObserved){stop("spawn-error");return;}
+        reason="completed";finish();return;
+      }
+      if(!releaseSent||!commandCloseObserved||status!==0||signal!==null||!stdoutEnded||!stderrEnded){stop("supervisor-error");return;}
+      reason="completed";finish();
+    });
+    deadlineTimer=setTimeout(()=>stop("timeout"),timeout);
     opts.signal?.addEventListener("abort",cancel,{once:true});
-    child.stdout?.on("data",b=>consume(out,b,"stdout"));child.stderr?.on("data",b=>consume(err,b,"stderr"));
-    child.on("error",()=>{if(!settled){if(forced){cleanupUnconfirmed=true;closeSeen=true;closeSignal="SIGKILL";maybeFinish();return;}settled=true;clearTimeout(timer);if(cleanupTimer)clearTimeout(cleanupTimer);opts.signal?.removeEventListener("abort",cancel);reject(Error("Cannot start command"));}});
-    child.on("exit",(_,signal)=>{lastSignal=signal;});
-    child.on("close",(status,signal)=>{closeSeen=true;closeStatus=status;closeSignal=signal;maybeFinish();});
-    if(opts.stdin!==undefined){child.stdin?.on("error",()=>{});child.stdin?.end(opts.stdin);}
     if(opts.signal?.aborted)cancel();
   });
 }

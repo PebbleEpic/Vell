@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 async function moduleOf(entry){const r=await build({entryPoints:[entry],bundle:true,platform:"node",format:"esm",write:false,logLevel:"silent"});return await import("data:text/javascript;base64,"+Buffer.from(r.outputFiles[0].contents).toString("base64"));}
-const {compactNumber,gauge,fuzzyRank,mouseEnabled,safeNotice}=await moduleOf("src/vell/ui-model.ts");
+const {compactNumber,gauge,fuzzyRank,mouseEnabled,safeNotice,transportActivityLabel}=await moduleOf("src/vell/ui-model.ts");
 const {changeView,sidePairs}=await moduleOf("src/vell/change-view.ts");
 test("context gauge never invents utilization for unknown windows",()=>{
  assert.deepEqual(gauge(null),{bar:"",label:"unknown",warning:false});
@@ -42,4 +42,11 @@ test("large changed regions are explicitly non-minimal and preserve every line",
  const a=Array.from({length:501},(_,i)=>"old"+i).join("\n"),b=Array.from({length:501},(_,i)=>"new"+i).join("\n");
  const result=changeView({kind:"replace",path:"x",before:a,after:b});
  assert.equal(result.exact,false);assert.equal(result.lines.length,1002);
+});
+
+test("transport labels distinguish real catalogue retry, credit failure and generation activity",()=>{
+ assert.match(transportActivityLabel({phase:"retry_wait",method:"GET",attempt:1,elapsedMs:12,delayMs:120}),/Catalogue retry scheduled.*120ms/);
+ assert.equal(transportActivityLabel({phase:"headers",method:"POST",attempt:1,elapsedMs:12,status:402}),"Billing or credits required");
+ assert.equal(transportActivityLabel({phase:"headers",method:"POST",attempt:1,elapsedMs:12,status:429}),"Rate limit or quota reached");
+ assert.equal(transportActivityLabel({phase:"attempt",method:"POST",attempt:1,elapsedMs:0}),"Connecting to provider");
 });
